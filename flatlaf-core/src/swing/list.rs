@@ -146,10 +146,17 @@ impl Component {
     pub fn list_selection(self) -> Rc<SelectionModel> {
         model(self).selection.clone()
     }
+    /// Selected index of lists and combo boxes.
     pub fn selected_index(self) -> Option<usize> {
+        if self.kind() == Kind::ComboBox {
+            return super::combo::selected_index(self);
+        }
         self.model::<ListModel>().and_then(|m| m.selection.min())
     }
     pub fn set_selected_index(self, i: Option<usize>) {
+        if self.kind() == Kind::ComboBox {
+            return super::combo::set_selected_index(self, i);
+        }
         match i {
             Some(i) if i < self.list_len() => model(self).selection.set_interval(i, i),
             Some(_) => {}

@@ -417,6 +417,28 @@ impl Icon for FlatCheckBoxMenuItemIcon {
     styleable_icon!(Self, |s| [&s.s as &dyn StyleFields], FlatCheckBoxMenuItemIcon::new(s.radio));
 }
 
+/// Check mark shown in combo box popups (port of `FlatComboBoxUI.MacCheckedItemIcon`).
+#[derive(Debug)]
+pub struct MacCheckedItemIcon;
+
+impl Icon for MacCheckedItemIcon {
+    fn icon_width(&self) -> i32 {
+        scaled_size(15, 1.0)
+    }
+    fn icon_height(&self) -> i32 {
+        scaled_size(15, 1.0)
+    }
+    fn paint_icon(&self, c: Option<Component>, g: &mut Graphics2D, x: i32, y: i32) {
+        paint_flat(g, x, y, 1.0, (0.0, 0.0), None, |_| {}, |g| {
+            set_color(g, c.and_then(|c| c.foreground()));
+            paint_checkmark(g);
+        });
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
 /// Arrow icon of menus (port of `FlatMenuArrowIcon`).
 #[derive(Debug)]
 pub struct FlatMenuArrowIcon(FlatMenuArrowIconStyle);

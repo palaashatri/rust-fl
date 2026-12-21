@@ -4,7 +4,7 @@ use flatlaf::swing::list::*;
 use flatlaf::swing::scroll::*;
 use flatlaf::swing::selection::SelectionMode;
 
-const ITEMS: [&str; 11] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon is longer", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda"];
+pub const ITEMS: [&str; 11] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon is longer", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda"];
 
 fn list(n: usize) -> Component {
     Component::list(ITEMS[..n].iter().copied())

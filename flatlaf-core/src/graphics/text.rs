@@ -203,7 +203,8 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let user_px = font.size2d();
     let scale = (t.sx * t.sx + t.ky * t.ky).sqrt().max(0.01);
     let dev_px = user_px * scale;
-    let glyphs = layout(face.as_ref(), s, user_px);
+    // like Java, round glyph advances to device pixels
+    let glyphs = layout(face.as_ref(), s, dev_px);
     let pw = pixmap.width() as i32;
     let ph = pixmap.height() as i32;
     let clip = clip.unwrap_or(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
@@ -221,7 +222,7 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
         if m.width == 0 || m.height == 0 {
             continue;
         }
-        let mut p = tiny_skia::Point::from_xy(x + g.x, y);
+        let mut p = tiny_skia::Point::from_xy(x + g.x / scale, y);
         t.map_point(&mut p);
         let ox = p.x.round() as i32 + m.xmin;
         let oy = p.y.round() as i32 - (m.ymin + m.height as i32);

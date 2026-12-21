@@ -2,6 +2,7 @@
 
 mod buttons;
 mod lists;
+mod combos;
 mod menus;
 mod range;
 mod spinners;
@@ -87,6 +88,7 @@ pub fn all() -> Scenes {
     text::add(&mut s);
     lists::add(&mut s);
     spinners::add(&mut s);
+    combos::add(&mut s);
     menus::add(&mut s);
     s
 }

@@ -79,6 +79,10 @@ pub trait ComponentUI: Any {
         None
     }
     /// Width of the arrow buttons of a macOS style spinner.
+    /// Location (relative to the combo box) and size (without popup border) of the popup of a combo box.
+    fn combo_popup_bounds(&self, _c: Component) -> Option<Rectangle> {
+        None
+    }
     fn mac_style_buttons_width(&self, _c: Component) -> Option<i32> {
         None
     }

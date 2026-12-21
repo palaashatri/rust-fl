@@ -11,6 +11,7 @@ use crate::ui::event::{Event, MouseEventKind};
 use crate::ui::flat_ui_utils::{self as fuu, NORTH, SOUTH};
 use crate::ui::{with_ui, ComponentUI};
 use crate::util::color::Color;
+use crate::util::color_functions::java_round;
 use crate::util::geom::Dimension;
 use crate::util::ui_scale::scale;
 
@@ -44,6 +45,12 @@ pub struct FlatArrowButtonUI {
     pub size: RefCell<Option<Rc<dyn Fn() -> Dimension>>>,
     pub on_press: RefCell<Option<PressListener>>,
     pub background_painter: RefCell<Option<BackgroundPainter>>,
+    /// Additional hover and pressed state.
+    pub extra_state: RefCell<Option<Rc<dyn Fn(Component) -> (bool, bool)>>>,
+    /// Overrides the arrow color if it returns a color.
+    pub color_override: RefCell<Option<Rc<dyn Fn(Component) -> Option<Color>>>>,
+    /// Paints an up and a down arrow (mac style combo boxes).
+    pub double_arrow: Cell<bool>,
     pub hover: Cell<bool>,
     pub pressed: Cell<bool>,
 }
@@ -63,6 +70,9 @@ impl FlatArrowButtonUI {
             size: RefCell::new(None),
             on_press: RefCell::new(None),
             background_painter: RefCell::new(None),
+            extra_state: RefCell::new(None),
+            color_override: RefCell::new(None),
+            double_arrow: Cell::new(false),
             hover: Cell::new(false),
             pressed: Cell::new(false),
         }
@@ -75,13 +85,25 @@ impl FlatArrowButtonUI {
         c
     }
 
+    /// Hover and pressed state.
+    fn state(&self, c: Component) -> (bool, bool) {
+        let f = self.extra_state.borrow().clone();
+        let (h, p) = f.map(|f| f(c)).unwrap_or_default();
+        (h || self.hover.get(), p || self.pressed.get())
+    }
+
     fn arrow_color(&self, c: Component) -> Option<Color> {
+        let o = self.color_override.borrow().clone();
+        if let Some(col) = o.and_then(|f| f(c)) {
+            return Some(col);
+        }
+        let (hover, pressed) = self.state(c);
         let s = self.style.borrow();
         let fg = if !c.is_enabled() {
             s.disabled_foreground.as_ref()
-        } else if s.pressed_foreground.is_some() && self.pressed.get() {
+        } else if s.pressed_foreground.is_some() && pressed {
             s.pressed_foreground.as_ref()
-        } else if s.hover_foreground.is_some() && self.hover.get() {
+        } else if s.hover_foreground.is_some() && hover {
             s.hover_foreground.as_ref()
         } else {
             s.foreground.as_ref()
@@ -104,10 +126,11 @@ impl ComponentUI for FlatArrowButtonUI {
         let old = fuu::set_rendering_hints(g);
         // paint hover or pressed background
         if c.is_enabled() {
+            let (hover, pressed) = self.state(c);
             let s = self.style.borrow();
-            let bg = if s.pressed_background.is_some() && self.pressed.get() {
+            let bg = if s.pressed_background.is_some() && pressed {
                 s.pressed_background.clone()
-            } else if s.hover_background.is_some() && self.hover.get() {
+            } else if s.hover_background.is_some() && hover {
                 s.hover_background.clone()
             } else {
                 None
@@ -136,7 +159,16 @@ impl ComponentUI for FlatArrowButtonUI {
                 }
             }
             let chevron = fuu::is_chevron(self.style.borrow().arrow_type.as_deref());
-            fuu::paint_arrow(g, x, 0, c.width(), c.height(), dir, chevron, self.arrow_width.get(), self.arrow_thickness.get(), self.x_offset.get(), self.y_offset.get());
+            let (aw, t, xo, yo) = (self.arrow_width.get(), self.arrow_thickness.get(), self.x_offset.get(), self.y_offset.get());
+            if self.double_arrow.get() {
+                // for style "mac", paint up and down arrow
+                let (w, height) = (c.width(), c.height());
+                let h = java_round(height as f32 / 2.0);
+                fuu::paint_arrow(g, 0, 0, w, h, NORTH, chevron, aw, t, xo, yo + 1.25);
+                fuu::paint_arrow(g, 0, height - h, w, h, SOUTH, chevron, aw, t, xo, yo - 1.25);
+            } else {
+                fuu::paint_arrow(g, x, 0, c.width(), c.height(), dir, chevron, aw, t, xo, yo);
+            }
         }
         fuu::reset_rendering_hints(g, old);
     }

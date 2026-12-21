@@ -140,7 +140,7 @@ impl FlatSpinnerUI {
         }
         // always use background color explicitly set by application
         let bg = c.background_prop();
-        if bg.value.is_some() && !bg.ui_resource {
+        if bg.value.is_some() && !bg.ui_resource && !styling::is_styled(c, "background") {
             return bg.value;
         }
         if self.s.focused_background.is_some() && is_permanent_focus_owner(c) {

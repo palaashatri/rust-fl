@@ -265,7 +265,7 @@ pub(crate) fn init(c: Component) {
 /// Keeps the distance to the leading edge in right-to-left scroll panes when the size
 /// of the viewport or view changed.
 pub fn keep_leading_position(sp: Component) {
-    if sp.is_left_to_right() {
+    if sp.is_left_to_right() || sp.prop_int("horizontalScrollBarPolicy") == NEVER {
         return;
     }
     let (Some(vp), Some(sb)) = (sp.viewport(), sp.horizontal_scroll_bar()) else { return };
@@ -364,7 +364,7 @@ pub fn layout_viewport(vp: Component) {
     v.set_bounds_xywh(-pos.x, -pos.y, size.width, size.height);
 }
 
-fn viewport_border_insets(sp: Component) -> Insets {
+pub(crate) fn viewport_border_insets(sp: Component) -> Insets {
     sp.prop("viewportBorder").as_border().map(|b| b.border_insets(sp)).unwrap_or_default()
 }
 

@@ -3,6 +3,7 @@
 
 pub mod button;
 pub mod clipboard;
+pub mod combo;
 pub mod document;
 pub mod layout;
 pub mod list;
@@ -99,6 +100,14 @@ pub(crate) fn init_component(c: Component) {
             });
             list::init(c);
         }
+        Kind::ComboBox => {
+            set(c, combo::ComboBoxProps::new());
+            c.with_mut(|d| {
+                d.focusable = true;
+                d.opaque = true;
+            });
+            combo::init(c);
+        }
         Kind::Spinner => {
             set(c, spinner::SpinnerProps::new());
             c.with_mut(|d| d.opaque = true);
@@ -126,6 +135,7 @@ pub(crate) fn init_component(c: Component) {
 pub(crate) fn dispose_component(c: Component) {
     match c.kind() {
         Kind::List => list::dispose(c),
+        Kind::ComboBox => combo::dispose(c),
         Kind::Menu | Kind::PopupMenu => menu::dispose(c),
         _ => {}
     }

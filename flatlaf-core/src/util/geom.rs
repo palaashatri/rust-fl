@@ -50,6 +50,10 @@ impl Dimension {
     pub const fn new(width: i32, height: i32) -> Dimension {
         Dimension { width, height }
     }
+    /// Maximum of width and height.
+    pub fn union(self, d: Dimension) -> Dimension {
+        Dimension::new(self.width.max(d.width), self.height.max(d.height))
+    }
 }
 
 impl std::fmt::Display for Dimension {

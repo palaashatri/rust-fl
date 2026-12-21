@@ -2,6 +2,7 @@
 
 pub mod arrow_button;
 pub mod button;
+pub mod combo_box;
 pub mod label;
 pub mod list;
 pub mod menu;
@@ -39,6 +40,7 @@ pub(crate) fn register_classes() {
         "FlatScrollPaneUI" => |_| scroll_pane::FlatScrollPaneUI::new(),
         "FlatViewportUI" => |_| scroll_pane::FlatViewportUI,
         "FlatListUI" => |_| list::FlatListUI::new(),
+        "FlatComboBoxUI" => |_| combo_box::FlatComboBoxUI::new(),
         "FlatSpinnerUI" => |_| spinner::FlatSpinnerUI::new(),
         "FlatMenuBarUI" => |_| menu::FlatMenuBarUI::new(),
         "FlatMenuUI" => |_| menu::FlatMenuItemUI::new("Menu"),
