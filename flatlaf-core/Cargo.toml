@@ -1,0 +1,15 @@
+[package]
+name = "flatlaf"
+description = "Rust port of FlatLaf - a modern flat look and feel (theme engine, painting, components)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+indexmap.workspace = true
+tiny-skia.workspace = true
+fontdue.workspace = true
+fontdb.workspace = true
+png.workspace = true

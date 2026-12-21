@@ -1,0 +1,1051 @@
+//! Component tree (replacement for `java.awt.Component` / `javax.swing.JComponent`).
+//!
+//! Components live in a thread-local arena (like Swing, the UI is single
+//! threaded). A [`Component`] is a cheap `Copy` handle; all state is accessed
+//! through short borrows of the arena so that UI delegates, borders and icons
+//! can freely query components while painting.
+
+use std::any::Any;
+use std::cell::RefCell;
+use std::fmt;
+use std::rc::Rc;
+
+use indexmap::IndexMap;
+
+use crate::defaults::value::Value;
+use crate::ui::border::Border;
+use crate::ui::{ComponentUI, LayoutManager};
+use crate::util::color::Color;
+use crate::util::font::Font;
+use crate::util::geom::{Dimension, Insets, Point, Rectangle};
+
+/// Component types (the Swing classes ported by FlatLaf).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Panel,
+    Button,
+    ToggleButton,
+    CheckBox,
+    RadioButton,
+    Label,
+    TextField,
+    PasswordField,
+    FormattedTextField,
+    TextArea,
+    EditorPane,
+    TextPane,
+    ComboBox,
+    List,
+    Table,
+    TableHeader,
+    Tree,
+    ScrollPane,
+    ScrollBar,
+    Viewport,
+    SplitPane,
+    SplitPaneDivider,
+    TabbedPane,
+    Slider,
+    Spinner,
+    ProgressBar,
+    Separator,
+    ToolBar,
+    ToolBarSeparator,
+    MenuBar,
+    Menu,
+    MenuItem,
+    CheckBoxMenuItem,
+    RadioButtonMenuItem,
+    PopupMenu,
+    PopupMenuSeparator,
+    ToolTip,
+    RootPane,
+    LayeredPane,
+    InternalFrame,
+    DesktopPane,
+    DesktopIcon,
+    OptionPane,
+    FileChooser,
+    ColorChooser,
+    Window,
+    Frame,
+    Dialog,
+    /// Custom component with a UI class ID (e.g. `JXHeaderUI`).
+    Custom(&'static str),
+}
+
+impl Kind {
+    /// Swing UI class ID (`JComponent.getUIClassID()`).
+    pub fn ui_class_id(self) -> &'static str {
+        use Kind::*;
+        match self {
+            Panel => "PanelUI",
+            Button => "ButtonUI",
+            ToggleButton => "ToggleButtonUI",
+            CheckBox => "CheckBoxUI",
+            RadioButton => "RadioButtonUI",
+            Label => "LabelUI",
+            TextField => "TextFieldUI",
+            PasswordField => "PasswordFieldUI",
+            FormattedTextField => "FormattedTextFieldUI",
+            TextArea => "TextAreaUI",
+            EditorPane => "EditorPaneUI",
+            TextPane => "TextPaneUI",
+            ComboBox => "ComboBoxUI",
+            List => "ListUI",
+            Table => "TableUI",
+            TableHeader => "TableHeaderUI",
+            Tree => "TreeUI",
+            ScrollPane => "ScrollPaneUI",
+            ScrollBar => "ScrollBarUI",
+            Viewport => "ViewportUI",
+            SplitPane => "SplitPaneUI",
+            SplitPaneDivider => "",
+            TabbedPane => "TabbedPaneUI",
+            Slider => "SliderUI",
+            Spinner => "SpinnerUI",
+            ProgressBar => "ProgressBarUI",
+            Separator => "SeparatorUI",
+            ToolBar => "ToolBarUI",
+            ToolBarSeparator => "ToolBarSeparatorUI",
+            MenuBar => "MenuBarUI",
+            Menu => "MenuUI",
+            MenuItem => "MenuItemUI",
+            CheckBoxMenuItem => "CheckBoxMenuItemUI",
+            RadioButtonMenuItem => "RadioButtonMenuItemUI",
+            PopupMenu => "PopupMenuUI",
+            PopupMenuSeparator => "PopupMenuSeparatorUI",
+            ToolTip => "ToolTipUI",
+            RootPane => "RootPaneUI",
+            LayeredPane => "",
+            InternalFrame => "InternalFrameUI",
+            DesktopPane => "DesktopPaneUI",
+            DesktopIcon => "DesktopIconUI",
+            OptionPane => "OptionPaneUI",
+            FileChooser => "FileChooserUI",
+            ColorChooser => "ColorChooserUI",
+            Window | Frame | Dialog => "",
+            Custom(id) => id,
+        }
+    }
+
+    /// UI defaults key prefix (e.g. `Button` for `ButtonUI`).
+    pub fn defaults_prefix(self) -> &'static str {
+        let id = self.ui_class_id();
+        id.strip_suffix("UI").unwrap_or(id)
+    }
+
+    pub fn is_button(self) -> bool {
+        matches!(self, Kind::Button | Kind::ToggleButton | Kind::CheckBox | Kind::RadioButton) || self.is_menu_item()
+    }
+    pub fn is_toggle(self) -> bool {
+        matches!(self, Kind::ToggleButton | Kind::CheckBox | Kind::RadioButton | Kind::CheckBoxMenuItem | Kind::RadioButtonMenuItem)
+    }
+    pub fn is_menu_item(self) -> bool {
+        matches!(self, Kind::Menu | Kind::MenuItem | Kind::CheckBoxMenuItem | Kind::RadioButtonMenuItem)
+    }
+    pub fn is_text_component(self) -> bool {
+        matches!(self, Kind::TextField | Kind::PasswordField | Kind::FormattedTextField | Kind::TextArea | Kind::EditorPane | Kind::TextPane)
+    }
+    pub fn is_text_field(self) -> bool {
+        matches!(self, Kind::TextField | Kind::PasswordField | Kind::FormattedTextField)
+    }
+    pub fn is_window(self) -> bool {
+        matches!(self, Kind::Window | Kind::Frame | Kind::Dialog)
+    }
+}
+
+/// A property that remembers whether it was set by the look and feel
+/// (`UIResource`) or by the application.
+#[derive(Clone, Debug)]
+pub struct Prop<T> {
+    pub value: Option<T>,
+    pub ui_resource: bool,
+}
+
+impl<T> Default for Prop<T> {
+    fn default() -> Self {
+        Prop { value: None, ui_resource: false }
+    }
+}
+
+impl<T> Prop<T> {
+    /// Like Swing `LookAndFeel.installColor...`: only replaces unset or LaF values.
+    pub fn is_replaceable(&self) -> bool {
+        self.value.is_none() || self.ui_resource
+    }
+}
+
+/// Listener for property changes: (component, property name, old, new).
+pub type PropertyListener = Rc<dyn Fn(Component, &str, &Value, &Value)>;
+
+/// Per-component state.
+pub struct ComponentData {
+    pub kind: Kind,
+    pub name: Option<String>,
+    pub parent: Option<Component>,
+    pub children: Vec<Component>,
+    pub bounds: Rectangle,
+    pub visible: bool,
+    pub enabled: bool,
+    pub focusable: bool,
+    pub opaque: bool,
+    pub foreground: Prop<Color>,
+    pub background: Prop<Color>,
+    pub font: Prop<Font>,
+    pub border: Prop<Rc<dyn Border>>,
+    pub client_properties: IndexMap<String, Value>,
+    pub ui: Option<Rc<dyn ComponentUI>>,
+    pub layout: Option<Rc<dyn LayoutManager>>,
+    pub layout_constraints: Option<Value>,
+    pub preferred_size: Option<Dimension>,
+    pub minimum_size: Option<Dimension>,
+    pub maximum_size: Option<Dimension>,
+    pub tooltip: Option<String>,
+    pub ltr: bool,
+    pub valid: bool,
+    pub cursor: Cursor,
+    /// Type-specific model/state (e.g. button model, document, list model).
+    pub model: Option<Rc<dyn Any>>,
+    pub property_listeners: Vec<PropertyListener>,
+}
+
+/// Mouse cursors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cursor {
+    #[default]
+    Default,
+    Text,
+    Hand,
+    Wait,
+    Move,
+    ResizeN,
+    ResizeS,
+    ResizeE,
+    ResizeW,
+    ResizeNE,
+    ResizeNW,
+    ResizeSE,
+    ResizeSW,
+    ResizeEW,
+    ResizeNS,
+}
+
+struct Slot {
+    gen: u32,
+    data: Option<ComponentData>,
+}
+
+thread_local! {
+    static ARENA: RefCell<Vec<Slot>> = const { RefCell::new(Vec::new()) };
+    static FREE: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    static REPAINT_HOOK: RefCell<Option<Rc<dyn Fn(Component, Rectangle)>>> = const { RefCell::new(None) };
+    static REVALIDATE_HOOK: RefCell<Option<Rc<dyn Fn(Component)>>> = const { RefCell::new(None) };
+}
+
+/// Handle to a component.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Component {
+    idx: u32,
+    gen: u32,
+}
+
+impl fmt::Debug for Component {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.is_alive() {
+            write!(f, "{:?}#{}", self.kind(), self.idx)
+        } else {
+            write!(f, "<dead>#{}", self.idx)
+        }
+    }
+}
+
+/// Sets the hook called on repaint requests (installed by the windowing layer).
+pub fn set_repaint_hook(f: Option<Rc<dyn Fn(Component, Rectangle)>>) {
+    REPAINT_HOOK.with(|h| *h.borrow_mut() = f);
+}
+/// Sets the hook called on revalidate requests (installed by the windowing layer).
+pub fn set_revalidate_hook(f: Option<Rc<dyn Fn(Component)>>) {
+    REVALIDATE_HOOK.with(|h| *h.borrow_mut() = f);
+}
+
+impl Component {
+    /// Creates a new component of the given kind (without UI delegate).
+    pub fn new_raw(kind: Kind) -> Component {
+        let data = ComponentData {
+            kind,
+            name: None,
+            parent: None,
+            children: Vec::new(),
+            bounds: Rectangle::default(),
+            visible: true,
+            enabled: true,
+            focusable: false,
+            opaque: false,
+            foreground: Prop::default(),
+            background: Prop::default(),
+            font: Prop::default(),
+            border: Prop::default(),
+            client_properties: IndexMap::new(),
+            ui: None,
+            layout: None,
+            layout_constraints: None,
+            preferred_size: None,
+            minimum_size: None,
+            maximum_size: None,
+            tooltip: None,
+            ltr: true,
+            valid: false,
+            cursor: Cursor::Default,
+            model: None,
+            property_listeners: Vec::new(),
+        };
+        let free = FREE.with(|f| f.borrow_mut().pop());
+        ARENA.with(|a| {
+            let mut a = a.borrow_mut();
+            match free {
+                Some(idx) => {
+                    let slot = &mut a[idx as usize];
+                    slot.data = Some(data);
+                    Component { idx, gen: slot.gen }
+                }
+                None => {
+                    a.push(Slot { gen: 0, data: Some(data) });
+                    Component { idx: (a.len() - 1) as u32, gen: 0 }
+                }
+            }
+        })
+    }
+
+    /// Creates a component and installs its UI delegate from the current look and feel.
+    pub fn new(kind: Kind) -> Component {
+        let c = Component::new_raw(kind);
+        c.update_ui();
+        c
+    }
+
+    /// Destroys this component and all its children.
+    pub fn dispose(self) {
+        if !self.is_alive() {
+            return;
+        }
+        for ch in self.children() {
+            ch.dispose();
+        }
+        if let Some(p) = self.parent() {
+            p.remove(self);
+        }
+        if let Some(ui) = self.ui() {
+            ui.uninstall_ui(self);
+        }
+        ARENA.with(|a| {
+            let mut a = a.borrow_mut();
+            let slot = &mut a[self.idx as usize];
+            slot.data = None;
+            slot.gen = slot.gen.wrapping_add(1);
+        });
+        FREE.with(|f| f.borrow_mut().push(self.idx));
+    }
+
+    pub fn is_alive(self) -> bool {
+        ARENA.with(|a| a.borrow().get(self.idx as usize).map(|s| s.gen == self.gen && s.data.is_some()).unwrap_or(false))
+    }
+
+    /// Read access to the component data.
+    pub fn with<R>(self, f: impl FnOnce(&ComponentData) -> R) -> R {
+        ARENA.with(|a| {
+            let a = a.borrow();
+            let slot = &a[self.idx as usize];
+            assert!(slot.gen == self.gen, "access to disposed component");
+            f(slot.data.as_ref().expect("access to disposed component"))
+        })
+    }
+
+    /// Write access to the component data.
+    pub fn with_mut<R>(self, f: impl FnOnce(&mut ComponentData) -> R) -> R {
+        ARENA.with(|a| {
+            let mut a = a.borrow_mut();
+            let slot = &mut a[self.idx as usize];
+            assert!(slot.gen == self.gen, "access to disposed component");
+            f(slot.data.as_mut().expect("access to disposed component"))
+        })
+    }
+
+    //---- type ----
+
+    pub fn kind(self) -> Kind {
+        self.with(|d| d.kind)
+    }
+    pub fn ui_class_id(self) -> &'static str {
+        self.kind().ui_class_id()
+    }
+    pub fn name(self) -> Option<String> {
+        self.with(|d| d.name.clone())
+    }
+    pub fn set_name(self, name: Option<&str>) {
+        self.with_mut(|d| d.name = name.map(|s| s.to_string()));
+    }
+
+    //---- UI delegate ----
+
+    pub fn ui(self) -> Option<Rc<dyn ComponentUI>> {
+        self.with(|d| d.ui.clone())
+    }
+
+    /// Sets the UI delegate (uninstalls the old one, installs the new one).
+    pub fn set_ui(self, ui: Option<Rc<dyn ComponentUI>>) {
+        if let Some(old) = self.ui() {
+            old.uninstall_ui(self);
+        }
+        self.with_mut(|d| d.ui = ui.clone());
+        if let Some(ui) = ui {
+            ui.install_ui(self);
+        }
+        self.revalidate();
+        self.repaint();
+    }
+
+    /// `JComponent.updateUI()`: creates the UI delegate from the UI defaults.
+    pub fn update_ui(self) {
+        let ui = crate::ui::create_ui(self);
+        self.set_ui(ui);
+    }
+
+    /// Updates the UI of this component and all its descendants
+    /// (`SwingUtilities.updateComponentTreeUI`).
+    pub fn update_component_tree_ui(self) {
+        self.update_ui();
+        for ch in self.children() {
+            ch.update_component_tree_ui();
+        }
+        self.invalidate();
+    }
+
+    pub fn model<T: 'static>(self) -> Option<Rc<T>> {
+        self.with(|d| d.model.clone()).and_then(|m| m.downcast::<T>().ok())
+    }
+    pub fn set_model<T: 'static>(self, m: Rc<T>) {
+        self.with_mut(|d| d.model = Some(m));
+    }
+
+    //---- hierarchy ----
+
+    pub fn parent(self) -> Option<Component> {
+        self.with(|d| d.parent)
+    }
+    pub fn children(self) -> Vec<Component> {
+        self.with(|d| d.children.clone())
+    }
+    pub fn child_count(self) -> usize {
+        self.with(|d| d.children.len())
+    }
+    pub fn child(self, i: usize) -> Option<Component> {
+        self.with(|d| d.children.get(i).copied())
+    }
+    pub fn index_of(self, child: Component) -> Option<usize> {
+        self.with(|d| d.children.iter().position(|c| *c == child))
+    }
+
+    pub fn add(self, child: Component) {
+        self.insert(child, usize::MAX, None);
+    }
+    pub fn add_with(self, child: Component, constraints: Value) {
+        self.insert(child, usize::MAX, Some(constraints));
+    }
+
+    pub fn insert(self, child: Component, index: usize, constraints: Option<Value>) {
+        if let Some(p) = child.parent() {
+            p.remove(child);
+        }
+        child.with_mut(|d| {
+            d.parent = Some(self);
+            d.layout_constraints = constraints.clone();
+        });
+        self.with_mut(|d| {
+            let i = index.min(d.children.len());
+            d.children.insert(i, child);
+        });
+        if let Some(l) = self.layout() {
+            l.add_layout_component(self, child, constraints.as_ref());
+        }
+        self.invalidate();
+    }
+
+    pub fn remove(self, child: Component) {
+        let removed = self.with_mut(|d| {
+            if let Some(i) = d.children.iter().position(|c| *c == child) {
+                d.children.remove(i);
+                true
+            } else {
+                false
+            }
+        });
+        if removed {
+            child.with_mut(|d| d.parent = None);
+            if let Some(l) = self.layout() {
+                l.remove_layout_component(self, child);
+            }
+            self.invalidate();
+            self.repaint();
+        }
+    }
+
+    pub fn remove_all(self) {
+        for c in self.children() {
+            self.remove(c);
+        }
+    }
+
+    pub fn layout_constraints(self) -> Option<Value> {
+        self.with(|d| d.layout_constraints.clone())
+    }
+
+    /// Top-most ancestor.
+    pub fn root(self) -> Component {
+        let mut c = self;
+        while let Some(p) = c.parent() {
+            c = p;
+        }
+        c
+    }
+
+    /// Nearest ancestor (or self) of the given kind.
+    pub fn ancestor_of_kind(self, kind: Kind) -> Option<Component> {
+        let mut c = self.parent();
+        while let Some(p) = c {
+            if p.kind() == kind {
+                return Some(p);
+            }
+            c = p.parent();
+        }
+        None
+    }
+
+    pub fn ancestor_matching(self, f: impl Fn(Component) -> bool) -> Option<Component> {
+        let mut c = self.parent();
+        while let Some(p) = c {
+            if f(p) {
+                return Some(p);
+            }
+            c = p.parent();
+        }
+        None
+    }
+
+    pub fn is_ancestor_of(self, mut c: Component) -> bool {
+        while let Some(p) = c.parent() {
+            if p == self {
+                return true;
+            }
+            c = p;
+        }
+        false
+    }
+
+    /// Window that contains this component.
+    pub fn window(self) -> Option<Component> {
+        let mut c = Some(self);
+        while let Some(x) = c {
+            if x.kind().is_window() {
+                return Some(x);
+            }
+            c = x.parent();
+        }
+        None
+    }
+
+    //---- geometry ----
+
+    pub fn bounds(self) -> Rectangle {
+        self.with(|d| d.bounds)
+    }
+    pub fn set_bounds(self, r: Rectangle) {
+        let old = self.bounds();
+        if old == r {
+            return;
+        }
+        self.with_mut(|d| d.bounds = r);
+        if old.width != r.width || old.height != r.height {
+            self.invalidate_self();
+        }
+        if let Some(p) = self.parent() {
+            p.repaint_rect(old.union(&r));
+        } else {
+            self.repaint();
+        }
+    }
+    pub fn set_bounds_xywh(self, x: i32, y: i32, w: i32, h: i32) {
+        self.set_bounds(Rectangle::new(x, y, w, h));
+    }
+    pub fn set_location(self, x: i32, y: i32) {
+        let b = self.bounds();
+        self.set_bounds(Rectangle::new(x, y, b.width, b.height));
+    }
+    pub fn set_size(self, w: i32, h: i32) {
+        let b = self.bounds();
+        self.set_bounds(Rectangle::new(b.x, b.y, w, h));
+    }
+    pub fn x(self) -> i32 {
+        self.bounds().x
+    }
+    pub fn y(self) -> i32 {
+        self.bounds().y
+    }
+    pub fn width(self) -> i32 {
+        self.bounds().width
+    }
+    pub fn height(self) -> i32 {
+        self.bounds().height
+    }
+    pub fn size(self) -> Dimension {
+        self.bounds().size()
+    }
+    pub fn location(self) -> Point {
+        self.bounds().location()
+    }
+    /// Local bounds `(0, 0, width, height)`.
+    pub fn local_bounds(self) -> Rectangle {
+        let b = self.bounds();
+        Rectangle::new(0, 0, b.width, b.height)
+    }
+
+    /// Location in the coordinate system of the root component.
+    pub fn location_in_root(self) -> Point {
+        let mut p = Point::new(0, 0);
+        let mut c = Some(self);
+        while let Some(x) = c {
+            if x.parent().is_none() {
+                break;
+            }
+            let b = x.bounds();
+            p.x += b.x;
+            p.y += b.y;
+            c = x.parent();
+        }
+        p
+    }
+
+    /// Converts a point from this component's to another component's coordinates.
+    pub fn convert_point(self, p: Point, to: Component) -> Point {
+        let a = self.location_in_root();
+        let b = to.location_in_root();
+        Point::new(p.x + a.x - b.x, p.y + a.y - b.y)
+    }
+
+    pub fn contains(self, x: i32, y: i32) -> bool {
+        if let Some(ui) = self.ui() {
+            if let Some(r) = ui.contains(self, x, y) {
+                return r;
+            }
+        }
+        x >= 0 && y >= 0 && x < self.width() && y < self.height()
+    }
+
+    /// Deepest visible component at the given point (in this component's coordinates).
+    pub fn component_at(self, x: i32, y: i32) -> Option<Component> {
+        if !self.is_visible() || !self.contains(x, y) {
+            return None;
+        }
+        for ch in self.children() {
+            if !ch.is_visible() {
+                continue;
+            }
+            let b = ch.bounds();
+            if let Some(c) = ch.component_at(x - b.x, y - b.y) {
+                return Some(c);
+            }
+        }
+        Some(self)
+    }
+
+    //---- flags ----
+
+    pub fn is_visible(self) -> bool {
+        self.with(|d| d.visible)
+    }
+    pub fn set_visible(self, v: bool) {
+        if self.is_visible() != v {
+            self.with_mut(|d| d.visible = v);
+            if let Some(p) = self.parent() {
+                p.invalidate();
+                p.repaint_rect(self.bounds());
+            }
+            self.fire_property_change("visible", &Value::Bool(!v), &Value::Bool(v));
+        }
+    }
+    /// Visible and all ancestors visible.
+    pub fn is_showing(self) -> bool {
+        let mut c = Some(self);
+        while let Some(x) = c {
+            if !x.is_visible() {
+                return false;
+            }
+            c = x.parent();
+        }
+        true
+    }
+    pub fn is_enabled(self) -> bool {
+        self.with(|d| d.enabled)
+    }
+    pub fn set_enabled(self, v: bool) {
+        if self.is_enabled() != v {
+            self.with_mut(|d| d.enabled = v);
+            self.fire_property_change("enabled", &Value::Bool(!v), &Value::Bool(v));
+            self.repaint();
+        }
+    }
+    pub fn is_focusable(self) -> bool {
+        self.with(|d| d.focusable)
+    }
+    pub fn set_focusable(self, v: bool) {
+        self.with_mut(|d| d.focusable = v);
+    }
+    pub fn is_opaque(self) -> bool {
+        self.with(|d| d.opaque)
+    }
+    pub fn set_opaque(self, v: bool) {
+        self.with_mut(|d| d.opaque = v);
+        self.repaint();
+    }
+    pub fn is_left_to_right(self) -> bool {
+        self.with(|d| d.ltr)
+    }
+    pub fn set_left_to_right(self, ltr: bool) {
+        self.with_mut(|d| d.ltr = ltr);
+        self.revalidate();
+    }
+    pub fn cursor(self) -> Cursor {
+        self.with(|d| d.cursor)
+    }
+    pub fn set_cursor(self, c: Cursor) {
+        self.with_mut(|d| d.cursor = c);
+    }
+    pub fn tooltip_text(self) -> Option<String> {
+        self.with(|d| d.tooltip.clone())
+    }
+    pub fn set_tooltip_text(self, t: Option<&str>) {
+        self.with_mut(|d| d.tooltip = t.map(|s| s.to_string()));
+    }
+
+    /// Whether this component currently has the keyboard focus.
+    pub fn has_focus(self) -> bool {
+        crate::ui::focus::focus_owner() == Some(self)
+    }
+
+    /// Whether the focus owner is this component or a descendant.
+    pub fn has_focus_within(self) -> bool {
+        match crate::ui::focus::focus_owner() {
+            Some(f) => f == self || self.is_ancestor_of(f),
+            None => false,
+        }
+    }
+
+    pub fn request_focus(self) {
+        crate::ui::focus::request_focus(self);
+    }
+
+    //---- colors and font ----
+
+    /// Foreground, inherited from the parent if not set.
+    pub fn foreground(self) -> Option<Color> {
+        let v = self.with(|d| d.foreground.value);
+        v.or_else(|| self.parent().and_then(|p| p.foreground()))
+    }
+    pub fn is_foreground_set(self) -> bool {
+        self.with(|d| d.foreground.value.is_some())
+    }
+    pub fn set_foreground(self, c: Option<Color>) {
+        self.set_foreground_ex(c, false);
+    }
+    pub fn set_foreground_ex(self, c: Option<Color>, ui_resource: bool) {
+        let old = self.with_mut(|d| std::mem::replace(&mut d.foreground, Prop { value: c, ui_resource }));
+        if old.value != c {
+            self.fire_property_change("foreground", &opt_color(old.value), &opt_color(c));
+            self.repaint();
+        }
+    }
+    pub fn foreground_prop(self) -> Prop<Color> {
+        self.with(|d| d.foreground.clone())
+    }
+
+    /// Background, inherited from the parent if not set.
+    pub fn background(self) -> Option<Color> {
+        let v = self.with(|d| d.background.value);
+        v.or_else(|| self.parent().and_then(|p| p.background()))
+    }
+    pub fn is_background_set(self) -> bool {
+        self.with(|d| d.background.value.is_some())
+    }
+    pub fn set_background(self, c: Option<Color>) {
+        self.set_background_ex(c, false);
+    }
+    pub fn set_background_ex(self, c: Option<Color>, ui_resource: bool) {
+        let old = self.with_mut(|d| std::mem::replace(&mut d.background, Prop { value: c, ui_resource }));
+        if old.value != c {
+            self.fire_property_change("background", &opt_color(old.value), &opt_color(c));
+            self.repaint();
+        }
+    }
+    pub fn background_prop(self) -> Prop<Color> {
+        self.with(|d| d.background.clone())
+    }
+
+    /// Font, inherited from the parent if not set.
+    pub fn font(self) -> Option<Font> {
+        let v = self.with(|d| d.font.value.clone());
+        v.or_else(|| self.parent().and_then(|p| p.font()))
+    }
+    pub fn is_font_set(self) -> bool {
+        self.with(|d| d.font.value.is_some())
+    }
+    pub fn set_font(self, f: Option<Font>) {
+        self.set_font_ex(f, false);
+    }
+    pub fn set_font_ex(self, f: Option<Font>, ui_resource: bool) {
+        let old = self.with_mut(|d| std::mem::replace(&mut d.font, Prop { value: f.clone(), ui_resource }));
+        if old.value != f {
+            self.fire_property_change("font", &old.value.map(Value::Font).unwrap_or(Value::Null), &f.map(Value::Font).unwrap_or(Value::Null));
+            self.revalidate();
+            self.repaint();
+        }
+    }
+    pub fn font_prop(self) -> Prop<Font> {
+        self.with(|d| d.font.clone())
+    }
+    /// Font or default font.
+    pub fn font_or_default(self) -> Font {
+        self.font().or_else(|| crate::defaults::ui_manager::get_font("defaultFont")).unwrap_or_else(|| Font::new(Font::DIALOG, 0, 12.0))
+    }
+    pub fn font_metrics(self) -> crate::graphics::FontMetrics {
+        crate::graphics::FontMetrics::new(&self.font_or_default())
+    }
+
+    //---- border ----
+
+    pub fn border(self) -> Option<Rc<dyn Border>> {
+        self.with(|d| d.border.value.clone())
+    }
+    pub fn border_prop(self) -> Prop<Rc<dyn Border>> {
+        self.with(|d| d.border.clone())
+    }
+    pub fn set_border(self, b: Option<Rc<dyn Border>>) {
+        self.set_border_ex(b, false);
+    }
+    pub fn set_border_ex(self, b: Option<Rc<dyn Border>>, ui_resource: bool) {
+        let old = self.with_mut(|d| std::mem::replace(&mut d.border, Prop { value: b.clone(), ui_resource }));
+        self.fire_property_change("border", &old.value.map(Value::Border).unwrap_or(Value::Null), &b.map(Value::Border).unwrap_or(Value::Null));
+        self.revalidate();
+        self.repaint();
+    }
+
+    /// Border insets (`JComponent.getInsets()`).
+    pub fn insets(self) -> Insets {
+        match self.border() {
+            Some(b) => b.border_insets(self),
+            None => Insets::default(),
+        }
+    }
+
+    //---- client properties ----
+
+    pub fn client_property(self, key: &str) -> Value {
+        self.with(|d| d.client_properties.get(key).cloned().unwrap_or(Value::Null))
+    }
+    pub fn put_client_property(self, key: &str, value: Value) {
+        let old = self.with_mut(|d| {
+            if value.is_null() {
+                d.client_properties.shift_remove(key).unwrap_or(Value::Null)
+            } else {
+                d.client_properties.insert(key.to_string(), value.clone()).unwrap_or(Value::Null)
+            }
+        });
+        if old != value {
+            self.fire_property_change(key, &old, &value);
+        }
+    }
+    pub fn client_property_bool(self, key: &str, default: bool) -> bool {
+        match self.client_property(key) {
+            Value::Bool(b) => b,
+            Value::Str(s) => s.as_ref() == "true",
+            _ => default,
+        }
+    }
+    pub fn client_property_str(self, key: &str) -> Option<String> {
+        self.client_property(key).as_str().map(|s| s.to_string())
+    }
+    pub fn client_property_int(self, key: &str, default: i32) -> i32 {
+        self.client_property(key).as_int().unwrap_or(default)
+    }
+    pub fn client_property_color(self, key: &str) -> Option<Color> {
+        self.client_property(key).as_color()
+    }
+
+    //---- listeners ----
+
+    pub fn add_property_listener(self, l: PropertyListener) {
+        self.with_mut(|d| d.property_listeners.push(l));
+    }
+    pub fn remove_property_listener(self, l: &PropertyListener) {
+        self.with_mut(|d| d.property_listeners.retain(|x| !Rc::ptr_eq(x, l)));
+    }
+    pub fn fire_property_change(self, name: &str, old: &Value, new: &Value) {
+        let ls = self.with(|d| d.property_listeners.clone());
+        for l in ls {
+            l(self, name, old, new);
+        }
+        if let Some(ui) = self.ui() {
+            ui.property_change(self, name, old, new);
+        }
+    }
+
+    //---- sizes ----
+
+    pub fn set_preferred_size(self, d: Option<Dimension>) {
+        self.with_mut(|x| x.preferred_size = d);
+        self.revalidate();
+    }
+    pub fn set_minimum_size(self, d: Option<Dimension>) {
+        self.with_mut(|x| x.minimum_size = d);
+    }
+    pub fn set_maximum_size(self, d: Option<Dimension>) {
+        self.with_mut(|x| x.maximum_size = d);
+    }
+    pub fn is_preferred_size_set(self) -> bool {
+        self.with(|d| d.preferred_size.is_some())
+    }
+
+    pub fn preferred_size(self) -> Dimension {
+        if let Some(d) = self.with(|d| d.preferred_size) {
+            return d;
+        }
+        if let Some(ui) = self.ui() {
+            if let Some(d) = ui.preferred_size(self) {
+                return d;
+            }
+        }
+        if let Some(l) = self.layout() {
+            return l.preferred_layout_size(self);
+        }
+        let i = self.insets();
+        Dimension::new(i.width(), i.height())
+    }
+
+    pub fn minimum_size(self) -> Dimension {
+        if let Some(d) = self.with(|d| d.minimum_size) {
+            return d;
+        }
+        if let Some(ui) = self.ui() {
+            if let Some(d) = ui.minimum_size(self) {
+                return d;
+            }
+        }
+        if let Some(l) = self.layout() {
+            return l.minimum_layout_size(self);
+        }
+        self.preferred_size()
+    }
+
+    pub fn maximum_size(self) -> Dimension {
+        if let Some(d) = self.with(|d| d.maximum_size) {
+            return d;
+        }
+        if let Some(ui) = self.ui() {
+            if let Some(d) = ui.maximum_size(self) {
+                return d;
+            }
+        }
+        if let Some(l) = self.layout() {
+            return l.maximum_layout_size(self);
+        }
+        Dimension::new(i16::MAX as i32, i16::MAX as i32)
+    }
+
+    pub fn baseline(self, width: i32, height: i32) -> i32 {
+        self.ui().map(|ui| ui.baseline(self, width, height)).unwrap_or(-1)
+    }
+
+    //---- layout ----
+
+    pub fn layout(self) -> Option<Rc<dyn LayoutManager>> {
+        self.with(|d| d.layout.clone())
+    }
+    pub fn set_layout(self, l: Option<Rc<dyn LayoutManager>>) {
+        self.with_mut(|d| d.layout = l.clone());
+        if let Some(l) = l {
+            for ch in self.children() {
+                l.add_layout_component(self, ch, ch.layout_constraints().as_ref());
+            }
+        }
+        self.invalidate();
+    }
+
+    pub fn is_valid(self) -> bool {
+        self.with(|d| d.valid)
+    }
+
+    fn invalidate_self(self) {
+        self.with_mut(|d| d.valid = false);
+    }
+
+    /// Marks this component and its ancestors as invalid.
+    pub fn invalidate(self) {
+        let mut c = Some(self);
+        while let Some(x) = c {
+            x.invalidate_self();
+            c = x.parent();
+        }
+    }
+
+    /// Invalidates and schedules a validation of the root.
+    pub fn revalidate(self) {
+        self.invalidate();
+        let hook = REVALIDATE_HOOK.with(|h| h.borrow().clone());
+        if let Some(h) = hook {
+            h(self.root());
+        }
+    }
+
+    /// Lays out this component and its descendants if invalid.
+    pub fn validate(self) {
+        if !self.is_valid() {
+            self.do_layout();
+            self.with_mut(|d| d.valid = true);
+        }
+        for ch in self.children() {
+            ch.validate();
+        }
+    }
+
+    pub fn do_layout(self) {
+        if let Some(ui) = self.ui() {
+            if ui.layout(self) {
+                return;
+            }
+        }
+        if let Some(l) = self.layout() {
+            l.layout_container(self);
+        }
+    }
+
+    //---- painting ----
+
+    pub fn repaint(self) {
+        self.repaint_rect(self.local_bounds());
+    }
+
+    pub fn repaint_rect(self, r: Rectangle) {
+        let hook = REPAINT_HOOK.with(|h| h.borrow().clone());
+        if let Some(h) = hook {
+            h(self, r);
+        }
+    }
+
+    /// Paints this component and its children (`JComponent.paint`).
+    pub fn paint(self, g: &mut crate::graphics::Graphics2D) {
+        crate::ui::paint::paint_component(self, g);
+    }
+}
+
+fn opt_color(c: Option<Color>) -> Value {
+    c.map(Value::color).unwrap_or(Value::Null)
+}

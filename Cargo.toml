@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "flatlaf-core",
+    "flatlaf-swingx",
+    "flatlaf-jide-oss",
+    "flatlaf-testing",
+]
+
+[workspace.package]
+version = "3.8.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/palaashatri/rust-fl"
+authors = ["rust-fl contributors"]
+
+[workspace.dependencies]
+flatlaf = { path = "flatlaf-core" }
+flatlaf-swingx = { path = "flatlaf-swingx" }
+flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
+indexmap = "2"
+tiny-skia = "0.12"
+fontdue = "0.9"
+fontdb = "0.24"
+png = "0.18"

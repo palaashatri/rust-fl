@@ -1,0 +1,171 @@
+//! UI delegates, borders and the component toolkit
+//! (port of `com.formdev.flatlaf.ui` plus the needed parts of Swing).
+
+use std::any::Any;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::{OnceLock, RwLock};
+
+use crate::defaults::value::Value;
+use crate::graphics::Graphics2D;
+use crate::util::geom::Dimension;
+
+pub mod border;
+pub mod component;
+pub mod flat_ui_utils;
+pub mod event;
+pub mod focus;
+pub mod paint;
+pub mod popup;
+
+pub use component::{Component, Kind};
+pub use event::Event;
+
+/// UI delegate (port of `javax.swing.plaf.ComponentUI`).
+pub trait ComponentUI: Any {
+    fn install_ui(&self, _c: Component) {}
+    fn uninstall_ui(&self, _c: Component) {}
+
+    /// `ComponentUI.update`: fills the background if opaque, then paints.
+    fn update(&self, g: &mut Graphics2D, c: Component) {
+        if c.is_opaque() {
+            if let Some(bg) = c.background() {
+                g.set_color(bg);
+                g.fill_rect(0, 0, c.width(), c.height());
+            }
+        }
+        self.paint(g, c);
+    }
+    fn paint(&self, _g: &mut Graphics2D, _c: Component) {}
+    /// Painted after the children (e.g. focus indicators, drop targets).
+    fn paint_overlay(&self, _g: &mut Graphics2D, _c: Component) {}
+
+    fn preferred_size(&self, _c: Component) -> Option<Dimension> {
+        None
+    }
+    fn minimum_size(&self, c: Component) -> Option<Dimension> {
+        self.preferred_size(c)
+    }
+    fn maximum_size(&self, c: Component) -> Option<Dimension> {
+        self.preferred_size(c)
+    }
+    /// `None` uses the default rectangle test.
+    fn contains(&self, _c: Component, _x: i32, _y: i32) -> Option<bool> {
+        None
+    }
+    fn baseline(&self, _c: Component, _w: i32, _h: i32) -> i32 {
+        -1
+    }
+    /// Lays out the children; return `true` if handled (otherwise the layout manager is used).
+    fn layout(&self, _c: Component) -> bool {
+        false
+    }
+    fn property_change(&self, _c: Component, _name: &str, _old: &Value, _new: &Value) {}
+    /// Handles an input event; returns `true` if consumed.
+    fn handle_event(&self, _c: Component, _e: &Event) -> bool {
+        false
+    }
+    /// Arc used by `FlatLineBorder` with arc `-1` (`FlatLabelUI.arc` / `FlatPanelUI.arc`).
+    fn border_arc(&self) -> i32 {
+        -1
+    }
+    fn as_any(&self) -> &dyn Any;
+}
+
+/// Layout manager (port of `java.awt.LayoutManager2`).
+pub trait LayoutManager: Any {
+    fn add_layout_component(&self, _parent: Component, _c: Component, _constraints: Option<&Value>) {}
+    fn remove_layout_component(&self, _parent: Component, _c: Component) {}
+    fn preferred_layout_size(&self, parent: Component) -> Dimension;
+    fn minimum_layout_size(&self, parent: Component) -> Dimension {
+        self.preferred_layout_size(parent)
+    }
+    fn maximum_layout_size(&self, _parent: Component) -> Dimension {
+        Dimension::new(i16::MAX as i32, i16::MAX as i32)
+    }
+    fn layout_container(&self, parent: Component);
+}
+
+/// Factory for UI delegates (`static ComponentUI createUI(JComponent c)`).
+pub type UIFactory = fn(Component) -> Rc<dyn ComponentUI>;
+
+fn ui_factories() -> &'static RwLock<HashMap<String, UIFactory>> {
+    static F: OnceLock<RwLock<HashMap<String, UIFactory>>> = OnceLock::new();
+    F.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+/// Registers a UI delegate factory for a (fully qualified or simple) class name.
+pub fn register_ui(class_name: &str, f: UIFactory) {
+    let mut m = ui_factories().write().unwrap_or_else(|e| e.into_inner());
+    m.insert(class_name.to_string(), f);
+    if let Some(i) = class_name.rfind('.') {
+        m.entry(class_name[i + 1..].to_string()).or_insert(f);
+    }
+}
+
+fn find_ui_factory(class_name: &str) -> Option<UIFactory> {
+    crate::registry::ensure_init();
+    let m = ui_factories().read().unwrap_or_else(|e| e.into_inner());
+    m.get(class_name).copied().or_else(|| {
+        let simple = class_name.rsplit(['.', '$']).next()?;
+        m.get(simple).copied()
+    })
+}
+
+/// `UIManager.getUI(c)`: creates the UI delegate for a component.
+pub fn create_ui(c: Component) -> Option<Rc<dyn ComponentUI>> {
+    let id = c.ui_class_id();
+    if id.is_empty() {
+        return None;
+    }
+    let class_name = crate::defaults::ui_manager::get_string(id)?;
+    match find_ui_factory(&class_name) {
+        Some(f) => Some(f(c)),
+        None => {
+            crate::util::logging::warning(&format!("FlatLaf: no UI delegate registered for '{}' ({})", class_name, id));
+            None
+        }
+    }
+}
+
+/// Dispatches an event to a component's UI delegate and event handlers.
+pub fn dispatch_event(c: Component, e: &Event) -> bool {
+    if !c.is_alive() {
+        return false;
+    }
+    let handlers = event_handlers(c);
+    for h in handlers {
+        if h(c, e) {
+            return true;
+        }
+    }
+    if let Some(ui) = c.ui() {
+        return ui.handle_event(c, e);
+    }
+    false
+}
+
+/// Application event handler; returns `true` to consume the event.
+pub type EventHandler = Rc<dyn Fn(Component, &Event) -> bool>;
+
+const EVENT_HANDLERS_KEY: &str = "__flatlaf.eventHandlers";
+
+pub fn add_event_handler(c: Component, h: EventHandler) {
+    let mut v = event_handlers(c);
+    v.push(h);
+    c.with_mut(|d| {
+        d.client_properties.insert(EVENT_HANDLERS_KEY.to_string(), Value::Object(Rc::new(v)));
+    });
+}
+
+fn event_handlers(c: Component) -> Vec<EventHandler> {
+    c.with(|d| match d.client_properties.get(EVENT_HANDLERS_KEY) {
+        Some(Value::Object(o)) => o.downcast_ref::<Vec<EventHandler>>().cloned().unwrap_or_default(),
+        _ => Vec::new(),
+    })
+}
+
+/// Registers all instantiable classes (borders) of this module.
+pub(crate) fn register_classes() {
+    border::register_classes();
+}

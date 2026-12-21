@@ -1,0 +1,12 @@
+[package]
+publish = false
+name = "flatlaf-testing"
+description = "Tests and tools for the FlatLaf Rust port"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
+flatlaf-swingx.workspace = true
+flatlaf-jide-oss.workspace = true

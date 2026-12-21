@@ -1,0 +1,9 @@
+[package]
+name = "flatlaf-jide-oss"
+description = "FlatLaf add-on for JIDE Common Layer components"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
