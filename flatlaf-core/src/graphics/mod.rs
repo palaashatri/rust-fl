@@ -28,6 +28,13 @@ pub enum Paint {
     LinearGradient { x1: f32, y1: f32, x2: f32, y2: f32, fractions: Vec<f32>, colors: Vec<Color> },
 }
 
+impl Paint {
+    /// Vertical gradient (`new GradientPaint(0, y1, c1, 0, y2, c2)`).
+    pub fn vertical_gradient(color1: Color, y1: f32, color2: Color, y2: f32) -> Paint {
+        Paint::Gradient { x1: 0.0, y1, color1, x2: 0.0, y2, color2 }
+    }
+}
+
 /// Line cap of strokes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cap {
@@ -70,6 +77,48 @@ impl Stroke {
     pub fn dashed(width: f32, cap: Cap, join: Join, miter_limit: f32, dash: Vec<f32>, phase: f32) -> Stroke {
         Stroke { width, cap, join, miter_limit, dash: Some((dash, phase)) }
     }
+    fn to_skia(&self) -> tiny_skia::Stroke {
+        let mut stroke = tiny_skia::Stroke {
+            width: self.width,
+            miter_limit: self.miter_limit,
+            line_cap: match self.cap {
+                Cap::Butt => tiny_skia::LineCap::Butt,
+                Cap::Round => tiny_skia::LineCap::Round,
+                Cap::Square => tiny_skia::LineCap::Square,
+            },
+            line_join: match self.join {
+                Join::Miter => tiny_skia::LineJoin::Miter,
+                Join::Round => tiny_skia::LineJoin::Round,
+                Join::Bevel => tiny_skia::LineJoin::Bevel,
+            },
+            dash: None,
+        };
+        if let Some((dash, phase)) = &self.dash {
+            let mut d = dash.clone();
+            if d.len() % 2 == 1 {
+                d.extend_from_slice(dash);
+            }
+            stroke.dash = tiny_skia::StrokeDash::new(d, *phase);
+        }
+        stroke
+    }
+    /// Outline of the stroked shape (`BasicStroke.createStrokedShape()`).
+    pub fn stroked_shape(&self, shape: &Shape) -> Shape {
+        let mut p = Path2D::new();
+        if let Some(path) = shape.to_skia_path().and_then(|p| p.stroke(&self.to_skia(), 4.0)) {
+            use tiny_skia::PathSegment as S;
+            for s in path.segments() {
+                match s {
+                    S::MoveTo(a) => p.move_to(a.x, a.y),
+                    S::LineTo(a) => p.line_to(a.x, a.y),
+                    S::QuadTo(a, b) => p.quad_to(a.x, a.y, b.x, b.y),
+                    S::CubicTo(a, b, c) => p.curve_to(a.x, a.y, b.x, b.y, c.x, c.y),
+                    S::Close => p.close(),
+                }
+            }
+        }
+        Shape::Path(p)
+    }
 }
 
 #[derive(Clone)]
@@ -84,6 +133,8 @@ struct State {
     font: Font,
     antialias: bool,
     text_antialias: bool,
+    /// `STROKE_PURE` rendering hint (otherwise strokes are normalized to pixel centers)
+    stroke_pure: bool,
     alpha: f32,
     background: Color,
 }
@@ -109,6 +160,7 @@ impl<'a> Graphics2D<'a> {
                 font: Font::new(Font::DIALOG, Font::PLAIN, 12.0),
                 antialias: false,
                 text_antialias: true,
+                stroke_pure: false,
                 alpha: 1.0,
                 background: Color::WHITE,
             },
@@ -370,38 +422,59 @@ impl<'a> Graphics2D<'a> {
 
     /// Strokes a shape with the current stroke.
     pub fn draw(&mut self, shape: &Shape) {
-        let Some(path) = shape.to_skia_path() else { return };
         let paint = self.skia_paint();
-        let s = &self.state.stroke;
-        let mut stroke = tiny_skia::Stroke {
-            width: s.width,
-            miter_limit: s.miter_limit,
-            line_cap: match s.cap {
-                Cap::Butt => tiny_skia::LineCap::Butt,
-                Cap::Round => tiny_skia::LineCap::Round,
-                Cap::Square => tiny_skia::LineCap::Square,
-            },
-            line_join: match s.join {
-                Join::Miter => tiny_skia::LineJoin::Miter,
-                Join::Round => tiny_skia::LineJoin::Round,
-                Join::Bevel => tiny_skia::LineJoin::Bevel,
-            },
-            dash: None,
-        };
-        if let Some((dash, phase)) = &s.dash {
-            let mut d = dash.clone();
-            if d.len() % 2 == 1 {
-                d.extend_from_slice(&dash.clone());
-            }
-            stroke.dash = tiny_skia::StrokeDash::new(d, *phase);
-        }
-        // Java draws non-antialiased 1px lines at pixel centers (offset by 0.5)
+        let stroke = self.state.stroke.to_skia();
         let mut t = self.state.transform;
-        if !self.state.antialias {
+        let path = if !self.state.antialias {
+            // Java draws non-antialiased 1px lines at pixel centers (offset by 0.5)
             t = t.pre_translate(0.5, 0.5);
-        }
+            shape.to_skia_path()
+        } else if !self.state.stroke_pure {
+            // STROKE_NORMALIZE: move points to pixel centers in device space
+            shape.to_path().normalized(t).to_skia()
+        } else {
+            shape.to_skia_path()
+        };
+        let Some(path) = path else { return };
         let mask = self.state.clip.clone();
         self.pixmap.stroke_path(&path, &paint, &stroke, t, mask.as_deref());
+    }
+
+    /// Sets the stroke control rendering hint: `true` for `STROKE_PURE`,
+    /// `false` for `STROKE_NORMALIZE` (default).
+    pub fn set_stroke_pure(&mut self, pure: bool) {
+        self.state.stroke_pure = pure;
+    }
+    pub fn stroke_pure(&self) -> bool {
+        self.state.stroke_pure
+    }
+
+    /// Draws a region of an image scaled to the destination rectangle.
+    pub fn draw_image_region(&mut self, img: &Image, dst: crate::util::geom::Rectangle, src: crate::util::geom::Rectangle) {
+        if dst.width <= 0 || dst.height <= 0 || src.width <= 0 || src.height <= 0 {
+            return;
+        }
+        let Some(r) = tiny_skia::IntRect::from_xywh(src.x, src.y, src.width as u32, src.height as u32) else { return };
+        let Some(part) = img.pixmap().as_ref().clone_rect(r) else { return };
+        let (sx, sy) = (dst.width as f32 / src.width as f32, dst.height as f32 / src.height as f32);
+        let t = self.state.transform.pre_translate(dst.x as f32, dst.y as f32).pre_scale(sx, sy);
+        // nearest neighbor (like Java default interpolation)
+        let paint = tiny_skia::PixmapPaint { opacity: self.state.alpha, ..Default::default() };
+        let mask = self.state.clip.clone();
+        self.pixmap.draw_pixmap(0, 0, part.as_ref(), &paint, t, mask.as_deref());
+    }
+
+    /// Fills `shape` minus `subtract` (replacement for `Area.subtract()`).
+    pub fn fill_subtracted(&mut self, shape: &Shape, subtract: &[Shape]) {
+        self.save();
+        for s in subtract {
+            let mut p = Path2D::even_odd();
+            p.append_rect(-10000.0, -10000.0, 20000.0, 20000.0);
+            p.append(s);
+            self.clip(&Shape::Path(p));
+        }
+        self.fill(shape);
+        self.restore();
     }
 
     /// Fills a rectangle (integer coordinates, like `Graphics.fillRect`).

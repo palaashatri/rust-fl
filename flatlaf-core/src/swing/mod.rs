@@ -1,0 +1,60 @@
+//! The parts of Swing that FlatLaf relies on: component properties, models,
+//! layout managers and default (Basic) behavior.
+
+pub mod button;
+pub mod list;
+pub mod table;
+pub mod window;
+
+use std::rc::Rc;
+
+use crate::ui::component::{Component, Kind};
+use crate::ui::styling::StyleFields;
+
+/// `javax.swing.SwingConstants`
+pub mod constants {
+    pub const CENTER: i32 = 0;
+    pub const TOP: i32 = 1;
+    pub const LEFT: i32 = 2;
+    pub const BOTTOM: i32 = 3;
+    pub const RIGHT: i32 = 4;
+    pub const LEADING: i32 = 10;
+    pub const TRAILING: i32 = 11;
+    pub const HORIZONTAL: i32 = 0;
+    pub const VERTICAL: i32 = 1;
+}
+
+fn set<T: StyleFields>(c: Component, p: T) {
+    c.with_mut(|d| d.props = Some(Rc::new(p)));
+}
+
+/// Creates the component properties for a component kind.
+pub(crate) fn init_component(c: Component) {
+    let kind = c.kind();
+    match kind {
+        k if k.is_button() || k == Kind::Label => {
+            let p = button::LabeledProps::new();
+            p.horizontal_alignment.set(match k {
+                Kind::Label | Kind::CheckBox | Kind::RadioButton | Kind::Menu | Kind::MenuItem | Kind::CheckBoxMenuItem | Kind::RadioButtonMenuItem => constants::LEADING,
+                _ => constants::CENTER,
+            });
+            if k == Kind::CheckBox || k == Kind::RadioButton {
+                p.border_painted.set(false);
+            }
+            if k.is_menu_item() {
+                p.focus_painted.set(false);
+            }
+            set(c, p);
+            c.with_mut(|d| {
+                d.focusable = k != Kind::Label && !k.is_menu_item();
+                d.opaque = false;
+            });
+        }
+        k if k.is_window() => {
+            set(c, window::WindowProps::new());
+            c.with_mut(|d| d.opaque = true);
+        }
+        Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
+        _ => {}
+    }
+}

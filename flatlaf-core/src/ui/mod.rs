@@ -17,6 +17,10 @@ pub mod event;
 pub mod focus;
 pub mod paint;
 pub mod popup;
+pub mod styles;
+pub mod styling;
+pub mod flat;
+pub mod flat_border;
 
 pub use component::{Component, Kind};
 pub use event::Event;
@@ -69,7 +73,65 @@ pub trait ComponentUI: Any {
     fn border_arc(&self) -> i32 {
         -1
     }
+    /// Width of the arrow buttons of a macOS style spinner.
+    fn mac_style_buttons_width(&self, _c: Component) -> Option<i32> {
+        None
+    }
+
+    //---- styling (`StyleableUI`) ----
+
+    /// Style type (e.g. `Button`); `None` if not styleable.
+    fn style_type(&self, _c: Component) -> Option<String> {
+        None
+    }
+    /// Styleable fields (class first, then superclasses).
+    fn style_fields(&self) -> Vec<&dyn styling::StyleFields> {
+        Vec::new()
+    }
+    /// Applies a style property; returns the old value.
+    fn apply_style_property(&self, c: Component, key: &str, value: &Value) -> styling::StyleResult {
+        styling::apply_to_fields_or_component(&self.style_fields(), c, key, value)
+    }
+    /// Invoked after all style properties have been applied.
+    fn style_applied(&self, _c: Component) {}
+    fn styleable_infos(&self, _c: Component) -> Vec<(String, &'static str)> {
+        styling::infos_chain(&self.style_fields())
+    }
+    fn styleable_value(&self, _c: Component, key: &str) -> Option<Value> {
+        styling::value_chain(&self.style_fields(), key)
+    }
     fn as_any(&self) -> &dyn Any;
+}
+
+/// Downcasts the UI delegate of a component.
+pub fn with_ui<T: 'static, R>(c: Component, f: impl FnOnce(&T) -> R) -> Option<R> {
+    let ui = c.ui()?;
+    ui.as_any().downcast_ref::<T>().map(f)
+}
+
+/// `LookAndFeel.installColorsAndFont()`; `prefix` ends with a dot (e.g. `Button.`).
+pub fn install_colors_and_font(c: Component, prefix: &str) {
+    if c.background_prop().is_replaceable() {
+        c.set_background_ex(crate::defaults::ui_manager::get_color(&format!("{}background", prefix)), true);
+    }
+    if c.foreground_prop().is_replaceable() {
+        c.set_foreground_ex(crate::defaults::ui_manager::get_color(&format!("{}foreground", prefix)), true);
+    }
+    if c.font_prop().is_replaceable() {
+        c.set_font_ex(crate::defaults::ui_manager::get_font(&format!("{}font", prefix)), true);
+    }
+}
+/// `LookAndFeel.installBorder()`
+pub fn install_border(c: Component, prefix: &str) {
+    if c.border_prop().is_replaceable() {
+        c.set_border_ex(crate::defaults::ui_manager::get_border(&format!("{}border", prefix)), true);
+    }
+}
+/// `LookAndFeel.installProperty(c, "opaque", ...)`
+pub fn install_opaque(c: Component, opaque: bool) {
+    if !c.is_prop_set("opaque") {
+        c.with_mut(|d| d.opaque = opaque);
+    }
 }
 
 /// Layout manager (port of `java.awt.LayoutManager2`).
@@ -168,4 +230,6 @@ fn event_handlers(c: Component) -> Vec<EventHandler> {
 /// Registers all instantiable classes (borders) of this module.
 pub(crate) fn register_classes() {
     border::register_classes();
+    flat_border::register_classes();
+    flat::register_classes();
 }

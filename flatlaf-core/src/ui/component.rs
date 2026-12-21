@@ -7,6 +7,7 @@
 
 use std::any::Any;
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::fmt;
 use std::rc::Rc;
 
@@ -14,6 +15,7 @@ use indexmap::IndexMap;
 
 use crate::defaults::value::Value;
 use crate::ui::border::Border;
+use crate::ui::styling::{self, StyleError, StyleFields, StyleMap, StyleResult};
 use crate::ui::{ComponentUI, LayoutManager};
 use crate::util::color::Color;
 use crate::util::font::Font;
@@ -208,6 +210,24 @@ pub struct ComponentData {
     /// Type-specific model/state (e.g. button model, document, list model).
     pub model: Option<Rc<dyn Any>>,
     pub property_listeners: Vec<PropertyListener>,
+    /// Component properties (text, icon, margin, ...); replacement for Java bean properties.
+    pub props: Option<Rc<dyn StyleFields>>,
+    /// Names of properties set by the application (not by the look and feel).
+    pub props_set: HashSet<String>,
+    pub listeners: Vec<(ListenerKind, Listener)>,
+    /// Whether the border instance is shared with other components (see styling).
+    pub border_shared: bool,
+    pub old_style_values: Option<StyleMap>,
+}
+
+/// Listener for actions, changes and selections.
+pub type Listener = Rc<dyn Fn(Component)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListenerKind {
+    Action,
+    Change,
+    Selection,
 }
 
 /// Mouse cursors.
@@ -299,6 +319,11 @@ impl Component {
             cursor: Cursor::Default,
             model: None,
             property_listeners: Vec::new(),
+            props: None,
+            props_set: HashSet::new(),
+            listeners: Vec::new(),
+            border_shared: true,
+            old_style_values: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
         ARENA.with(|a| {
@@ -320,6 +345,7 @@ impl Component {
     /// Creates a component and installs its UI delegate from the current look and feel.
     pub fn new(kind: Kind) -> Component {
         let c = Component::new_raw(kind);
+        crate::swing::init_component(c);
         c.update_ui();
         c
     }
@@ -397,9 +423,14 @@ impl Component {
         if let Some(old) = self.ui() {
             old.uninstall_ui(self);
         }
-        self.with_mut(|d| d.ui = ui.clone());
+        self.with_mut(|d| {
+            d.ui = ui.clone();
+            d.old_style_values = None;
+            d.border_shared = true;
+        });
         if let Some(ui) = ui {
             ui.install_ui(self);
+            styling::install_style(self);
         }
         self.revalidate();
         self.repaint();
@@ -704,7 +735,10 @@ impl Component {
         self.with(|d| d.opaque)
     }
     pub fn set_opaque(self, v: bool) {
-        self.with_mut(|d| d.opaque = v);
+        self.with_mut(|d| {
+            d.opaque = v;
+            d.props_set.insert("opaque".to_string());
+        });
         self.repaint();
     }
     pub fn is_left_to_right(self) -> bool {
@@ -895,6 +929,168 @@ impl Component {
         }
         if let Some(ui) = self.ui() {
             ui.property_change(self, name, old, new);
+            if name == crate::laf::client_properties::STYLE || name == crate::laf::client_properties::STYLE_CLASS {
+                styling::install_style(self);
+                self.revalidate();
+                self.repaint();
+            }
+        }
+    }
+
+    //---- component properties ----
+
+    /// Typed access to the component properties.
+    pub fn props<T: 'static>(self) -> Option<Rc<T>> {
+        self.with(|d| d.props.clone()).and_then(|p| p.as_any_rc().downcast::<T>().ok())
+    }
+    /// Value of a component property (e.g. `text`); `Null` if unknown.
+    pub fn prop(self, name: &str) -> Value {
+        self.with(|d| d.props.clone()).and_then(|p| p.value(name)).unwrap_or(Value::Null)
+    }
+    pub fn prop_bool(self, name: &str) -> bool {
+        self.prop(name).as_bool().unwrap_or(false)
+    }
+    pub fn prop_int(self, name: &str) -> i32 {
+        self.prop(name).as_int().unwrap_or(0)
+    }
+    pub fn prop_str(self, name: &str) -> Option<String> {
+        self.prop(name).as_str().map(|s| s.to_string())
+    }
+    fn set_prop_impl(self, name: &str, value: Value) -> bool {
+        let Some(p) = self.with(|d| d.props.clone()) else { return false };
+        match p.apply(name, &value) {
+            Ok(old) => {
+                if old != value {
+                    self.fire_property_change(name, &old, &value);
+                    self.revalidate();
+                    self.repaint();
+                }
+                true
+            }
+            Err(e) => {
+                crate::util::logging::warning(&format!("FlatLaf: {:?}: {}", self.kind(), e));
+                false
+            }
+        }
+    }
+    /// Sets a component property (application).
+    pub fn set_prop(self, name: &str, value: impl Into<Value>) {
+        if self.set_prop_impl(name, value.into()) {
+            self.with_mut(|d| {
+                if !d.props_set.contains(name) {
+                    d.props_set.insert(name.to_string());
+                }
+            });
+        }
+    }
+    /// Sets a component property from the look and feel; does nothing if the
+    /// application has set the property (`LookAndFeel.installProperty()`).
+    pub fn install_prop(self, name: &str, value: impl Into<Value>) {
+        if !self.is_prop_set(name) {
+            self.set_prop_impl(name, value.into());
+        }
+    }
+    /// Whether property was set by the application.
+    pub fn is_prop_set(self, name: &str) -> bool {
+        self.with(|d| d.props_set.contains(name))
+    }
+    /// `getMargin()`
+    pub fn margin(self) -> Option<Insets> {
+        self.prop("margin").as_insets()
+    }
+
+    /// Sets any property by name (used for styling); returns old value.
+    pub fn set_property_value(self, key: &str, value: &Value) -> StyleResult {
+        let color = |v: &Value| -> Result<Option<Color>, StyleError> {
+            match v {
+                Value::Null => Ok(None),
+                Value::Color(c) => Ok(Some(c.color)),
+                _ => Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))),
+            }
+        };
+        let restoring = styling::is_restoring_old_values();
+        match key {
+            "background" => {
+                let old = self.background_prop();
+                self.set_background_ex(color(value)?, restoring);
+                Ok(opt_color(old.value))
+            }
+            "foreground" => {
+                let old = self.foreground_prop();
+                self.set_foreground_ex(color(value)?, restoring);
+                Ok(opt_color(old.value))
+            }
+            "font" => {
+                let old = self.font_prop();
+                match value {
+                    Value::Null => self.set_font_ex(None, restoring),
+                    Value::Font(f) => self.set_font_ex(Some(f.clone()), restoring),
+                    _ => return Err(StyleError::Illegal("failed to invoke property methods for 'font'".into())),
+                }
+                Ok(old.value.map(Value::Font).unwrap_or(Value::Null))
+            }
+            "border" => {
+                let old = self.border_prop();
+                match value {
+                    Value::Null => self.set_border_ex(None, restoring),
+                    Value::Border(b) => self.set_border_ex(Some(b.clone()), restoring),
+                    _ => return Err(StyleError::Illegal("failed to invoke property methods for 'border'".into())),
+                }
+                Ok(old.value.map(Value::Border).unwrap_or(Value::Null))
+            }
+            "opaque" | "enabled" | "focusable" | "visible" => {
+                let Value::Bool(b) = value else { return Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))) };
+                let old = match key {
+                    "opaque" => self.with_mut(|d| std::mem::replace(&mut d.opaque, *b)),
+                    "enabled" => {
+                        let o = self.is_enabled();
+                        self.set_enabled(*b);
+                        o
+                    }
+                    "visible" => {
+                        let o = self.is_visible();
+                        self.set_visible(*b);
+                        o
+                    }
+                    _ => self.with_mut(|d| std::mem::replace(&mut d.focusable, *b)),
+                };
+                Ok(Value::Bool(old))
+            }
+            _ => {
+                let Some(p) = self.with(|d| d.props.clone()) else { return styling::unknown(key) };
+                let old = p.apply(key, value)?;
+                if old != *value {
+                    self.fire_property_change(key, &old, value);
+                }
+                Ok(old)
+            }
+        }
+    }
+
+    //---- action, change and selection listeners ----
+
+    pub fn add_listener(self, kind: ListenerKind, l: Listener) {
+        self.with_mut(|d| d.listeners.push((kind, l)));
+    }
+    pub fn on_action(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Action, Rc::new(f));
+        self
+    }
+    pub fn on_change(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Change, Rc::new(f));
+        self
+    }
+    pub fn on_selection(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Selection, Rc::new(f));
+        self
+    }
+    pub fn fire(self, kind: ListenerKind) {
+        let ls: Vec<Listener> = self.with(|d| d.listeners.iter().filter(|l| l.0 == kind).map(|l| l.1.clone()).collect());
+        for l in ls {
+            if !self.is_alive() {
+                break;
+            }
+            l(self);
         }
     }
 

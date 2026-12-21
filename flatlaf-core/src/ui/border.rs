@@ -9,6 +9,7 @@ use crate::defaults::value::{InstanceParams, Value};
 use crate::graphics::shape::{Path2D, Shape};
 use crate::graphics::{Graphics2D, Paint};
 use crate::ui::component::Component;
+use crate::ui::styling::{self, StyleResult};
 use crate::ui::flat_ui_utils;
 use crate::util::color::Color;
 use crate::util::geom::Insets;
@@ -43,8 +44,18 @@ pub trait Border: Any + fmt::Debug {
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         None
     }
-    /// Applies a style property; returns the old value (or `None` if unknown key).
-    fn apply_style_property(&self, _key: &str, _value: &Value) -> Option<Value> {
+    /// Whether this object supports styling (`StyleableObject`).
+    fn is_styleable(&self) -> bool {
+        false
+    }
+    /// Applies a style property; returns the old value.
+    fn apply_style_property(&self, key: &str, _value: &Value) -> StyleResult {
+        styling::unknown(key)
+    }
+    fn styleable_infos(&self) -> Vec<(String, &'static str)> {
+        Vec::new()
+    }
+    fn styleable_value(&self, _key: &str) -> Option<Value> {
         None
     }
     fn as_any(&self) -> &dyn Any;
@@ -90,13 +101,6 @@ impl Border for FlatEmptyBorder {
     }
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatEmptyBorder::new(self.insets.get())))
-    }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        if key == "borderInsets" {
-            let i = value.as_insets()?;
-            return Some(Value::Insets(self.insets.replace(i)));
-        }
-        None
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -204,9 +208,6 @@ impl Border for FlatLineBorder {
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatLineBorder::new(self.base.unscaled_border_insets(), self.line_color, self.line_thickness, self.arc)))
     }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        self.base.apply_style_property(key, value)
-    }
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -259,9 +260,6 @@ impl Border for FlatMatteBorder {
     }
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatMatteBorder::new(self.base.unscaled_border_insets(), self.matte_color)))
-    }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        self.base.apply_style_property(key, value)
     }
     fn as_any(&self) -> &dyn Any {
         self

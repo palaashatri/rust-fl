@@ -22,6 +22,7 @@ pub mod icons;
 pub mod json;
 pub mod laf;
 pub mod registry;
+pub mod swing;
 pub mod ui;
 pub mod util;
 

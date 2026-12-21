@@ -1,0 +1,150 @@
+//! Labels and panels (port of `FlatLabelUI` and `FlatPanelUI`).
+
+use std::any::Any;
+
+use crate::graphics::Graphics2D;
+use crate::laf;
+use crate::laf::client_properties::FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER;
+use crate::swing::button::{self as model, LabelLayout, LabeledProps};
+use crate::ui::border::FlatLineBorder;
+use crate::ui::component::Component;
+use crate::ui::flat_ui_utils as fuu;
+use crate::ui::styles::{FlatLabelUIStyle, FlatPanelUIStyle};
+use crate::ui::styling::StyleFields;
+use crate::ui::{install_border, install_colors_and_font, install_opaque, ComponentUI};
+use crate::util::geom::{Dimension, Rectangle};
+use crate::util::ui_scale::{scale, scale_f};
+
+/// `FlatPanelUI.fillRoundedBackground()`
+pub fn fill_rounded_background(g: &mut Graphics2D, c: Component, arc: i32) {
+    let mut arc = arc;
+    if arc < 0 {
+        arc = fuu::outside_border(c).and_then(|b| b.as_any().downcast_ref::<FlatLineBorder>().map(|b| b.arc())).unwrap_or(0);
+    }
+    // fill background
+    let Some(bg) = c.background() else { return };
+    if c.is_opaque() {
+        if arc > 0 {
+            // fill background with parent color to avoid garbage in rounded corners
+            fuu::paint_parent_background(g, c);
+        } else {
+            g.set_color(bg);
+            g.fill_rect(0, 0, c.width(), c.height());
+        }
+    }
+    // paint rounded background
+    if arc > 0 {
+        g.set_color(bg);
+        let old = fuu::set_rendering_hints(g);
+        fuu::paint_component_background(g, 0, 0, c.width(), c.height(), 0.0, scale_f(arc as f32));
+        fuu::reset_rendering_hints(g, old);
+    }
+}
+
+/// Delegate for labels.
+pub struct FlatLabelUI {
+    pub s: FlatLabelUIStyle,
+}
+
+impl FlatLabelUI {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> FlatLabelUI {
+        FlatLabelUI { s: FlatLabelUIStyle::new() }
+    }
+    fn layout(&self, c: Component, w: i32, h: i32) -> LabelLayout {
+        let i = c.insets();
+        let icon = c.icon();
+        model::layout_labeled(c, &c.font_metrics(), icon.as_ref(), scale(c.prop_int("iconTextGap")), Rectangle::new(i.left, i.top, w - i.width(), h - i.height()))
+    }
+}
+
+impl ComponentUI for FlatLabelUI {
+    fn install_ui(&self, c: Component) {
+        install_colors_and_font(c, "Label.");
+        install_border(c, "Label.");
+        install_opaque(c, false);
+    }
+    fn update(&self, g: &mut Graphics2D, c: Component) {
+        fill_rounded_background(g, c, self.s.arc.get());
+        self.paint(g, c);
+    }
+    fn paint(&self, g: &mut Graphics2D, c: Component) {
+        let enabled = c.is_enabled();
+        let l = self.layout(c, c.width(), c.height());
+        if let Some(icon) = c.icon() {
+            let icon = if enabled { icon } else { c.props::<LabeledProps>().and_then(|p| p.disabled_icon.get()).unwrap_or_else(|| crate::icons::disabled_icon(c, icon)) };
+            icon.paint_icon(Some(c), g, l.icon_rect.x, l.icon_rect.y);
+        }
+        if !l.text.is_empty() {
+            let mnemonic = if laf::is_show_mnemonics() { c.prop_int("displayedMnemonicIndex") } else { -1 };
+            if let Some(col) = if enabled { c.foreground() } else { self.s.disabled_foreground.color() } {
+                g.set_color(col);
+            }
+            fuu::draw_string_underline_char_at(Some(c), g, &l.text, mnemonic, l.text_rect.x, l.text_rect.y + c.font_metrics().ascent());
+        }
+    }
+    fn preferred_size(&self, c: Component) -> Option<Dimension> {
+        let icon = c.icon();
+        Some(fuu::add_insets_dim(model::preferred_labeled_size(c, icon.as_ref(), scale(c.prop_int("iconTextGap"))), c.insets()))
+    }
+    fn baseline(&self, c: Component, w: i32, h: i32) -> i32 {
+        if c.text().is_empty() {
+            return -1;
+        }
+        self.layout(c, w, h).text_rect.y + c.font_metrics().ascent()
+    }
+    fn border_arc(&self) -> i32 {
+        self.s.arc.get()
+    }
+    fn style_type(&self, _c: Component) -> Option<String> {
+        Some("Label".into())
+    }
+    fn style_fields(&self) -> Vec<&dyn StyleFields> {
+        vec![&self.s]
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// Delegate for panels.
+pub struct FlatPanelUI {
+    pub s: FlatPanelUIStyle,
+}
+
+impl FlatPanelUI {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> FlatPanelUI {
+        FlatPanelUI { s: FlatPanelUIStyle::new() }
+    }
+}
+
+impl ComponentUI for FlatPanelUI {
+    fn install_ui(&self, c: Component) {
+        install_colors_and_font(c, "Panel.");
+        install_border(c, "Panel.");
+        install_opaque(c, c.client_property(FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER).is_null());
+    }
+    fn update(&self, g: &mut Graphics2D, c: Component) {
+        fill_rounded_background(g, c, self.s.arc.get());
+        self.paint(g, c);
+    }
+    fn minimum_size(&self, _c: Component) -> Option<Dimension> {
+        None
+    }
+    fn maximum_size(&self, _c: Component) -> Option<Dimension> {
+        None
+    }
+    fn border_arc(&self) -> i32 {
+        self.s.arc.get()
+    }
+    fn style_type(&self, _c: Component) -> Option<String> {
+        Some("Panel".into())
+    }
+    fn style_fields(&self) -> Vec<&dyn StyleFields> {
+        vec![&self.s]
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}

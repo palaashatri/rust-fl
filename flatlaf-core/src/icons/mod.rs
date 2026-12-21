@@ -1,5 +1,8 @@
 //! Icons (port of `com.formdev.flatlaf.icons`).
 
+mod flat;
+pub use flat::*;
+
 use std::any::Any;
 use std::fmt;
 use std::rc::Rc;
@@ -7,6 +10,7 @@ use std::rc::Rc;
 use crate::defaults::value::Value;
 use crate::graphics::{Graphics2D, Image};
 use crate::ui::component::Component;
+use crate::ui::styling::{self, StyleResult};
 
 /// An icon (port of `javax.swing.Icon`).
 pub trait Icon: Any + fmt::Debug {
@@ -18,12 +22,27 @@ pub trait Icon: Any + fmt::Debug {
     fn is_ui_resource(&self) -> bool {
         true
     }
+    /// Icon to use if the component is disabled (`FlatLaf.DisabledIconProvider`);
+    /// `None` creates a grayed version.
+    fn disabled_icon(&self) -> Option<Rc<dyn Icon>> {
+        None
+    }
     /// Creates a copy (used by styling to modify an icon per component).
     fn clone_icon(&self) -> Option<Rc<dyn Icon>> {
         None
     }
-    /// Applies a style property; returns the old value (or `None` if unknown key).
-    fn apply_style_property(&self, _key: &str, _value: &Value) -> Option<Value> {
+    /// Whether this object supports styling (`StyleableObject`).
+    fn is_styleable(&self) -> bool {
+        false
+    }
+    /// Applies a style property; returns the old value.
+    fn apply_style_property(&self, key: &str, _value: &Value) -> StyleResult {
+        styling::unknown(key)
+    }
+    fn styleable_infos(&self) -> Vec<(String, &'static str)> {
+        Vec::new()
+    }
+    fn styleable_value(&self, _key: &str) -> Option<Value> {
         None
     }
     fn as_any(&self) -> &dyn Any;
@@ -72,5 +91,3 @@ impl Icon for ImageIcon {
     }
 }
 
-/// Registers all icon classes that may be referenced in properties files.
-pub(crate) fn register_classes() {}
