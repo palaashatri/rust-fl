@@ -219,6 +219,8 @@ pub struct ComponentData {
     pub listeners: Vec<(ListenerKind, Listener)>,
     /// Whether the border instance is shared with other components (see styling).
     pub border_shared: bool,
+    /// Used for painting cells only: no repaint and layout requests.
+    pub cell_renderer: bool,
     pub old_style_values: Option<StyleMap>,
 }
 
@@ -325,6 +327,7 @@ impl Component {
             props_set: HashSet::new(),
             listeners: Vec::new(),
             border_shared: true,
+            cell_renderer: false,
             old_style_values: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
@@ -366,6 +369,7 @@ impl Component {
         if let Some(ui) = self.ui() {
             ui.uninstall_ui(self);
         }
+        crate::swing::dispose_component(self);
         ARENA.with(|a| {
             let mut a = a.borrow_mut();
             let slot = &mut a[self.idx as usize];
@@ -754,6 +758,12 @@ impl Component {
     }
     pub fn set_left_to_right(self, ltr: bool) {
         let old = self.with_mut(|d| std::mem::replace(&mut d.ltr, ltr));
+        if self.kind() == Kind::ScrollPane {
+            // JScrollPane.setComponentOrientation()
+            for sb in [self.vertical_scroll_bar(), self.horizontal_scroll_bar()].into_iter().flatten() {
+                sb.set_left_to_right(ltr);
+            }
+        }
         if old != ltr {
             self.fire_property_change("componentOrientation", &Value::Bool(old), &Value::Bool(ltr));
         }
@@ -1200,8 +1210,23 @@ impl Component {
         let mut c = Some(self);
         while let Some(x) = c {
             x.invalidate_self();
+            if x.with(|d| d.cell_renderer) {
+                break;
+            }
             c = x.parent();
         }
+    }
+
+    /// Whether this component or an ancestor is used for painting cells only.
+    fn is_in_cell_renderer(self) -> bool {
+        let mut c = Some(self);
+        while let Some(x) = c {
+            if x.with(|d| d.cell_renderer) {
+                return true;
+            }
+            c = x.parent();
+        }
+        false
     }
 
     /// Invalidates and schedules a validation of the root.
@@ -1209,7 +1234,9 @@ impl Component {
         self.invalidate();
         let hook = REVALIDATE_HOOK.with(|h| h.borrow().clone());
         if let Some(h) = hook {
-            h(self.root());
+            if !self.is_in_cell_renderer() {
+                h(self.root());
+            }
         }
     }
 
@@ -1244,7 +1271,9 @@ impl Component {
     pub fn repaint_rect(self, r: Rectangle) {
         let hook = REPAINT_HOOK.with(|h| h.borrow().clone());
         if let Some(h) = hook {
-            h(self, r);
+            if !self.is_in_cell_renderer() {
+                h(self, r);
+            }
         }
     }
 

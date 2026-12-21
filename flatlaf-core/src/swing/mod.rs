@@ -4,11 +4,15 @@
 pub mod button;
 pub mod clipboard;
 pub mod document;
+pub mod layout;
 pub mod list;
 pub mod range;
+pub mod renderer;
 pub mod scroll;
+pub mod selection;
 pub mod table;
 pub mod text;
+pub mod tree;
 pub mod window;
 
 use std::rc::Rc;
@@ -75,7 +79,28 @@ pub(crate) fn init_component(c: Component) {
         Kind::ProgressBar => set(c, range::ProgressBarProps::new()),
         // orientation of tool bar separators is set when added to a tool bar
         Kind::Separator | Kind::PopupMenuSeparator | Kind::ToolBarSeparator => set(c, range::SeparatorProps::new()),
+        Kind::ScrollPane => {
+            set(c, scroll::ScrollPaneProps::new());
+            c.with_mut(|d| d.opaque = true);
+            scroll::init(c);
+        }
+        Kind::Viewport => c.with_mut(|d| d.opaque = true),
+        Kind::List => {
+            set(c, list::ListProps::new());
+            c.with_mut(|d| {
+                d.focusable = true;
+                d.opaque = true;
+            });
+            list::init(c);
+        }
         Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
         _ => {}
+    }
+}
+
+/// Releases resources of a component that is going to be destroyed.
+pub(crate) fn dispose_component(c: Component) {
+    if c.kind() == Kind::List {
+        list::dispose(c);
     }
 }

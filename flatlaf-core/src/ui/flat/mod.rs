@@ -3,9 +3,11 @@
 pub mod arrow_button;
 pub mod button;
 pub mod label;
+pub mod list;
 pub mod menu;
 pub mod progress_bar;
 pub mod scroll_bar;
+pub mod scroll_pane;
 pub mod separator;
 pub mod slider;
 pub mod text;
@@ -32,6 +34,9 @@ pub(crate) fn register_classes() {
         "FlatCheckBoxUI" => |_| button::FlatRadioButtonUI::new("CheckBox"),
         "FlatLabelUI" => |_| label::FlatLabelUI::new(),
         "FlatPanelUI" => |_| label::FlatPanelUI::new(),
+        "FlatScrollPaneUI" => |_| scroll_pane::FlatScrollPaneUI::new(),
+        "FlatViewportUI" => |_| scroll_pane::FlatViewportUI,
+        "FlatListUI" => |_| list::FlatListUI::new(),
         "FlatScrollBarUI" => |_| scroll_bar::FlatScrollBarUI::new(),
         "FlatSliderUI" => |_| slider::FlatSliderUI::new(),
         "FlatProgressBarUI" => |_| progress_bar::FlatProgressBarUI::new(),

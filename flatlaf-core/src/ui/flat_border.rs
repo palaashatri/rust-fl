@@ -107,6 +107,9 @@ impl FlatBorder {
     pub fn is_button_border(&self) -> bool {
         matches!(self.v, Variant::Button(_))
     }
+    pub fn is_scroll_pane_border(&self) -> bool {
+        matches!(self.v, Variant::ScrollPane { .. })
+    }
     /// `FlatButtonBorder.toolbarSpacingInsets` (unscaled).
     pub fn toolbar_spacing_insets(&self) -> Insets {
         match &self.v {

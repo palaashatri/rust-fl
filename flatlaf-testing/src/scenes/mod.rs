@@ -1,6 +1,7 @@
 //! Component scenes that are also rendered with the Java version for comparison.
 
 mod buttons;
+mod lists;
 mod range;
 mod text;
 
@@ -83,6 +84,7 @@ pub fn all() -> Scenes {
     buttons::add(&mut s);
     range::add(&mut s);
     text::add(&mut s);
+    lists::add(&mut s);
     s
 }
 

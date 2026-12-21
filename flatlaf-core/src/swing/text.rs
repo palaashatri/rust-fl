@@ -1485,3 +1485,43 @@ fn handle_mouse(c: Component, s: &TextState, m: &MouseEvent) -> bool {
 pub fn scrollable_tracks_width(c: Component, viewport_width: i32) -> bool {
     wrap_mode(c) != Wrap::None || viewport_width > c.preferred_size().width
 }
+
+/// `Scrollable` implementation of multi-line text components.
+pub struct TextScrollable;
+
+impl super::scroll::Scrollable for TextScrollable {
+    fn preferred_viewport_size(&self, c: Component) -> Dimension {
+        let mut d = c.preferred_size();
+        if c.kind() == Kind::TextArea {
+            // JTextArea.getPreferredScrollableViewportSize()
+            let (cols, rows) = (c.prop_int("columns"), c.prop_int("rows"));
+            let i = c.insets();
+            let fm = c.font_metrics();
+            if cols > 0 {
+                d.width = cols * fm.char_width('m') + i.width();
+            }
+            if rows > 0 {
+                d.height = rows * fm.height() + i.height();
+            }
+        }
+        d
+    }
+    fn unit_increment(&self, c: Component, visible: Rectangle, orientation: i32, _direction: i32) -> i32 {
+        let v = orientation == VERTICAL;
+        if c.kind() != Kind::TextArea {
+            return (if v { visible.height } else { visible.width }) / 10;
+        }
+        let fm = c.font_metrics();
+        if v {
+            fm.height()
+        } else {
+            fm.char_width('m')
+        }
+    }
+    fn tracks_width(&self, c: Component, viewport: Dimension) -> bool {
+        scrollable_tracks_width(c, viewport.width)
+    }
+    fn tracks_height(&self, c: Component, viewport: Dimension) -> bool {
+        viewport.height > c.preferred_size().height
+    }
+}

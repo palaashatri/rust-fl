@@ -83,6 +83,10 @@ pub trait ComponentUI: Any {
         None
     }
 
+    /// Paints into the viewport of a scroll pane that contains this component
+    /// (`FlatViewportUI.ViewportPainter`).
+    fn paint_viewport(&self, _g: &mut Graphics2D, _c: Component, _viewport: Component) {}
+
     //---- styling (`StyleableUI`) ----
 
     /// Style type (e.g. `Button`); `None` if not styleable.
