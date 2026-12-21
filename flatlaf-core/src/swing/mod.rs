@@ -2,10 +2,13 @@
 //! layout managers and default (Basic) behavior.
 
 pub mod button;
+pub mod clipboard;
+pub mod document;
 pub mod list;
 pub mod range;
 pub mod scroll;
 pub mod table;
+pub mod text;
 pub mod window;
 
 use std::rc::Rc;
@@ -55,6 +58,14 @@ pub(crate) fn init_component(c: Component) {
         k if k.is_window() => {
             set(c, window::WindowProps::new());
             c.with_mut(|d| d.opaque = true);
+        }
+        k if k.is_text_component() => {
+            set(c, text::TextProps::new());
+            c.with_mut(|d| {
+                d.focusable = true;
+                d.opaque = true;
+            });
+            text::init(c);
         }
         Kind::ScrollBar => set(c, range::ScrollBarProps::new()),
         Kind::Slider => {

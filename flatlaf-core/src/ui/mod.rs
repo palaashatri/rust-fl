@@ -8,7 +8,7 @@ use std::sync::{OnceLock, RwLock};
 
 use crate::defaults::value::Value;
 use crate::graphics::Graphics2D;
-use crate::util::geom::Dimension;
+use crate::util::geom::{Dimension, Rectangle};
 
 pub mod border;
 pub mod component;
@@ -73,6 +73,10 @@ pub trait ComponentUI: Any {
     /// Arc used by `FlatLineBorder` with arc `-1` (`FlatLabelUI.arc` / `FlatPanelUI.arc`).
     fn border_arc(&self) -> i32 {
         -1
+    }
+    /// Bounds of the text in a text component.
+    fn text_editor_rect(&self, _c: Component) -> Option<Rectangle> {
+        None
     }
     /// Width of the arrow buttons of a macOS style spinner.
     fn mac_style_buttons_width(&self, _c: Component) -> Option<i32> {

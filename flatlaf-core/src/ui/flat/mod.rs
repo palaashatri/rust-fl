@@ -8,6 +8,7 @@ pub mod progress_bar;
 pub mod scroll_bar;
 pub mod separator;
 pub mod slider;
+pub mod text;
 
 use std::rc::Rc;
 
@@ -34,6 +35,12 @@ pub(crate) fn register_classes() {
         "FlatScrollBarUI" => |_| scroll_bar::FlatScrollBarUI::new(),
         "FlatSliderUI" => |_| slider::FlatSliderUI::new(),
         "FlatProgressBarUI" => |_| progress_bar::FlatProgressBarUI::new(),
+        "FlatTextFieldUI" => |_| text::FlatTextFieldUI::new("TextField"),
+        "FlatPasswordFieldUI" => |_| text::FlatTextFieldUI::new("PasswordField"),
+        "FlatFormattedTextFieldUI" => |_| text::FlatTextFieldUI::new("FormattedTextField"),
+        "FlatTextAreaUI" => |_| text::FlatTextAreaUI::new("TextArea"),
+        "FlatEditorPaneUI" => |_| text::FlatTextAreaUI::new("EditorPane"),
+        "FlatTextPaneUI" => |_| text::FlatTextAreaUI::new("TextPane"),
         "FlatSeparatorUI" => |_| separator::FlatSeparatorUI::new("Separator"),
         "FlatPopupMenuSeparatorUI" => |_| separator::FlatSeparatorUI::new("PopupMenuSeparator"),
         "FlatToolBarSeparatorUI" => |_| separator::FlatToolBarSeparatorUI::new(),

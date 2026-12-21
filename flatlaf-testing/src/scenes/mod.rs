@@ -2,6 +2,7 @@
 
 mod buttons;
 mod range;
+mod text;
 
 use flatlaf::defaults::value::Value;
 use flatlaf::graphics::Image;
@@ -81,6 +82,7 @@ pub fn all() -> Scenes {
     let mut s = Scenes::default();
     buttons::add(&mut s);
     range::add(&mut s);
+    text::add(&mut s);
     s
 }
 

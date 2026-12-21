@@ -55,9 +55,12 @@ impl Component {
         if let Some(p) = self.labeled() {
             return p.text.get().unwrap_or_default();
         }
-        self.prop_str("text").unwrap_or_default()
+        self.document_text().or_else(|| self.prop_str("text")).unwrap_or_default()
     }
     pub fn set_text(self, text: &str) {
+        if self.kind().is_text_component() {
+            return self.set_document_text(text);
+        }
         self.set_prop("text", text);
         if self.labeled().is_some() {
             self.update_displayed_mnemonic_index();

@@ -7,9 +7,22 @@ use crate::ui::component::Component;
 use crate::ui::event::{Event, FocusEvent};
 
 thread_local! {
+    static CAPS_LOCK: Cell<bool> = const { Cell::new(false) };
     static FOCUS_OWNER: Cell<Option<Component>> = const { Cell::new(None) };
     static PERMANENT_FOCUS_OWNER: Cell<Option<Component>> = const { Cell::new(None) };
     static LISTENERS: RefCell<Vec<Rc<dyn Fn(Option<Component>, Option<Component>)>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Sets the state of the Caps Lock key (done by the windowing layer).
+pub fn set_caps_lock_on(on: bool) {
+    if CAPS_LOCK.with(|c| c.replace(on)) != on {
+        if let Some(c) = focus_owner() {
+            c.repaint();
+        }
+    }
+}
+pub fn is_caps_lock_on() -> bool {
+    CAPS_LOCK.with(|c| c.get())
 }
 
 pub fn focus_owner() -> Option<Component> {
