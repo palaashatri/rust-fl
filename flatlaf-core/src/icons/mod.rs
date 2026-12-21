@@ -91,3 +91,10 @@ impl Icon for ImageIcon {
     }
 }
 
+
+/// Icon for boolean values in tables (`FlatTableUI.FlatBooleanRenderer`).
+pub fn boolean_renderer_icon(selected: bool) -> Rc<dyn Icon> {
+    let mut i = flat::FlatCheckBoxIcon::new();
+    i.selected = Some(selected);
+    Rc::new(i)
+}

@@ -3,6 +3,7 @@
 mod buttons;
 mod lists;
 mod combos;
+pub mod tables;
 mod menus;
 mod range;
 mod spinners;
@@ -89,6 +90,7 @@ pub fn all() -> Scenes {
     lists::add(&mut s);
     spinners::add(&mut s);
     combos::add(&mut s);
+    tables::add(&mut s);
     menus::add(&mut s);
     s
 }
@@ -134,6 +136,10 @@ pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
     std::fs::create_dir_all(dir).unwrap();
     let mut sizes = String::new();
     for (name, c) in all().0 {
+        // alternating rows are configured with UI defaults
+        let alt = name.starts_with("table-alt");
+        uim::put("Table.alternateRowColor", if alt { Value::Color(flatlaf::defaults::value::UIColor::plain(flatlaf::Color::rgb(255, 238, 153))) } else { Value::Null });
+        uim::put("Table.paintOutsideAlternateRows", if alt { Value::Bool(true) } else { Value::Null });
         let d = c.preferred_size();
         let m = c.minimum_size();
         let _ = writeln!(sizes, "{name} pref={}x{} min={}x{} base={}", d.width, d.height, m.width, m.height, c.baseline(d.width, d.height));

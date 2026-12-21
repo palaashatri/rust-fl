@@ -82,7 +82,7 @@ pub(crate) fn dispose(c: Component) {
 pub(crate) fn dispose_popup(c: Component) {
     let m = model(c);
     stop_auto_scroll(&m);
-    if let Some(p) = m.popup.take() {
+    if let Some(p) = m.popup.take().filter(|p| p.menu.is_alive()) {
         p.menu.hide_popup();
         p.menu.dispose();
     }

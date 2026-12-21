@@ -217,12 +217,21 @@ impl Component {
         self.revalidate();
     }
 
-    /// `JViewport.getViewPosition()`
+    /// `JViewport.getViewPosition()` of a viewport or the viewport of a scroll pane.
     pub fn view_position(self) -> Point {
+        if self.kind() == Kind::ScrollPane {
+            return self.viewport().map(|v| v.view_position()).unwrap_or_default();
+        }
         self.child(0).map(|v| Point::new(-v.x(), -v.y())).unwrap_or_default()
     }
     /// `JViewport.setViewPosition()`; also updates scroll bars and headers.
     pub fn set_view_position(self, p: Point) {
+        if self.kind() == Kind::ScrollPane {
+            if let Some(v) = self.viewport() {
+                v.set_view_position(p);
+            }
+            return;
+        }
         let Some(v) = self.child(0) else { return };
         if v.x() == -p.x && v.y() == -p.y {
             return;
@@ -346,7 +355,8 @@ pub fn layout_viewport(vp: Component) {
             pos.x = (size.width - vs.width).max(0);
         }
     } else if vs.width > size.width {
-        pos.x = 0;
+        // right justify the view
+        pos.x = size.width - vs.width;
     } else {
         pos.x = pos.x.min(size.width - vs.width).max(0);
     }

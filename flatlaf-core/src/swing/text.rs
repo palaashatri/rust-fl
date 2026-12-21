@@ -526,13 +526,11 @@ fn state(c: Component) -> Option<Rc<TextState>> {
 fn document_changed(c: Component, e: &DocumentEvent) {
     let Some(s) = state(c) else { return };
     let adjust = |o: usize| {
-        if o >= e.offset + e.removed && (o > e.offset || e.inserted > 0) {
-            // positions at the offset move behind the inserted text
-            o - e.removed + e.inserted
-        } else if o > e.offset {
-            e.offset + e.inserted
-        } else {
+        if o < e.offset {
             o
+        } else {
+            // positions in removed text and at the offset move behind the inserted text
+            o.max(e.offset + e.removed) - e.removed + e.inserted
         }
     };
     let (dot, mark) = (adjust(s.dot.get()), adjust(s.mark.get()));

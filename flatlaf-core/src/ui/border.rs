@@ -357,6 +357,40 @@ impl Border for NonUIResourceBorder {
 
 //---- registry ----
 
+/// Simple line border (`javax.swing.border.LineBorder`).
+#[derive(Debug)]
+pub struct LineBorder {
+    color: Color,
+    thickness: i32,
+}
+
+impl LineBorder {
+    pub fn new(color: Color, thickness: i32) -> LineBorder {
+        LineBorder { color, thickness }
+    }
+}
+
+impl Border for LineBorder {
+    fn border_insets(&self, _c: Component) -> Insets {
+        let t = self.thickness;
+        Insets::new(t, t, t, t)
+    }
+    fn paint_border(&self, _c: Component, g: &mut Graphics2D, x: i32, y: i32, w: i32, h: i32) {
+        let t = self.thickness;
+        g.set_color(self.color);
+        g.fill_rect(x, y, w, t);
+        g.fill_rect(x, y + h - t, w, t);
+        g.fill_rect(x, y + t, t, h - 2 * t);
+        g.fill_rect(x + w - t, y + t, t, h - 2 * t);
+    }
+    fn is_ui_resource(&self) -> bool {
+        false
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
 fn insets_param(p: &InstanceParams) -> Option<Insets> {
     if p.len() >= 4 {
         Some(Insets::new(p.int(0)?, p.int(1)?, p.int(2)?, p.int(3)?))

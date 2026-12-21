@@ -14,6 +14,7 @@ pub mod scroll;
 pub mod selection;
 pub mod spinner;
 pub mod table;
+pub mod table_header;
 pub mod text;
 pub mod tooltip;
 pub mod tree;
@@ -126,6 +127,18 @@ pub(crate) fn init_component(c: Component) {
             set(c, tooltip::ToolTipProps::new());
             c.with_mut(|d| d.opaque = true);
         }
+        Kind::Table => {
+            set(c, table::TableProps::new());
+            c.with_mut(|d| {
+                d.focusable = true;
+                d.opaque = true;
+            });
+            table::init(c);
+        }
+        Kind::TableHeader => c.with_mut(|d| {
+            d.focusable = true;
+            d.opaque = true;
+        }),
         Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
         _ => {}
     }
@@ -136,6 +149,8 @@ pub(crate) fn dispose_component(c: Component) {
     match c.kind() {
         Kind::List => list::dispose(c),
         Kind::ComboBox => combo::dispose(c),
+        Kind::Table => table::dispose(c),
+        Kind::TableHeader => table_header::dispose(c),
         Kind::Menu | Kind::PopupMenu => menu::dispose(c),
         _ => {}
     }
@@ -148,5 +163,9 @@ pub(crate) fn detached_children(c: Component) -> Vec<Component> {
         v.push(c.popup_menu());
     }
     v.extend(c.component_popup_menu());
+    if c.kind() == Kind::Table {
+        // table header is usually a child of a scroll pane
+        v.extend(c.table_header().filter(|h| h.parent().is_none()));
+    }
     v
 }

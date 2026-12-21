@@ -188,6 +188,8 @@ pub struct FlatCheckBoxIcon {
     pub s: FlatCheckBoxIconStyle,
     /// style of radio button icon
     pub radio: Option<FlatRadioButtonIconStyle>,
+    /// overrides the selected state of the component (used for boolean table cells)
+    pub selected: Option<bool>,
 }
 
 const ICON_SIZE: f32 = 15.0;
@@ -202,11 +204,11 @@ impl fmt::Debug for FlatCheckBoxIcon {
 impl FlatCheckBoxIcon {
     #[allow(clippy::new_without_default)]
     pub fn new() -> FlatCheckBoxIcon {
-        FlatCheckBoxIcon { s: FlatCheckBoxIconStyle::new(ui_manager::get_string("CheckBox.icon.style")), radio: None }
+        FlatCheckBoxIcon { s: FlatCheckBoxIconStyle::new(ui_manager::get_string("CheckBox.icon.style")), radio: None, selected: None }
     }
     pub fn radio() -> FlatCheckBoxIcon {
         let style = ui_manager::get_string("RadioButton.icon.style");
-        FlatCheckBoxIcon { s: FlatCheckBoxIconStyle::new(style.clone()), radio: Some(FlatRadioButtonIconStyle::new(style)) }
+        FlatCheckBoxIcon { s: FlatCheckBoxIconStyle::new(style.clone()), radio: Some(FlatRadioButtonIconStyle::new(style)), selected: None }
     }
     /// Focus width including icon scale (not user scaled).
     pub fn focus_width(&self) -> f32 {
@@ -217,7 +219,7 @@ impl FlatCheckBoxIcon {
     fn paint(&self, c: Option<Component>, g: &mut Graphics2D) {
         let s = &self.s;
         let indeterminate = c.map(|c| c.client_property_str(SELECTED_STATE).as_deref() == Some(SELECTED_STATE_INDETERMINATE)).unwrap_or(false);
-        let selected = indeterminate || c.map(|c| c.is_selected()).unwrap_or(false);
+        let selected = indeterminate || self.selected.unwrap_or_else(|| c.map(|c| c.is_selected()).unwrap_or(false));
         let focused = c.map(fuu::is_permanent_focus_owner).unwrap_or(false);
         let enabled = c.map(|c| c.is_enabled()).unwrap_or(true);
 

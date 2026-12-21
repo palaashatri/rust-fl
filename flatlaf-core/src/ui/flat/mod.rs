@@ -12,6 +12,8 @@ pub mod scroll_pane;
 pub mod separator;
 pub mod slider;
 pub mod spinner;
+pub mod table;
+pub mod table_header;
 pub mod text;
 pub mod tooltip;
 
@@ -41,6 +43,8 @@ pub(crate) fn register_classes() {
         "FlatViewportUI" => |_| scroll_pane::FlatViewportUI,
         "FlatListUI" => |_| list::FlatListUI::new(),
         "FlatComboBoxUI" => |_| combo_box::FlatComboBoxUI::new(),
+        "FlatTableUI" => |_| table::FlatTableUI::new(),
+        "FlatTableHeaderUI" => |_| table_header::FlatTableHeaderUI::new(),
         "FlatSpinnerUI" => |_| spinner::FlatSpinnerUI::new(),
         "FlatMenuBarUI" => |_| menu::FlatMenuBarUI::new(),
         "FlatMenuUI" => |_| menu::FlatMenuItemUI::new("Menu"),
