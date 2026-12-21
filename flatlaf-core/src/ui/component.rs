@@ -26,6 +26,8 @@ use crate::util::geom::{Dimension, Insets, Point, Rectangle};
 pub enum Kind {
     Panel,
     Button,
+    /// Small button with an arrow (part of other components)
+    ArrowButton,
     ToggleButton,
     CheckBox,
     RadioButton,
@@ -126,7 +128,7 @@ impl Kind {
             OptionPane => "OptionPaneUI",
             FileChooser => "FileChooserUI",
             ColorChooser => "ColorChooserUI",
-            Window | Frame | Dialog => "",
+            ArrowButton | Window | Frame | Dialog => "",
             Custom(id) => id,
         }
     }
@@ -438,6 +440,10 @@ impl Component {
 
     /// `JComponent.updateUI()`: creates the UI delegate from the UI defaults.
     pub fn update_ui(self) {
+        // delegates of components without class ID are managed by their parent
+        if self.ui_class_id().is_empty() {
+            return;
+        }
         let ui = crate::ui::create_ui(self);
         self.set_ui(ui);
     }
@@ -447,7 +453,9 @@ impl Component {
     pub fn update_component_tree_ui(self) {
         self.update_ui();
         for ch in self.children() {
-            ch.update_component_tree_ui();
+            if ch.is_alive() {
+                ch.update_component_tree_ui();
+            }
         }
         self.invalidate();
     }
@@ -745,7 +753,10 @@ impl Component {
         self.with(|d| d.ltr)
     }
     pub fn set_left_to_right(self, ltr: bool) {
-        self.with_mut(|d| d.ltr = ltr);
+        let old = self.with_mut(|d| std::mem::replace(&mut d.ltr, ltr));
+        if old != ltr {
+            self.fire_property_change("componentOrientation", &Value::Bool(old), &Value::Bool(ltr));
+        }
         self.revalidate();
     }
     pub fn cursor(self) -> Cursor {
@@ -1138,7 +1149,8 @@ impl Component {
         if let Some(l) = self.layout() {
             return l.minimum_layout_size(self);
         }
-        self.preferred_size()
+        let i = self.insets();
+        Dimension::new(i.width(), i.height())
     }
 
     pub fn maximum_size(self) -> Dimension {

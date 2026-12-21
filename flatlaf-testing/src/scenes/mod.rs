@@ -1,0 +1,137 @@
+//! Component scenes that are also rendered with the Java version for comparison.
+
+mod buttons;
+mod range;
+
+use flatlaf::defaults::value::Value;
+use flatlaf::graphics::Image;
+use flatlaf::icons::Icon;
+use flatlaf::laf::client_properties::{STYLE, STYLE_CLASS};
+use flatlaf::laf::themes::*;
+use flatlaf::laf::LookAndFeel;
+use flatlaf::ui::{Component, Kind};
+use flatlaf::ui_manager as uim;
+use flatlaf::util::font::Font;
+use flatlaf::FlatLaf;
+use std::fmt::Write;
+use std::path::Path;
+use std::rc::Rc;
+
+/// Collected scenes (name, component).
+#[derive(Default)]
+pub struct Scenes(pub Vec<(String, Component)>);
+
+impl Scenes {
+    pub fn put(&mut self, name: &str, c: Component) {
+        assert!(!self.0.iter().any(|(n, _)| n == name), "duplicate scene {name}");
+        self.0.push((name.to_string(), c));
+    }
+}
+
+pub fn theme(name: &str) -> FlatLaf {
+    match name {
+        "dark" => FlatDarkLaf::new(),
+        "maclight" => FlatMacLightLaf::new(),
+        "macdark" => FlatMacDarkLaf::new(),
+        "intellij" => FlatIntelliJLaf::new(),
+        "darcula" => FlatDarculaLaf::new(),
+        _ => FlatLightLaf::new(),
+    }
+}
+
+pub fn setup(theme_name: &str) {
+    // use fonts from directory FLATLAF_TEST_FONTS (fonts without hinting instructions
+    // are necessary to get the same text widths as in Java)
+    let mut family = "DejaVu Sans";
+    if let Some(dir) = std::env::var_os("FLATLAF_TEST_FONTS") {
+        for f in ["TestSans-Regular.ttf", "TestSans-Bold.ttf"] {
+            flatlaf::fonts::register_font_file(&Path::new(&dir).join(f)).unwrap();
+        }
+        family = "TestSans";
+    }
+    uim::put("defaultFont", Font::new(family, 0, 13.0));
+    theme(theme_name).setup();
+}
+
+pub fn style(c: Component, s: &str) {
+    c.put_client_property(STYLE, Value::str(s));
+}
+pub fn style_class(c: Component, s: &str) {
+    c.put_client_property(STYLE_CLASS, Value::str(s));
+}
+pub fn prop(c: Component, k: &str, v: impl Into<Value>) {
+    c.put_client_property(k, v.into());
+}
+/// Lets the component paint as if it is focused.
+pub fn focus(c: Component) {
+    let always: Rc<dyn Fn(Component) -> bool> = Rc::new(|_| true);
+    prop(c, "JComponent.focusOwner", Value::Object(Rc::new(always)));
+}
+pub fn new(kind: Kind, text: &str) -> Component {
+    let c = Component::new(kind);
+    c.set_text(text);
+    c
+}
+pub fn ui_icon(key: &str) -> Option<Rc<dyn Icon>> {
+    uim::get_icon(key)
+}
+
+/// Creates all scenes for the current look and feel.
+pub fn all() -> Scenes {
+    let mut s = Scenes::default();
+    buttons::add(&mut s);
+    range::add(&mut s);
+    s
+}
+
+fn dump(c: Component, indent: &str, depth: i32, out: &mut String) {
+    for ch in c.children() {
+        if ch.kind() == Kind::Custom("CellRendererPane") {
+            continue;
+        }
+        let b = ch.bounds();
+        let _ = writeln!(out, "{}{} {},{} {}x{}{}", indent, java_name(ch), b.x, b.y, b.width, b.height, if ch.is_visible() { "" } else { " hidden" });
+        if depth < 4 {
+            dump(ch, &format!("{}  ", indent), depth + 1, out);
+        }
+    }
+}
+fn java_name(c: Component) -> String {
+    match c.kind() {
+        Kind::ArrowButton => "JButton".into(),
+        Kind::ToolBarSeparator => "JToolBar.Separator".into(),
+        Kind::Custom(_) | Kind::SplitPaneDivider => "JComponent".into(),
+        k => format!("J{:?}", k),
+    }
+}
+
+/// Renders a component at its preferred size with 4 pixels space around.
+pub fn render(c: Component, scale: i32) -> Option<Image> {
+    let d = c.preferred_size();
+    let p = Component::new(Kind::Panel);
+    p.set_layout(None);
+    p.set_size(d.width + 8, d.height + 8);
+    c.set_bounds_xywh(4, 4, d.width, d.height);
+    p.add(c);
+    p.validate();
+    Image::paint(((d.width + 8) * scale) as u32, ((d.height + 8) * scale) as u32, |g| {
+        g.scale(scale as f32, scale as f32);
+        p.paint(g);
+    })
+}
+
+pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
+    setup(theme_name);
+    std::fs::create_dir_all(dir).unwrap();
+    let mut sizes = String::new();
+    for (name, c) in all().0 {
+        let d = c.preferred_size();
+        let m = c.minimum_size();
+        let _ = writeln!(sizes, "{name} pref={}x{} min={}x{} base={}", d.width, d.height, m.width, m.height, c.baseline(d.width, d.height));
+        if let Some(png) = render(c, scale).and_then(|i| i.encode_png()) {
+            std::fs::write(dir.join(format!("{name}.png")), png).unwrap();
+        }
+        dump(c, "  ", 0, &mut sizes);
+    }
+    std::fs::write(dir.join("sizes.txt"), sizes).unwrap();
+}

@@ -69,7 +69,7 @@ impl FontMetrics {
 
     /// Advance of a char (rounded like Java without fractional metrics).
     pub fn char_width(&self, c: char) -> i32 {
-        self.char_advance(c).round() as i32
+        round_advance(self.char_advance(c)) as i32
     }
 
     fn char_advance(&self, c: char) -> f32 {
@@ -119,6 +119,11 @@ impl FontMetrics {
     }
 }
 
+/// Rounds a glyph advance to pixels (first to 1/64 pixel, like FreeType).
+fn round_advance(a: f32) -> f32 {
+    ((a * 64.0).round() / 64.0 + 0.5).floor()
+}
+
 struct LayoutGlyph {
     c: char,
     x: f32,
@@ -154,7 +159,7 @@ fn layout(face: Option<&FaceRef>, s: &str, px: f32) -> Vec<LayoutGlyph> {
             }
         }
         let advance = match &gf {
-            Some(f) if c != '\t' && !c.is_control() => f.metrics(c, px).advance_width.round(),
+            Some(f) if c != '\t' && !c.is_control() => round_advance(f.metrics(c, px).advance_width),
             _ => 0.0,
         };
         v.push(LayoutGlyph { c, x, advance, face: gf.clone() });
@@ -190,7 +195,7 @@ fn rasterize(face: &FaceRef, c: char, px: f32) -> Arc<(fontdue::Metrics, Vec<u8>
 
 /// Draws a string; `(x, y)` is the baseline start in user space.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: f32, color: Color, t: Transform, mask: Option<&Mask>, aa: bool) {
+pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: f32, color: Color, t: Transform, clip: Option<super::DeviceRect>, mask: Option<&Mask>, aa: bool) {
     if s.is_empty() || color.a == 0 {
         return;
     }
@@ -201,6 +206,8 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let glyphs = layout(face.as_ref(), s, user_px);
     let pw = pixmap.width() as i32;
     let ph = pixmap.height() as i32;
+    let clip = clip.unwrap_or(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
+    let clip = clip.intersect(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
     let (cr, cg, cb, ca) = (color.r as u32, color.g as u32, color.b as u32, color.a as u32);
     let mask_data = mask.map(|m| (m.data(), m.width() as i32));
     let pixels = pixmap.pixels_mut();
@@ -220,12 +227,12 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
         let oy = p.y.round() as i32 - (m.ymin + m.height as i32);
         for gy in 0..m.height as i32 {
             let dy = oy + gy;
-            if dy < 0 || dy >= ph {
+            if dy < clip.y1 || dy >= clip.y2 {
                 continue;
             }
             for gx in 0..m.width as i32 {
                 let dx = ox + gx;
-                if dx < 0 || dx >= pw {
+                if dx < clip.x1 || dx >= clip.x2 {
                     continue;
                 }
                 let mut cov = bitmap[(gy * m.width as i32 + gx) as usize] as u32;

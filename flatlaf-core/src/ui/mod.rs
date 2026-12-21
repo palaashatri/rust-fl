@@ -18,6 +18,7 @@ pub mod focus;
 pub mod paint;
 pub mod popup;
 pub mod styles;
+pub mod timer;
 pub mod styling;
 pub mod flat;
 pub mod flat_border;

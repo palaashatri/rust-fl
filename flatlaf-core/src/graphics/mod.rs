@@ -12,6 +12,9 @@ pub use image::Image;
 pub use shape::{Path2D, Shape};
 pub use text::FontMetrics;
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::util::color::Color;
 use crate::util::font::Font;
 use crate::util::geom::{RectF, Rectangle};
@@ -121,13 +124,49 @@ impl Stroke {
     }
 }
 
+/// Rectangle in device pixels (x1/y1 inclusive, x2/y2 exclusive).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct DeviceRect {
+    pub x1: i32,
+    pub y1: i32,
+    pub x2: i32,
+    pub y2: i32,
+}
+
+impl DeviceRect {
+    fn from_f(b: RectF) -> DeviceRect {
+        // a pixel belongs to the area if its center is inside
+        let r = |v: f32| (v - 0.5).ceil() as i32;
+        DeviceRect { x1: r(b.x), y1: r(b.y), x2: r(b.x + b.width), y2: r(b.y + b.height) }
+    }
+    pub(crate) fn intersect(self, o: DeviceRect) -> DeviceRect {
+        let x1 = self.x1.max(o.x1);
+        let y1 = self.y1.max(o.y1);
+        DeviceRect { x1, y1, x2: self.x2.min(o.x2).max(x1), y2: self.y2.min(o.y2).max(y1) }
+    }
+    fn is_empty(self) -> bool {
+        self.x2 <= self.x1 || self.y2 <= self.y1
+    }
+}
+
+/// How something with known bounds is affected by the clip.
+enum Clipping {
+    /// completely outside of the clip
+    Outside,
+    /// completely inside of the clip
+    Inside,
+    Masked(Rc<Mask>),
+}
+
 #[derive(Clone)]
 struct State {
     transform: Transform,
-    /// clip in device space
-    clip: Option<std::rc::Rc<Mask>>,
-    /// clip bounds in device space
-    clip_bounds: Option<RectF>,
+    /// rectangular part of the clip in device pixels (like Java, rectangles are not anti-aliased)
+    clip_rect: Option<DeviceRect>,
+    /// non-rectangular part of the clip in device space
+    clip_shape: Option<Rc<Mask>>,
+    /// cached mask that combines `clip_rect` and `clip_shape`
+    clip_mask: RefCell<Option<Rc<Mask>>>,
     paint: Paint,
     stroke: Stroke,
     font: Font,
@@ -153,8 +192,9 @@ impl<'a> Graphics2D<'a> {
             pixmap,
             state: State {
                 transform: Transform::identity(),
-                clip: None,
-                clip_bounds: None,
+                clip_rect: None,
+                clip_shape: None,
+                clip_mask: RefCell::new(None),
                 paint: Paint::Color(Color::BLACK),
                 stroke: Stroke::default(),
                 font: Font::new(Font::DIALOG, Font::PLAIN, 12.0),
@@ -301,58 +341,101 @@ impl<'a> Graphics2D<'a> {
 
     /// Intersects the clip with a shape (user space).
     pub fn clip(&mut self, shape: &Shape) {
+        self.state.clip_mask = RefCell::new(None);
         let Some(path) = shape.to_skia_path() else {
             // empty shape: clip everything
-            self.set_empty_clip();
+            self.state.clip_rect = Some(DeviceRect { x1: 0, y1: 0, x2: 0, y2: 0 });
             return;
         };
         let t = self.state.transform;
-        let bounds = path.bounds().transform(t).map(|b| RectF::new(b.x(), b.y(), b.width(), b.height()));
-        let new_bounds = match (self.state.clip_bounds, bounds) {
-            (Some(a), Some(b)) => intersect_rectf(a, b),
-            (None, b) => b,
-            (a, None) => a,
-        };
-        // fast path: axis aligned integer rectangle and no existing complex mask
-        let mut mask = match &self.state.clip {
+        let axis_aligned = is_axis_aligned(t);
+        if let Some(b) = path.bounds().transform(t) {
+            let b = RectF::new(b.x(), b.y(), b.width(), b.height());
+            let r = if shape.is_rect() && axis_aligned {
+                DeviceRect::from_f(b)
+            } else {
+                DeviceRect { x1: b.x.floor() as i32, y1: b.y.floor() as i32, x2: (b.x + b.width).ceil() as i32, y2: (b.y + b.height).ceil() as i32 }
+            };
+            self.state.clip_rect = Some(match self.state.clip_rect {
+                Some(o) => o.intersect(r),
+                None => r,
+            });
+        }
+        if shape.is_rect() && axis_aligned {
+            return;
+        }
+        let mut mask = match &self.state.clip_shape {
             Some(m) => (**m).clone(),
             None => {
-                let mut m = match Mask::new(self.pixmap.width(), self.pixmap.height()) {
-                    Some(m) => m,
-                    None => return,
-                };
-                m.fill_path(&full_path(self.pixmap.width(), self.pixmap.height()), FillRule::Winding, false, Transform::identity());
+                let Some(m) = full_mask(self.pixmap.width(), self.pixmap.height()) else { return };
                 m
             }
         };
-        let aa = !shape.is_rect() || !is_integer_translate(t);
-        mask.intersect_path(&path, if shape.even_odd() { FillRule::EvenOdd } else { FillRule::Winding }, aa, t);
-        self.state.clip = Some(std::rc::Rc::new(mask));
-        self.state.clip_bounds = new_bounds;
-    }
-
-    fn set_empty_clip(&mut self) {
-        if let Some(m) = Mask::new(self.pixmap.width(), self.pixmap.height()) {
-            self.state.clip = Some(std::rc::Rc::new(m));
-            self.state.clip_bounds = Some(RectF::new(0.0, 0.0, 0.0, 0.0));
-        }
+        mask.intersect_path(&path, if shape.even_odd() { FillRule::EvenOdd } else { FillRule::Winding }, true, t);
+        self.state.clip_shape = Some(Rc::new(mask));
     }
 
     /// Removes the clip.
     pub fn reset_clip(&mut self) {
-        self.state.clip = None;
-        self.state.clip_bounds = None;
+        self.state.clip_rect = None;
+        self.state.clip_shape = None;
+        self.state.clip_mask = RefCell::new(None);
     }
 
     /// Clip bounds in user space (like `Graphics.getClipBounds()`), `None` if not clipped.
     pub fn clip_bounds(&self) -> Option<Rectangle> {
-        let b = self.state.clip_bounds?;
+        let b = self.state.clip_rect?;
         let inv = self.state.transform.invert()?;
-        let r = tiny_skia::Rect::from_xywh(b.x, b.y, b.width.max(0.0), b.height.max(0.0))?;
+        let r = tiny_skia::Rect::from_ltrb(b.x1 as f32, b.y1 as f32, b.x2 as f32, b.y2 as f32)?;
         let r = r.transform(inv).unwrap_or(r);
-        let x = r.x().floor() as i32;
-        let y = r.y().floor() as i32;
-        Some(Rectangle::new(x, y, (r.right().ceil() as i32) - x, (r.bottom().ceil() as i32) - y))
+        let e = 0.001;
+        let x = (r.x() + e).floor() as i32;
+        let y = (r.y() + e).floor() as i32;
+        Some(Rectangle::new(x, y, ((r.right() - e).ceil() as i32) - x, ((r.bottom() - e).ceil() as i32) - y))
+    }
+
+    /// Mask that combines the rectangular and the non-rectangular clip.
+    fn combined_mask(&self) -> Option<Rc<Mask>> {
+        let Some(r) = self.state.clip_rect else { return self.state.clip_shape.clone() };
+        if let Some(m) = self.state.clip_mask.borrow().as_ref() {
+            return Some(m.clone());
+        }
+        let (w, h) = (self.pixmap.width() as i32, self.pixmap.height() as i32);
+        let mut m = Mask::new(w as u32, h as u32)?;
+        let c = r.intersect(DeviceRect { x1: 0, y1: 0, x2: w, y2: h });
+        if !c.is_empty() {
+            let data = m.data_mut();
+            for y in c.y1..c.y2 {
+                let (a, b) = ((y * w + c.x1) as usize, (y * w + c.x2) as usize);
+                match &self.state.clip_shape {
+                    Some(s) => data[a..b].copy_from_slice(&s.data()[a..b]),
+                    None => data[a..b].fill(255),
+                }
+            }
+        }
+        let m = Rc::new(m);
+        *self.state.clip_mask.borrow_mut() = Some(m.clone());
+        Some(m)
+    }
+
+    /// Checks device bounds against the clip.
+    fn clipping(&self, bounds: Option<tiny_skia::Rect>, margin: f32) -> Clipping {
+        let Some(r) = self.state.clip_rect else {
+            return self.state.clip_shape.clone().map(Clipping::Masked).unwrap_or(Clipping::Inside);
+        };
+        if r.is_empty() {
+            return Clipping::Outside;
+        }
+        if let Some(b) = bounds {
+            let (x1, y1, x2, y2) = (b.left() - margin, b.top() - margin, b.right() + margin, b.bottom() + margin);
+            if x2 <= r.x1 as f32 || y2 <= r.y1 as f32 || x1 >= r.x2 as f32 || y1 >= r.y2 as f32 {
+                return Clipping::Outside;
+            }
+            if self.state.clip_shape.is_none() && x1 >= r.x1 as f32 && y1 >= r.y1 as f32 && x2 <= r.x2 as f32 && y2 <= r.y2 as f32 {
+                return Clipping::Inside;
+            }
+        }
+        self.combined_mask().map(Clipping::Masked).unwrap_or(Clipping::Inside)
     }
 
     /// Whether the user space rectangle is (partly) visible.
@@ -402,10 +485,6 @@ impl<'a> Graphics2D<'a> {
         tiny_skia::Paint { shader, anti_alias: self.state.antialias, ..Default::default() }
     }
 
-    fn clip_mask(&self) -> Option<&Mask> {
-        self.state.clip.as_deref()
-    }
-
     /// Fills a shape.
     pub fn fill(&mut self, shape: &Shape) {
         let Some(path) = shape.to_skia_path() else { return };
@@ -416,8 +495,22 @@ impl<'a> Graphics2D<'a> {
         }
         let rule = if shape.even_odd() { FillRule::EvenOdd } else { FillRule::Winding };
         let t = self.state.transform;
-        let mask = self.state.clip.clone();
-        self.pixmap.fill_path(&path, &paint, rule, t, mask.as_deref());
+        let bounds = path.bounds().transform(t);
+        // solid rectangles are clipped to rectangular clips without a mask
+        if shape.is_rect() && is_axis_aligned(t) && self.state.clip_shape.is_none() && matches!(self.state.paint, Paint::Color(_)) {
+            if let (Some(c), Some(b)) = (self.state.clip_rect, bounds) {
+                let r = tiny_skia::Rect::from_ltrb(b.left().max(c.x1 as f32), b.top().max(c.y1 as f32), b.right().min(c.x2 as f32), b.bottom().min(c.y2 as f32));
+                if let Some(r) = r.filter(|r| r.width() > 0.0 && r.height() > 0.0) {
+                    self.pixmap.fill_rect(r, &paint, Transform::identity(), None);
+                }
+                return;
+            }
+        }
+        match self.clipping(bounds, 1.0) {
+            Clipping::Outside => {}
+            Clipping::Inside => self.pixmap.fill_path(&path, &paint, rule, t, None),
+            Clipping::Masked(m) => self.pixmap.fill_path(&path, &paint, rule, t, Some(&m)),
+        }
     }
 
     /// Strokes a shape with the current stroke.
@@ -436,8 +529,12 @@ impl<'a> Graphics2D<'a> {
             shape.to_skia_path()
         };
         let Some(path) = path else { return };
-        let mask = self.state.clip.clone();
-        self.pixmap.stroke_path(&path, &paint, &stroke, t, mask.as_deref());
+        let margin = (self.state.stroke.width * 2.0 + 1.0) * self.scale_factor().max(1.0) + 1.0;
+        match self.clipping(path.bounds().transform(t), margin) {
+            Clipping::Outside => {}
+            Clipping::Inside => self.pixmap.stroke_path(&path, &paint, &stroke, t, None),
+            Clipping::Masked(m) => self.pixmap.stroke_path(&path, &paint, &stroke, t, Some(&m)),
+        }
     }
 
     /// Sets the stroke control rendering hint: `true` for `STROKE_PURE`,
@@ -460,8 +557,13 @@ impl<'a> Graphics2D<'a> {
         let t = self.state.transform.pre_translate(dst.x as f32, dst.y as f32).pre_scale(sx, sy);
         // nearest neighbor (like Java default interpolation)
         let paint = tiny_skia::PixmapPaint { opacity: self.state.alpha, ..Default::default() };
-        let mask = self.state.clip.clone();
-        self.pixmap.draw_pixmap(0, 0, part.as_ref(), &paint, t, mask.as_deref());
+        let (iw, ih) = (part.width(), part.height());
+        let bounds = tiny_skia::Rect::from_xywh(0.0, 0.0, iw as f32, ih as f32).and_then(|r| r.transform(t));
+        match self.clipping(bounds, 1.0) {
+            Clipping::Outside => {}
+            Clipping::Inside => self.pixmap.draw_pixmap(0, 0, part.as_ref(), &paint, t, None),
+            Clipping::Masked(m) => self.pixmap.draw_pixmap(0, 0, part.as_ref(), &paint, t, Some(&m)),
+        }
     }
 
     /// Fills `shape` minus `subtract` (replacement for `Area.subtract()`).
@@ -602,8 +704,43 @@ impl<'a> Graphics2D<'a> {
         let color = apply_alpha(self.color(), self.state.alpha);
         let font = self.state.font.clone();
         let t = self.state.transform;
-        let mask = self.state.clip.clone();
-        text::draw_string(self.pixmap, &font, s, x, y, color, t, mask.as_deref(), self.state.text_antialias);
+        if s.is_empty() || color.a == 0 {
+            return;
+        }
+        if t.kx.abs() > 0.001 || t.ky.abs() > 0.001 {
+            self.draw_rotated_string(&font, s, x, y, color);
+            return;
+        }
+        let r = self.state.clip_rect;
+        if r.map(|r| r.is_empty()).unwrap_or(false) {
+            return;
+        }
+        let mask = self.state.clip_shape.clone();
+        text::draw_string(self.pixmap, &font, s, x, y, color, t, r, mask.as_deref(), self.state.text_antialias);
+    }
+
+    /// Draws text with a rotated transform: the text is rendered horizontally and then rotated.
+    fn draw_rotated_string(&mut self, font: &Font, s: &str, x: f32, y: f32, color: Color) {
+        let fm = FontMetrics::new(font);
+        let sf = self.scale_factor().max(0.01);
+        let pad = 2;
+        let (w, h) = (fm.string_width(s) + 2 * pad, fm.height() + 2 * pad);
+        let (pw, ph) = ((w as f32 * sf).ceil() as u32, (h as f32 * sf).ceil() as u32);
+        let Some(mut p) = Pixmap::new(pw.max(1), ph.max(1)) else { return };
+        let base = pad as f32 + fm.ascent() as f32;
+        text::draw_string(&mut p, font, s, pad as f32, base, color, Transform::from_scale(sf, sf), None, None, self.state.text_antialias);
+        self.save();
+        self.translate(x - pad as f32, y - base);
+        self.scale(1.0 / sf, 1.0 / sf);
+        let t = self.state.transform;
+        let near = |v: f32| (v - v.round()).abs() < 0.001;
+        // snap to device pixels if rotated by a multiple of 90 degrees
+        if near(t.sx) && near(t.sy) && near(t.kx) && near(t.ky) {
+            self.state.transform = Transform::from_row(t.sx.round(), t.ky.round(), t.kx.round(), t.sy.round(), t.tx.round(), t.ty.round());
+        }
+        self.state.alpha = 1.0;
+        self.draw_image(&Image::from_pixmap(p), 0.0, 0.0);
+        self.restore();
     }
 
     pub fn draw_string_i(&mut self, s: &str, x: i32, y: i32) {
@@ -634,8 +771,13 @@ impl<'a> Graphics2D<'a> {
             },
             ..Default::default()
         };
-        let mask = self.state.clip.clone();
-        self.pixmap.draw_pixmap(0, 0, img.pixmap().as_ref(), &paint, t, mask.as_deref());
+        let (iw, ih) = (img.width(), img.height());
+        let bounds = tiny_skia::Rect::from_xywh(0.0, 0.0, iw as f32, ih as f32).and_then(|r| r.transform(t));
+        match self.clipping(bounds, 1.0) {
+            Clipping::Outside => {}
+            Clipping::Inside => self.pixmap.draw_pixmap(0, 0, img.pixmap().as_ref(), &paint, t, None),
+            Clipping::Masked(m) => self.pixmap.draw_pixmap(0, 0, img.pixmap().as_ref(), &paint, t, Some(&m)),
+        }
     }
 
     /// Fills the whole pixmap with a color (ignores clip and transform).
@@ -652,18 +794,17 @@ fn apply_alpha(c: Color, alpha: f32) -> Color {
     }
 }
 
+/// Whether rectangles stay axis-aligned (only scaled and translated).
+fn is_axis_aligned(t: Transform) -> bool {
+    t.kx.abs() < 1e-5 && t.ky.abs() < 1e-5
+}
+
 fn is_integer_translate(t: Transform) -> bool {
     t.sx == 1.0 && t.sy == 1.0 && t.kx == 0.0 && t.ky == 0.0 && t.tx.fract() == 0.0 && t.ty.fract() == 0.0
 }
 
-fn full_path(w: u32, h: u32) -> tiny_skia::Path {
-    tiny_skia::PathBuilder::from_rect(tiny_skia::Rect::from_xywh(0.0, 0.0, w as f32, h as f32).unwrap())
-}
-
-fn intersect_rectf(a: RectF, b: RectF) -> Option<RectF> {
-    let x1 = a.x.max(b.x);
-    let y1 = a.y.max(b.y);
-    let x2 = (a.x + a.width).min(b.x + b.width);
-    let y2 = (a.y + a.height).min(b.y + b.height);
-    Some(RectF::new(x1, y1, (x2 - x1).max(0.0), (y2 - y1).max(0.0)))
+fn full_mask(w: u32, h: u32) -> Option<Mask> {
+    let mut m = Mask::new(w, h)?;
+    m.data_mut().fill(255);
+    Some(m)
 }

@@ -3,6 +3,8 @@
 
 pub mod button;
 pub mod list;
+pub mod range;
+pub mod scroll;
 pub mod table;
 pub mod window;
 
@@ -54,6 +56,14 @@ pub(crate) fn init_component(c: Component) {
             set(c, window::WindowProps::new());
             c.with_mut(|d| d.opaque = true);
         }
+        Kind::ScrollBar => set(c, range::ScrollBarProps::new()),
+        Kind::Slider => {
+            set(c, range::SliderProps::new());
+            c.with_mut(|d| d.focusable = true);
+        }
+        Kind::ProgressBar => set(c, range::ProgressBarProps::new()),
+        // orientation of tool bar separators is set when added to a tool bar
+        Kind::Separator | Kind::PopupMenuSeparator | Kind::ToolBarSeparator => set(c, range::SeparatorProps::new()),
         Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
         _ => {}
     }

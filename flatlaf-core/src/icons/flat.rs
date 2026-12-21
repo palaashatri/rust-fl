@@ -646,11 +646,13 @@ impl Icon for FlatCapsLockIcon {
     fn paint_icon(&self, _c: Option<Component>, g: &mut Graphics2D, x: i32, y: i32) {
         paint_flat(g, x, y, self.0.scale.get(), (0.0, 0.0), self.0.color.color(), |_| {}, |g| {
             let st = Stroke::with(1.0, Cap::Square, Join::Round);
-            g.fill(&even_odd(&[
-                Shape::round_rect(0.0, 0.0, 16.0, 16.0, 6.0, 6.0),
-                st.stroked_shape(&Shape::rect(5.5, 11.5, 5.0, 2.0)),
-                st.stroked_shape(&create_path(&[2.5, 7.5, 8., 2., 13.5, 7.5, 10.5, 7.5, 10.5, 9.5, 5.5, 9.5, 5.5, 7.5, 2.5, 7.5])),
-            ]));
+            g.fill_subtracted(
+                &Shape::round_rect(0.0, 0.0, 16.0, 16.0, 6.0, 6.0),
+                &[
+                    st.stroked_shape(&Shape::rect(5.5, 11.5, 5.0, 2.0)),
+                    st.stroked_shape(&create_path(&[2.5, 7.5, 8., 2., 13.5, 7.5, 10.5, 7.5, 10.5, 9.5, 5.5, 9.5, 5.5, 7.5, 2.5, 7.5])),
+                ],
+            );
         });
     }
     styleable_icon!(Self, |s| [&s.0 as &dyn StyleFields], {
