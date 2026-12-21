@@ -787,6 +787,11 @@ pub fn is_show_mnemonics() -> bool {
     SHOW_MNEMONICS.load(std::sync::atomic::Ordering::Relaxed) || !ui_manager::get_bool("Component.hideMnemonics")
 }
 
+/// Whether mnemonics have been made visible with [`show_mnemonics`].
+pub fn is_mnemonics_shown() -> bool {
+    SHOW_MNEMONICS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn show_mnemonics() {
     SHOW_MNEMONICS.store(true, std::sync::atomic::Ordering::Relaxed);
     repaint_all_frames_and_dialogs();

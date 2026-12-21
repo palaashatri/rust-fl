@@ -83,6 +83,11 @@ pub trait ComponentUI: Any {
         None
     }
 
+    /// Tool tip text at a location (`JComponent.getToolTipText(MouseEvent)`).
+    fn tooltip_text(&self, _c: Component, _x: i32, _y: i32) -> Option<String> {
+        None
+    }
+
     /// Paints into the viewport of a scroll pane that contains this component
     /// (`FlatViewportUI.ViewportPainter`).
     fn paint_viewport(&self, _g: &mut Graphics2D, _c: Component, _viewport: Component) {}

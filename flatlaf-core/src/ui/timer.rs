@@ -27,6 +27,16 @@ pub fn start(initial_ms: u64, interval_ms: Option<u64>, f: impl Fn() + 'static) 
     id
 }
 
+/// Runs a function later on the UI thread (`EventQueue.invokeLater()`).
+pub fn invoke_later(f: impl FnOnce() + 'static) {
+    let f = Cell::new(Some(f));
+    start(0, None, move || {
+        if let Some(f) = f.take() {
+            f();
+        }
+    });
+}
+
 pub fn stop(id: u64) {
     TIMERS.with(|t| t.borrow_mut().remove(&id));
 }

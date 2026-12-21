@@ -221,6 +221,10 @@ pub struct ComponentData {
     pub border_shared: bool,
     /// Used for painting cells only: no repaint and layout requests.
     pub cell_renderer: bool,
+    /// Whether this is the container of a popup (bounds are relative to the owner window).
+    pub is_popup: bool,
+    /// Owner of the popup.
+    pub popup_owner: Option<Component>,
     pub old_style_values: Option<StyleMap>,
 }
 
@@ -328,6 +332,8 @@ impl Component {
             listeners: Vec::new(),
             border_shared: true,
             cell_renderer: false,
+            is_popup: false,
+            popup_owner: None,
             old_style_values: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
@@ -456,7 +462,7 @@ impl Component {
     /// (`SwingUtilities.updateComponentTreeUI`).
     pub fn update_component_tree_ui(self) {
         self.update_ui();
-        for ch in self.children() {
+        for ch in self.children().into_iter().chain(crate::swing::detached_children(self)) {
             if ch.is_alive() {
                 ch.update_component_tree_ui();
             }
@@ -497,6 +503,10 @@ impl Component {
     }
 
     pub fn insert(self, child: Component, index: usize, constraints: Option<Value>) {
+        // items of a menu are children of its popup menu
+        if self.kind() == Kind::Menu {
+            return self.popup_menu().insert(child, index, constraints);
+        }
         if let Some(p) = child.parent() {
             p.remove(child);
         }
@@ -592,7 +602,7 @@ impl Component {
             if x.kind().is_window() {
                 return Some(x);
             }
-            c = x.parent();
+            c = x.with(|d| d.parent.or(d.popup_owner)).filter(|p| p.is_alive());
         }
         None
     }
@@ -652,12 +662,13 @@ impl Component {
         Rectangle::new(0, 0, b.width, b.height)
     }
 
-    /// Location in the coordinate system of the root component.
+    /// Location in the coordinate system of the root component
+    /// (or of the owner window for components in popups).
     pub fn location_in_root(self) -> Point {
         let mut p = Point::new(0, 0);
         let mut c = Some(self);
         while let Some(x) = c {
-            if x.parent().is_none() {
+            if x.parent().is_none() && !x.with(|d| d.is_popup) {
                 break;
             }
             let b = x.bounds();

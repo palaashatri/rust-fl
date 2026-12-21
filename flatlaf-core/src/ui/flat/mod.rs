@@ -10,7 +10,9 @@ pub mod scroll_bar;
 pub mod scroll_pane;
 pub mod separator;
 pub mod slider;
+pub mod spinner;
 pub mod text;
+pub mod tooltip;
 
 use std::rc::Rc;
 
@@ -37,6 +39,14 @@ pub(crate) fn register_classes() {
         "FlatScrollPaneUI" => |_| scroll_pane::FlatScrollPaneUI::new(),
         "FlatViewportUI" => |_| scroll_pane::FlatViewportUI,
         "FlatListUI" => |_| list::FlatListUI::new(),
+        "FlatSpinnerUI" => |_| spinner::FlatSpinnerUI::new(),
+        "FlatMenuBarUI" => |_| menu::FlatMenuBarUI::new(),
+        "FlatMenuUI" => |_| menu::FlatMenuItemUI::new("Menu"),
+        "FlatMenuItemUI" => |_| menu::FlatMenuItemUI::new("MenuItem"),
+        "FlatCheckBoxMenuItemUI" => |_| menu::FlatMenuItemUI::new("CheckBoxMenuItem"),
+        "FlatRadioButtonMenuItemUI" => |_| menu::FlatMenuItemUI::new("RadioButtonMenuItem"),
+        "FlatPopupMenuUI" => |_| menu::FlatPopupMenuUI::new(),
+        "FlatToolTipUI" => |_| tooltip::FlatToolTipUI,
         "FlatScrollBarUI" => |_| scroll_bar::FlatScrollBarUI::new(),
         "FlatSliderUI" => |_| slider::FlatSliderUI::new(),
         "FlatProgressBarUI" => |_| progress_bar::FlatProgressBarUI::new(),

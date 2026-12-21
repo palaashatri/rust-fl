@@ -2,7 +2,9 @@
 
 mod buttons;
 mod lists;
+mod menus;
 mod range;
+mod spinners;
 mod text;
 
 use flatlaf::defaults::value::Value;
@@ -10,7 +12,6 @@ use flatlaf::graphics::Image;
 use flatlaf::icons::Icon;
 use flatlaf::laf::client_properties::{STYLE, STYLE_CLASS};
 use flatlaf::laf::themes::*;
-use flatlaf::laf::LookAndFeel;
 use flatlaf::ui::{Component, Kind};
 use flatlaf::ui_manager as uim;
 use flatlaf::util::font::Font;
@@ -85,6 +86,8 @@ pub fn all() -> Scenes {
     range::add(&mut s);
     text::add(&mut s);
     lists::add(&mut s);
+    spinners::add(&mut s);
+    menus::add(&mut s);
     s
 }
 

@@ -6,12 +6,15 @@ pub mod clipboard;
 pub mod document;
 pub mod layout;
 pub mod list;
+pub mod menu;
 pub mod range;
 pub mod renderer;
 pub mod scroll;
 pub mod selection;
+pub mod spinner;
 pub mod table;
 pub mod text;
+pub mod tooltip;
 pub mod tree;
 pub mod window;
 
@@ -58,6 +61,9 @@ pub(crate) fn init_component(c: Component) {
                 d.focusable = k != Kind::Label && !k.is_menu_item();
                 d.opaque = false;
             });
+            if k == Kind::Menu {
+                menu::init_menu(c);
+            }
         }
         k if k.is_window() => {
             set(c, window::WindowProps::new());
@@ -93,6 +99,24 @@ pub(crate) fn init_component(c: Component) {
             });
             list::init(c);
         }
+        Kind::Spinner => {
+            set(c, spinner::SpinnerProps::new());
+            c.with_mut(|d| d.opaque = true);
+            spinner::init(c);
+        }
+        Kind::MenuBar => {
+            set(c, menu::MenuBarProps::new());
+            c.with_mut(|d| d.opaque = true);
+        }
+        Kind::PopupMenu => {
+            set(c, menu::PopupMenuProps::new());
+            c.with_mut(|d| d.opaque = true);
+            menu::init_popup_menu(c);
+        }
+        Kind::ToolTip => {
+            set(c, tooltip::ToolTipProps::new());
+            c.with_mut(|d| d.opaque = true);
+        }
         Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
         _ => {}
     }
@@ -100,7 +124,19 @@ pub(crate) fn init_component(c: Component) {
 
 /// Releases resources of a component that is going to be destroyed.
 pub(crate) fn dispose_component(c: Component) {
-    if c.kind() == Kind::List {
-        list::dispose(c);
+    match c.kind() {
+        Kind::List => list::dispose(c),
+        Kind::Menu | Kind::PopupMenu => menu::dispose(c),
+        _ => {}
     }
+}
+
+/// Components that belong to a component, but are not its children (e.g. popup menus).
+pub(crate) fn detached_children(c: Component) -> Vec<Component> {
+    let mut v = Vec::new();
+    if c.kind() == Kind::Menu {
+        v.push(c.popup_menu());
+    }
+    v.extend(c.component_popup_menu());
+    v
 }

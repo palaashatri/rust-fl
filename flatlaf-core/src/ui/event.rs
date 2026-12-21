@@ -15,6 +15,18 @@ pub mod modifiers {
     pub const BUTTON3: u32 = 1 << 12;
 }
 
+thread_local! {
+    static MOUSE_LOCATION: std::cell::Cell<Option<(Component, Point)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sets the last known location of the mouse (window and location relative to it).
+pub fn set_mouse_location(l: Option<(Component, Point)>) {
+    MOUSE_LOCATION.with(|m| m.set(l));
+}
+pub fn mouse_location() -> Option<(Component, Point)> {
+    MOUSE_LOCATION.with(|m| m.get()).filter(|(c, _)| c.is_alive())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MouseButton {
     None,
