@@ -369,7 +369,8 @@ impl Component {
         for ch in self.children() {
             ch.dispose();
         }
-        if let Some(p) = self.parent() {
+        // cell renderers may be attached to a list that no longer exists
+        if let Some(p) = self.parent().filter(|p| p.is_alive()) {
             p.remove(self);
         }
         if let Some(ui) = self.ui() {

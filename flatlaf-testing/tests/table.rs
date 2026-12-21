@@ -124,6 +124,7 @@ fn header() {
     assert_eq!(t.row_count(), 5);
     // resize
     h.root().validate();
+    let cw = t.table_column(0).unwrap().width.get();
     let total = table::total_width(t);
     mouse(h, Moved, cw, 5, 0, 0);
     assert_eq!(h.cursor(), flatlaf::ui::component::Cursor::ResizeE);

@@ -1,6 +1,7 @@
 //! Icons (port of `com.formdev.flatlaf.icons`).
 
 mod flat;
+pub use flat::with_tree_icon_color;
 pub use flat::*;
 
 use std::any::Any;

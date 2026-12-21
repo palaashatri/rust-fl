@@ -127,6 +127,14 @@ pub(crate) fn init_component(c: Component) {
             set(c, tooltip::ToolTipProps::new());
             c.with_mut(|d| d.opaque = true);
         }
+        Kind::Tree => {
+            set(c, tree::TreeProps::new());
+            c.with_mut(|d| {
+                d.focusable = true;
+                d.opaque = true;
+            });
+            tree::init(c);
+        }
         Kind::Table => {
             set(c, table::TableProps::new());
             c.with_mut(|d| {
@@ -150,6 +158,7 @@ pub(crate) fn dispose_component(c: Component) {
         Kind::List => list::dispose(c),
         Kind::ComboBox => combo::dispose(c),
         Kind::Table => table::dispose(c),
+        Kind::Tree => tree::dispose(c),
         Kind::TableHeader => table_header::dispose(c),
         Kind::Menu | Kind::PopupMenu => menu::dispose(c),
         _ => {}
