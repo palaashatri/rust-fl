@@ -229,3 +229,10 @@ pub const MACOS_WINDOW_BUTTONS_SPACING: &str = "FlatLaf.macOS.windowButtonsSpaci
 pub const MACOS_WINDOW_BUTTONS_SPACING_MEDIUM: &str = "medium";
 /// Add large spacing around the macOS window close/minimize/zoom buttons. (requires macOS 11+; "medium" is used on older systems)
 pub const MACOS_WINDOW_BUTTONS_SPACING_LARGE: &str = "large";
+
+/// **macOS**: lets the content fill the area of the title bar (client property of root panes; [`bool`]).
+pub const APPLE_FULL_WINDOW_CONTENT: &str = "apple.awt.fullWindowContent";
+/// **macOS**: does not paint the background of the title bar (client property of root panes; [`bool`]).
+pub const APPLE_TRANSPARENT_TITLE_BAR: &str = "apple.awt.transparentTitleBar";
+/// **macOS**: whether the title is shown in the title bar (client property of root panes; [`bool`]).
+pub const APPLE_WINDOW_TITLE_VISIBLE: &str = "apple.awt.windowTitleVisible";

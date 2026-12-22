@@ -192,7 +192,6 @@ impl FlatBaselineTest {
         frame.set_content(|| Self::new().this);
     }
     pub fn new() -> Rc<FlatBaselineTest> {
-        let t = Rc::new(FlatBaselineTest { form: Form::new(test_panel()) });
-        t
+        Rc::new(FlatBaselineTest { form: Form::new(test_panel()) })
     }
 }

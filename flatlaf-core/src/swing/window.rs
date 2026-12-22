@@ -71,6 +71,15 @@ pub enum CloseOperation {
     Exit,
 }
 
+/// Type of a window (`java.awt.Window.Type`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WindowType {
+    #[default]
+    Normal,
+    /// Small window such as a tool window or palette.
+    Utility,
+}
+
 type WindowListener = Rc<dyn Fn(Component)>;
 type ClosingListener = Rc<dyn Fn(Component) -> bool>;
 
@@ -83,6 +92,9 @@ struct WindowModel {
     closed_listeners: RefCell<Vec<WindowListener>>,
     /// bounds to restore if the window is maximized
     normal_bounds: Cell<Option<Rectangle>>,
+    /// bounds of the maximized window
+    maximized_bounds: Cell<Option<Rectangle>>,
+    window_type: Cell<WindowType>,
     /// last focus owner while the window was active
     recent_focus: Cell<Option<Component>>,
 }
@@ -380,6 +392,21 @@ pub fn root_pane(c: Component) -> Option<Component> {
         _ => c.ancestor_of_kind(Kind::RootPane),
     }
 }
+/// Creates a root pane that can be used with [`set_root_pane`].
+pub fn new_root_pane() -> Component {
+    Component::new(Kind::RootPane)
+}
+/// Replaces the root pane of a window. Returns the old root pane, which should be disposed if no longer used.
+pub fn set_root_pane(w: Component, new: Component) -> Option<Component> {
+    let old = root_pane(w).filter(|o| *o != new);
+    if let Some(old) = old {
+        w.remove(old);
+    }
+    w.add(new);
+    w.revalidate();
+    w.repaint();
+    old
+}
 fn root_model(c: Component) -> Rc<RootPaneModel> {
     root_pane(c).and_then(|rp| rp.model::<RootPaneModel>()).expect("window has no root pane")
 }
@@ -467,6 +494,21 @@ pub fn is_maximized(c: Component) -> bool {
 pub fn is_full_screen(c: Component) -> bool {
     c.window().map(|w| w.prop_bool("fullScreen")).unwrap_or(false)
 }
+/// Bounds of the window when it is maximized (`Frame.getMaximizedBounds()`); `None` to fill the screen.
+pub fn maximized_bounds(w: Component) -> Option<Rectangle> {
+    model(w).maximized_bounds.get()
+}
+/// Changes the bounds that are used the next time when the window is maximized.
+pub fn set_maximized_bounds(w: Component, r: Option<Rectangle>) {
+    model(w).maximized_bounds.set(r);
+}
+pub fn window_type(w: Component) -> WindowType {
+    model(w).window_type.get()
+}
+/// Must be invoked before the window is shown.
+pub fn set_window_type(w: Component, t: WindowType) {
+    model(w).window_type.set(t);
+}
 /// Maximizes or restores the window.
 pub fn set_maximized(w: Component, v: bool) {
     if w.prop_bool("maximized") == v {
@@ -480,13 +522,16 @@ pub fn set_maximized(w: Component, v: bool) {
     match host() {
         Some(h) => {
             h.window_state_changed(w);
+            if let Some(r) = m.maximized_bounds.get().filter(|_| v) {
+                w.set_bounds(r);
+            }
             // restored size is needed immediately when dragging a maximized window
             if let Some(r) = m.normal_bounds.take().filter(|_| !v) {
                 w.set_bounds(r);
             }
         }
         None => {
-            if let Some(r) = if v { Some(Rectangle::new(0, 0, 1920, 1080)) } else { m.normal_bounds.take() } {
+            if let Some(r) = if v { Some(m.maximized_bounds.get().unwrap_or(Rectangle::new(0, 0, 1920, 1080))) } else { m.normal_bounds.take() } {
                 w.set_bounds(r);
             }
         }

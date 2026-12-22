@@ -230,13 +230,15 @@ impl LayoutManager for FlatRootLayout {
         let mut next_y = 0;
         let t = title_pane(c);
         let mut title_width = width;
+        let mut buttons_width = 0;
         let ltr = c.is_left_to_right();
         if let Some(t) = &t {
             let pref = t.component.preferred_size();
             let h = if full_screen { 0 } else { pref.height };
-            if full_window_content {
+            buttons_width = pref.width.min(width);
+            if full_window_content && !ui_manager::get_bool(title_pane::KEY_DEBUG_SHOW_RECTANGLES) {
                 // place title pane into top-right corner
-                title_width = pref.width.min(width);
+                title_width = buttons_width;
             }
             t.component.set_bounds_xywh(if ltr { width - title_width } else { 0 }, 0, title_width, h);
             t.mouse_layer.set_bounds_xywh(0, 0, width, h);
@@ -264,9 +266,9 @@ impl LayoutManager for FlatRootLayout {
                     let (mut x, mut w) = (0, width);
                     if t.is_some() && full_window_content {
                         // reduce menu bar width if window has fullWindowContent
-                        w -= title_width;
+                        w -= buttons_width;
                         if !ltr {
-                            x = title_width;
+                            x = buttons_width;
                         }
                     }
                     let h = m.preferred_size().height;

@@ -484,7 +484,7 @@ impl FlatTextComponentsTest {
         self.put_property(TEXT_FIELD_PADDING, (padding != Insets::default()).then_some(padding));
     }
     fn put_icon(&self, key: &str, check_box: Component, icon: TestIcon) {
-        self.put_property(key, check_box.is_selected().then(|| Value::Icon(Rc::new(icon))).unwrap_or(Value::Null));
+        self.put_property(key, if check_box.is_selected() { Value::Icon(Rc::new(icon)) } else { Value::Null });
     }
     fn leading_icon(&self) {
         self.put_icon(TEXT_FIELD_LEADING_ICON, self.leading_icon_check_box, TestIcon { width: 8, height: 16, color: Color::BLUE });

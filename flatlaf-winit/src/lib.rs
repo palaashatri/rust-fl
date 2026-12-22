@@ -25,6 +25,7 @@ mod app;
 mod file_dialog;
 mod host;
 pub mod keys;
+pub mod native;
 mod screen;
 
 use std::cell::RefCell;

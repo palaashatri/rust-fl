@@ -162,6 +162,7 @@ impl ComponentUI for FlatPanelUI {
     fn update(&self, g: &mut Graphics2D, c: Component) {
         fill_rounded_background(g, c, self.s.arc.get());
         self.paint(g, c);
+        super::title_pane::debug_paint_placeholder(g, c);
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
         super::title_pane::placeholder_size(c)

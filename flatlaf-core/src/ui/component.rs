@@ -737,6 +737,9 @@ impl Component {
             p.repaint_rect(old.union(&r));
         } else {
             self.repaint();
+            if self.kind().is_window() {
+                self.fire_property_change("bounds", &Value::Object(Rc::new(old)), &Value::Object(Rc::new(r)));
+            }
         }
     }
     pub fn set_bounds_xywh(self, x: i32, y: i32, w: i32, h: i32) {

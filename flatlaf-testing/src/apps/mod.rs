@@ -25,8 +25,10 @@ mod html_wrapping_fix;
 mod internal_frame;
 mod jide_oss;
 mod jide_oss_container;
+mod macos;
 mod menus;
 mod mnemonics;
+mod native_window_border;
 mod option_pane;
 mod painting;
 mod painting_arrows;
@@ -48,6 +50,8 @@ mod text_components;
 mod text_select_all_on_focus;
 mod tool_bar;
 mod typography;
+mod window_decorations;
+mod windows11_dwm;
 
 pub use frame::*;
 
@@ -79,8 +83,10 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatInternalFrameTest", internal_frame::FlatInternalFrameTest::show),
     ("FlatJideOssContainerTest", jide_oss_container::FlatJideOssContainerTest::show),
     ("FlatJideOssTest", jide_oss::FlatJideOssTest::show),
+    ("FlatMacOSTest", macos::FlatMacOSTest::show),
     ("FlatMenusTest", menus::FlatMenusTest::show),
     ("FlatMnemonicsTest", mnemonics::FlatMnemonicsTest::show),
+    ("FlatNativeWindowBorderTest", native_window_border::FlatNativeWindowBorderTest::show),
     ("FlatOptionPaneTest", option_pane::FlatOptionPaneTest::show),
     ("FlatPaintingArrowsTest", painting_arrows::FlatPaintingArrowsTest::show),
     ("FlatPaintingHiDPITest", painting_hidpi::FlatPaintingHiDPITest::show),
@@ -100,6 +106,8 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),
     ("FlatToolBarTest", tool_bar::FlatToolBarTest::show),
     ("FlatTypographyTest", typography::FlatTypographyTest::show),
+    ("FlatWindowDecorationsTest", window_decorations::FlatWindowDecorationsTest::show),
+    ("FlatWindows11DwmTest", windows11_dwm::FlatWindows11DwmTest::show),
 ];
 
 /// Returns the name and function of a test window. The prefix `Flat` and the suffix `Test` may be omitted.

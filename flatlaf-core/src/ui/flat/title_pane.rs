@@ -24,6 +24,11 @@ use crate::util::geom::{Dimension, Insets, Point, Rectangle};
 use crate::util::system_info;
 use crate::util::ui_scale::{scale, scale_f};
 
+/// If this UI default is `true`, title panes paint rectangles around components that handle mouse events.
+pub(crate) const KEY_DEBUG_SHOW_RECTANGLES: &str = "FlatLaf.debug.titlebar.showRectangles";
+/// If this UI default is `true`, placeholders for window buttons are painted.
+const KEY_DEBUG_SHOW_PLACEHOLDERS: &str = "FlatLaf.debug.panel.showPlaceholders";
+
 /// Kind of the title pane component.
 pub const KIND: Kind = Kind::Custom("FlatTitlePane");
 
@@ -370,6 +375,38 @@ impl FlatTitlePane {
         self.root_pane.put_client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS, v);
     }
 
+    fn debug_paint(&self, g: &mut Graphics2D) {
+        g.set_color(Color::RED);
+        self.debug_paint_component_with_mouse_listener(g, window::layered_pane(self.root_pane), 0, 0);
+
+        // areas that are relevant for the window system
+        if system_info::is_windows() {
+            let maximize = if self.maximize_button.is_visible() { self.maximize_button } else { self.restore_button };
+            for (c, color) in [(self.icon_label, Color::BLUE), (self.iconify_button, Color::BLUE), (maximize, Color::MAGENTA), (self.close_button, Color::CYAN)] {
+                if c.is_showing() && c.width() > 0 {
+                    let l = c.convert_point(Point::new(0, 0), self.component);
+                    g.set_color(color);
+                    g.draw_rect(l.x, l.y, c.width() - 1, c.height() - 1);
+                }
+            }
+        }
+    }
+    fn debug_paint_component_with_mouse_listener(&self, g: &mut Graphics2D, c: Component, x: i32, y: i32) {
+        if !c.is_visible() || [self.mouse_layer, self.iconify_button, self.maximize_button, self.restore_button, self.close_button].contains(&c) {
+            return;
+        }
+        if crate::ui::is_mouse_interested(c) {
+            g.draw_rect(x, y, c.width(), c.height());
+            return;
+        }
+        let l = c.convert_point(Point::new(0, 0), self.component);
+        if Rectangle::new(l.x, l.y, c.width(), c.height()).intersects(&self.component.local_bounds()) {
+            for ch in c.children() {
+                self.debug_paint_component_with_mouse_listener(g, ch, x + ch.x(), y + ch.y());
+            }
+        }
+    }
+
     /// Invoked if the title pane was added to or removed from a window.
     fn window_changed(&self) {
         self.uninstall_window_listeners();
@@ -680,6 +717,11 @@ impl ComponentUI for TitlePaneUI {
             }
         });
     }
+    fn paint_overlay(&self, g: &mut Graphics2D, _c: Component) {
+        if ui_manager::get_bool(KEY_DEBUG_SHOW_RECTANGLES) {
+            FlatTitlePane::weak(&self.0, (), |t| t.debug_paint(g));
+        }
+    }
     fn property_change(&self, _c: Component, name: &str, _old: &Value, _new: &Value) {
         if name == "ancestor" {
             FlatTitlePane::weak(&self.0, (), |t| t.window_changed());
@@ -848,6 +890,36 @@ pub(crate) fn placeholder_size(c: Component) -> Option<Dimension> {
         w = 0;
     }
     Some(Dimension::new(w, h))
+}
+
+/// Paints figures that show the location and size of a placeholder.
+pub(crate) fn debug_paint_placeholder(g: &mut Graphics2D, c: Component) {
+    if c.client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER).is_null() || !ui_manager::get_bool(KEY_DEBUG_SHOW_PLACEHOLDERS) {
+        return;
+    }
+    let (width, height) = (c.width(), c.height());
+    if width <= 0 || height <= 0 {
+        return;
+    }
+    let mut paint = |color: Color, r: Rectangle| {
+        g.set_color(color);
+        g.draw_rect(r.x, r.y, r.width - 1, r.height - 1);
+        // diagonal cross
+        let (x2, y2) = (r.x + r.width - 1, r.y + r.height - 1);
+        g.draw_line(r.x, r.y, x2, y2);
+        g.draw_line(r.x, y2, x2, r.y);
+    };
+    paint(Color::RED, c.local_bounds());
+
+    // magenta figure if buttons bounds are not equal to placeholder bounds
+    if let Some(rp) = window::root_pane(c) {
+        if let Some(b) = rp.client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS).as_object::<Rectangle>().copied() {
+            if b.width != width || b.height != height {
+                let l = rp.convert_point(Point::new(b.x, b.y), c);
+                paint(Color::MAGENTA, Rectangle::new(l.x, l.y, b.width, b.height));
+            }
+        }
+    }
 }
 
 /// Revalidates all placeholders in the container.

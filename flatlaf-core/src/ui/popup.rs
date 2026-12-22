@@ -65,6 +65,7 @@ struct PopupData {
     shadow: Option<FlatDropShadowBorder>,
     hidden: Cell<bool>,
     native: Cell<bool>,
+    native_border: Cell<bool>,
 }
 
 impl PartialEq for Popup {
@@ -151,6 +152,7 @@ pub fn show(owner: Option<Component>, contents: Component, x: i32, y: i32) -> Po
         shadow,
         hidden: Cell::new(false),
         native: Cell::new(false),
+        native_border: Cell::new(false),
     }));
     let s = contents.preferred_size();
     container.set_bounds_xywh(x, y, s.width, s.height);
@@ -181,6 +183,18 @@ impl Popup {
     pub fn bounds(&self) -> Rectangle {
         self.0.container.bounds()
     }
+    /// Radius of rounded corners; zero for square corners.
+    pub fn border_corner_radius(&self) -> i32 {
+        self.0.corner_radius
+    }
+    /// Width of the border of popups with rounded corners.
+    pub fn rounded_border_width(&self) -> f32 {
+        self.0.border_width
+    }
+    /// Color of the border of popups with rounded corners.
+    pub fn border_color(&self) -> Option<Color> {
+        self.0.border_color
+    }
     /// Bounds including shadow.
     pub fn outer_bounds(&self) -> Rectangle {
         fuu::add_insets_rect(self.bounds(), self.shadow_insets())
@@ -199,6 +213,12 @@ impl Popup {
     pub fn set_native(&self, v: bool) {
         if self.0.native.replace(v) != v {
             self.repaint();
+            self.0.container.repaint();
+        }
+    }
+    /// Invoked by the windowing layer if the window system paints border and rounded corners.
+    pub fn set_native_border(&self, v: bool) {
+        if self.0.native_border.replace(v) != v {
             self.0.container.repaint();
         }
     }
@@ -276,7 +296,7 @@ impl Popup {
         }
         d.container.paint(g);
         g.restore();
-        if let (true, Some(bc)) = (d.corner_radius > 0, d.border_color) {
+        if let (true, Some(bc)) = (d.corner_radius > 0 && !d.native_border.get(), d.border_color) {
             let old = fuu::set_rendering_hints(g);
             g.set_color(bc);
             fuu::paint_outline(g, 0.0, 0.0, w, h, scale_f(d.border_width), arc);

@@ -309,7 +309,7 @@ impl BorderSpec {
             scale_f(self.arc as f32),
             color(self.paint_focus, Color::BLUE),
             color(self.paint_border, Color::RED),
-            self.paint_background.then(|| Paint::Color(Color::GREEN)),
+            self.paint_background.then_some(Paint::Color(Color::GREEN)),
         );
         paint_at_scale_1x(g, 0, 0, width, height, &mut |g, x, y, w, h, _| {
             const GAP: i32 = 3;

@@ -19,7 +19,14 @@ tiny-skia.workspace = true
 x11rb = "0.13"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
+# same versions as used by winit
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.5"
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2", features = ["NSAppearance", "NSButton", "NSColor", "NSControl", "NSResponder", "NSToolbar", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.2", features = ["block2", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSThread"] }
 
 [lints]
 workspace = true

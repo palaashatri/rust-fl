@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use flatlaf::graphics::Graphics2D;
+use flatlaf::laf::{client_properties as cp, system_properties};
 use flatlaf::swing::{input, text, window};
 use flatlaf::ui::component::{Cursor, Kind};
 use flatlaf::ui::event::{modifiers, KeyEvent, KeyEventKind, MouseButton};
@@ -23,12 +24,16 @@ use winit::window::{CursorIcon, Icon, Window, WindowAttributes, WindowId, Window
 
 use crate::host::{self, add_dirty, STATE};
 use crate::keys::{key_name, modifier_mask};
+use crate::native::macos::{self, ButtonsSpacing};
+use crate::native::windows::{self, AttributeColor, CornerPreference};
 use crate::Task;
 
 type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
 
 /// How long the window system may take to maximize or restore a window.
 const STATE_CHANGE_TIMEOUT: Duration = Duration::from_millis(700);
+/// Maximum time between two clicks of a double-click into the title bar.
+const DOUBLE_CLICK_TIME: Duration = Duration::from_millis(500);
 /// Mouse wheel rotation of one "click" in pixels (for touchpads).
 const PIXELS_PER_WHEEL_CLICK: f64 = 48.0;
 
@@ -58,7 +63,8 @@ impl Properties {
             title: w.prop_str("title").unwrap_or_default().to_string(),
             resizable: b("resizable"),
             undecorated: b("undecorated"),
-            maximized: b("maximized"),
+            // window system does not support bounds for maximized windows
+            maximized: b("maximized") && window::maximized_bounds(w).is_none(),
             iconified: b("iconified"),
             full_screen: b("fullScreen"),
             always_on_top: b("alwaysOnTop"),
@@ -82,6 +88,8 @@ struct Native {
     state_changed_at: Option<Instant>,
     cursor: Cursor,
     ime_allowed: bool,
+    /// title bar on macOS
+    title_bar: Option<macos::TitleBar>,
 }
 
 impl Native {
@@ -194,11 +202,13 @@ pub struct App {
     mouse: Point,
     /// key whose "pressed" event was consumed
     skip_typed: bool,
+    /// when the native title bar was pressed (macOS)
+    caption_pressed_at: Option<Instant>,
 }
 
 impl App {
     pub fn new(init: Box<dyn FnOnce()>) -> App {
-        App { init: Some(init), context: None, natives: Vec::new(), modifiers: ModifiersState::empty(), focused: None, active: None, mouse: Point::new(0, 0), skip_typed: false }
+        App { init: Some(init), context: None, natives: Vec::new(), modifiers: ModifiersState::empty(), focused: None, active: None, mouse: Point::new(0, 0), skip_typed: false, caption_pressed_at: None }
     }
 
     fn index(&self, id: WindowId) -> Option<usize> {
@@ -257,7 +267,12 @@ impl App {
             state_changed_at: None,
             cursor: Cursor::Default,
             ime_allowed: false,
+            title_bar: None,
         });
+        let n = self.natives.last().unwrap();
+        if let Content::Popup(p) = &n.content {
+            set_popup_border(&n.window, p);
+        }
     }
 
     fn open_window(&mut self, el: &ActiveEventLoop, w: Component) {
@@ -305,7 +320,11 @@ impl App {
         // close windows
         let open = window::windows();
         self.natives.retain(|n| match &n.content {
-            Content::Window(w) => open.contains(w),
+            Content::Window(w) if !open.contains(w) => {
+                macos::forget(&n.window);
+                false
+            }
+            Content::Window(_) => true,
             Content::Popup(_) => true,
         });
         STATE.with(|s| s.windows.borrow_mut().retain(|w| open.contains(&w.0)));
@@ -389,6 +408,7 @@ impl App {
                 let i = unused.pop()?;
                 self.natives[i].content = Content::Popup(p.clone());
                 self.natives[i].pixmap = None;
+                set_popup_border(&self.natives[i].window, &p);
                 Some(i)
             });
             let Some(i) = existing else {
@@ -599,6 +619,16 @@ impl App {
                     WinitButton::Middle => MouseButton::Middle,
                     _ => return,
                 };
+                let n = &self.natives[i];
+                if state == ElementState::Pressed && b == MouseButton::Left && !is_popup && is_mac_title_bar_caption_at(n, w, self.mouse) {
+                    if self.caption_pressed_at.take().is_some_and(|t| t.elapsed() < DOUBLE_CLICK_TIME) {
+                        n.window.set_maximized(!n.window.is_maximized());
+                    } else {
+                        self.caption_pressed_at = Some(Instant::now());
+                        let _ = n.window.drag_window();
+                    }
+                    return;
+                }
                 if state == ElementState::Pressed {
                     input::mouse_pressed(w, self.mouse, b, mods);
                 } else {
@@ -688,6 +718,63 @@ fn level(p: &Properties) -> WindowLevel {
     }
 }
 
+/// Lets the window system paint rounded corners and border of a popup
+/// (port of `FlatPopupFactory.setupRoundedBorder()`).
+fn set_popup_border(n: &Window, p: &Popup) {
+    let radius = p.border_corner_radius();
+    let native = radius > 0 && system_properties::get_boolean(system_properties::USE_ROUNDED_POPUP_BORDER, true) && (macos::is_loaded() || windows::is_dwm_rounded_corners_supported());
+    if let Some(h) = windows::hwnd_of(n) {
+        let corners = match radius {
+            _ if !native => CornerPreference::DoNotRound,
+            ..=4 => CornerPreference::RoundSmall,
+            _ => CornerPreference::Round,
+        };
+        windows::dwm_set_window_corner_preference(h, corners);
+        windows::dwm_set_window_attribute_color(h, windows::DWMWA_BORDER_COLOR, p.border_color().filter(|_| native).map_or(AttributeColor::Default, AttributeColor::Color));
+    }
+    if native {
+        macos::set_window_rounded_border(n, radius as f32, p.rounded_border_width(), p.border_color());
+    }
+    p.set_native_border(native);
+}
+
+/// Applies client properties of the root pane to the title bar of a macOS window.
+fn sync_mac_title_bar(n: &mut Native, w: Component) {
+    if !macos::is_loaded() {
+        return;
+    }
+    let Some(rp) = window::root_pane(w) else { return };
+    let spacing = match rp.client_property_str(cp::MACOS_WINDOW_BUTTONS_SPACING).as_deref() {
+        Some(cp::MACOS_WINDOW_BUTTONS_SPACING_MEDIUM) => ButtonsSpacing::Medium,
+        Some(cp::MACOS_WINDOW_BUTTONS_SPACING_LARGE) => ButtonsSpacing::Large,
+        _ => ButtonsSpacing::Default,
+    };
+    let t = macos::TitleBar {
+        full_window_content: rp.client_property_bool(cp::APPLE_FULL_WINDOW_CONTENT, false),
+        transparent: rp.client_property_bool(cp::APPLE_TRANSPARENT_TITLE_BAR, false),
+        title_visible: rp.client_property_bool(cp::APPLE_WINDOW_TITLE_VISIBLE, true),
+        spacing,
+        dark: flatlaf::laf::is_laf_dark(),
+    };
+    if n.title_bar.replace(t) != Some(t) {
+        macos::set_title_bar(&n.window, &t);
+    }
+    // bounds for placeholders
+    let bounds = if t.full_window_content { macos::buttons_bounds(&n.window) } else { None };
+    let old = rp.client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS);
+    if old.as_object::<Rectangle>().copied() != bounds {
+        rp.put_client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS, bounds.map_or(flatlaf::Value::Null, |b| flatlaf::Value::Object(Rc::new(b))));
+    }
+}
+
+/// Whether the mouse is in the area of the native title bar, and not at a component that handles mouse events.
+fn is_mac_title_bar_caption_at(n: &Native, w: Component, p: Point) -> bool {
+    n.title_bar.is_some_and(|t| t.full_window_content)
+        && !window::is_full_screen(w)
+        && macos::buttons_bounds(&n.window).is_some_and(|b| p.y < b.height)
+        && window::root_pane(w).is_some_and(|rp| flatlaf::ui::flat::title_pane::is_title_bar_caption_at(rp, p.x, p.y, None))
+}
+
 /// Applies changed properties to the native window.
 fn sync_window(n: &mut Native, w: Component) {
     let new = Properties::of(w);
@@ -730,6 +817,8 @@ fn sync_window(n: &mut Native, w: Component) {
         n.bounds = b;
     }
 
+    sync_mac_title_bar(n, w);
+
     // icon (dialogs use the icon of the owner)
     let images = std::iter::successors(Some(w), |w| window::owner(*w)).map(window::icon_images).find(|i| !i.is_empty()).unwrap_or_default();
     let count = images.iter().map(|i| i.width() as usize * i.height() as usize).sum::<usize>();
@@ -760,6 +849,7 @@ fn update_state(n: &mut Native, w: Component) {
     }
     n.state_changed_at = None;
     n.props = Properties { maximized, iconified, full_screen, ..p };
+    let maximized = maximized || (w.prop_bool("maximized") && window::maximized_bounds(w).is_some());
     window::state_changed_by_host(w, maximized, iconified, full_screen);
     add_dirty(w, w.local_bounds());
 }
@@ -803,7 +893,9 @@ mod platform {
             // window class used by desktop environments
             let class = std::env::current_exe().ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned())).unwrap_or_default();
             let a = a.with_name(class.clone(), class);
-            if w.kind() == Kind::Dialog {
+            if window::window_type(w) == flatlaf::swing::window::WindowType::Utility {
+                a.with_x11_window_type(vec![WindowType::Utility])
+            } else if w.kind() == Kind::Dialog {
                 a.with_x11_window_type(vec![WindowType::Dialog])
             } else {
                 a
@@ -818,18 +910,13 @@ mod platform {
     mod imp {
         use super::*;
         use winit::platform::windows::{CornerPreference, WindowAttributesExtWindows};
-        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use crate::native::windows::hwnd_of as hwnd;
 
-        fn hwnd(w: &Window) -> Option<isize> {
-            match w.window_handle().ok()?.as_raw() {
-                RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
-                _ => None,
-            }
-        }
         pub fn is_wayland(_el: &ActiveEventLoop) -> bool {
             false
         }
-        pub fn window(a: WindowAttributes, _w: Component, owner: Option<Rc<Window>>, undecorated: bool) -> WindowAttributes {
+        pub fn window(a: WindowAttributes, w: Component, owner: Option<Rc<Window>>, undecorated: bool) -> WindowAttributes {
+            let a = a.with_skip_taskbar(window::window_type(w) == window::WindowType::Utility);
             let a = match owner.and_then(|o| hwnd(&o)) {
                 Some(h) => a.with_owner_window(h),
                 None => a,

@@ -970,7 +970,7 @@ impl TransferHandler for DummyTransferHandler {
 fn list_item(index: usize) -> String {
     let n = index + 1;
     match index {
-        0..20 if n % 5 == 0 => format!("item {n} ####"),
+        0..20 if n.is_multiple_of(5) => format!("item {n} ####"),
         0..20 => format!("item {n}"),
         _ => format!("item {n}   {}", random_row_string(index)),
     }

@@ -46,7 +46,6 @@ impl FlatColorChooserTest {
         frame.set_content(|| Self::new().this);
     }
     pub fn new() -> Rc<FlatColorChooserTest> {
-        let t = Rc::new(FlatColorChooserTest { form: Form::new(test_panel()) });
-        t
+        Rc::new(FlatColorChooserTest { form: Form::new(test_panel()) })
     }
 }

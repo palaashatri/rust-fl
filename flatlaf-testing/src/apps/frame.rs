@@ -13,7 +13,6 @@ use flatlaf_extras::components::State;
 use flatlaf_extras::inspector::FlatInspector;
 use flatlaf_extras::ui_defaults_inspector;
 
-use super::prelude::*;
 use crate::test_laf::FlatTestLaf;
 
 #[derive(Clone)]

@@ -17,7 +17,7 @@ pub use flatlaf::util::ui_scale::{self, scale, scale_f};
 pub use std::cell::{Cell, RefCell};
 
 pub use super::enum_fields::*;
-pub use super::frame::{FlatTestFrame, FRAME_MENU_BAR, IGNORE};
+pub use super::frame::{FlatTestFrame, FRAME_MENU_BAR};
 
 /// Loads a PNG or GIF image from the resources of the test module.
 pub fn image_icon(name: &str) -> Option<Rc<ImageIcon>> {

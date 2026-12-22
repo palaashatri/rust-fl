@@ -170,8 +170,8 @@ impl Zoom {
         let scale = self.scale.get();
         match icon.icon_width() {
             ..=16 => scale,
-            ..=24 => (scale as f32 * 0.75) as i32,
-            ..=32 => scale / 2,
+            17..=24 => (scale as f32 * 0.75) as i32,
+            25..=32 => scale / 2,
             w => (scale as f32 * (16.0 / w as f32)) as i32,
         }
     }

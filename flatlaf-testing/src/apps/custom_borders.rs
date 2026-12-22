@@ -432,8 +432,8 @@ impl FlatCustomBordersTest {
         for (combo_box, border) in [
             (self.combo_box17, Some(line_border(BLUE, 6))),
             (self.combo_box18, Some(line_border(BLUE, 6))),
-            (self.combo_box19, Some(BorderWithIcon::new())),
-            (self.combo_box20, Some(BorderWithIcon::new())),
+            (self.combo_box19, Some(BorderWithIcon::create())),
+            (self.combo_box20, Some(BorderWithIcon::create())),
             (self.combo_box21, None),
             (self.combo_box22, None),
         ] {
@@ -448,8 +448,8 @@ impl FlatCustomBordersTest {
         for (combo_box, border) in [
             (self.combo_box23, Some(line_border(BLUE, 6))),
             (self.combo_box24, Some(line_border(BLUE, 6))),
-            (self.combo_box25, Some(BorderWithIcon::new())),
-            (self.combo_box26, Some(BorderWithIcon::new())),
+            (self.combo_box25, Some(BorderWithIcon::create())),
+            (self.combo_box26, Some(BorderWithIcon::create())),
             (self.combo_box27, None),
             (self.combo_box28, None),
         ] {
@@ -503,7 +503,7 @@ fn basic_renderer(border: Option<Rc<dyn Border>>) -> ListCellRenderer {
 struct BorderWithIcon(Rc<dyn Icon>);
 
 impl BorderWithIcon {
-    fn new() -> Rc<dyn Border> {
+    fn create() -> Rc<dyn Border> {
         Rc::new(BorderWithIcon(ui_manager::get_icon("FileView.floppyDriveIcon").expect("floppy icon")))
     }
 }

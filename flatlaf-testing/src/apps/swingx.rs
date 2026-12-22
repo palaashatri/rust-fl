@@ -3,7 +3,7 @@
 //! `JXStatusBar` is not included, because it is not supported.
 
 use super::prelude::*;
-use flatlaf::swing::table::{self, DefaultTableModel};
+use flatlaf::swing::table::DefaultTableModel;
 use flatlaf_swingx::*;
 
 #[allow(dead_code)]

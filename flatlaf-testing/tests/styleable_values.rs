@@ -23,7 +23,7 @@ fn new_value(key: &str, java_type: &str, n: i32, old: &Value) -> Option<(Value, 
             let v = (n % 100) as f32 / 100.0;
             (v.into(), v.to_string())
         }
-        "java.awt.Color" => (Color::from_argb(0xff000000 | (n * 1357) as u32 & 0xffffff).into(), format!("#{:06x}", n * 1357 & 0xffffff)),
+        "java.awt.Color" => (Color::from_argb(0xff000000 | (n * 1357) as u32 & 0xffffff).into(), format!("#{:06x}", (n * 1357) & 0xffffff)),
         "java.awt.Insets" => (Insets::new(n, n + 1, n + 2, n + 3).into(), format!("{},{},{},{}", n, n + 1, n + 2, n + 3)),
         "java.awt.Dimension" => (Dimension::new(n, n + 1).into(), format!("{},{}", n, n + 1)),
         "java.awt.Font" => (Font::new("Monospaced", Font::ITALIC, 12.0).into(), "italic 12 monospaced".into()),
