@@ -1070,10 +1070,10 @@ impl FlatJideTabbedPaneUI {
             let v = geo.view;
             let gap = if is_horizontal(placement) {
                 let (a, b) = clip(tr.x, tr.right(), v.x, v.right());
-                (b > a).then(|| (a, if placement == BOTTOM { y + h - sh } else { y }, b - a, sh))
+                (b > a).then_some((a, if placement == BOTTOM { y + h - sh } else { y }, b - a, sh))
             } else {
                 let (a, b) = clip(tr.y, tr.bottom(), v.y, v.bottom());
-                (b > a).then(|| (if placement == LEFT { x } else { x + w - sh }, a, sh, b - a))
+                (b > a).then_some((if placement == LEFT { x } else { x + w - sh }, a, sh, b - a))
             };
             if let Some((x, y, w, h)) = gap {
                 path.append_rect(x, y, w, h);

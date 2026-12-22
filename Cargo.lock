@@ -632,6 +632,7 @@ name = "flatlaf-jide-oss"
 version = "3.8.0"
 dependencies = [
  "flatlaf",
+ "flatlaf-winit",
 ]
 
 [[package]]

@@ -256,6 +256,9 @@ impl Component {
         self.revalidate();
         self.repaint();
     }
+    pub fn tab_title_at(self, index: usize) -> Option<String> {
+        self.with_tab(index, |t| t.title.clone()).flatten()
+    }
     pub fn set_tab_title_at(self, index: usize, title: Option<&str>) {
         self.update_tab(index, |t| t.title = title.map(str::to_string));
     }

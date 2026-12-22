@@ -173,6 +173,8 @@ impl JideSplitButton {
     }
     pub fn hide_menu(&self) {
         self.data.popup.hide_popup();
+        // only necessary for popups that were closed by pressing the button
+        self.data.closed.take();
     }
     fn toggle_menu(&self) {
         let just_closed = self.data.closed.take().is_some_and(|t| t.elapsed() < Duration::from_millis(100));
