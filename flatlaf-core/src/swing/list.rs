@@ -386,12 +386,9 @@ pub fn location_to_index(c: Component, p: Point) -> Option<usize> {
         let in_col = (n - (col * l.rows_per_column).min(n)).min(l.rows_per_column);
         col * l.rows_per_column + row.min(in_col.saturating_sub(1))
     } else {
-        let row = row.min(l.rows_per_column - 1);
-        row * l.columns + col
+        // last cell is used for empty cells and below last row
+        if row < l.rows_per_column { row * l.columns + col } else { n - 1 }
     };
-    if o == LAYOUT_HORIZONTAL_WRAP && i >= n && i >= l.columns {
-        return Some(i - l.columns);
-    }
     Some(i.min(n - 1))
 }
 
@@ -601,41 +598,43 @@ pub fn perform_action(c: Component, action: &str) -> bool {
             }
         }
     };
-    let ltr = if c.is_left_to_right() { 1 } else { -1 };
-    let col_step = match o {
-        LAYOUT_VERTICAL_WRAP => l.rows_per_column as i32,
-        LAYOUT_HORIZONTAL_WRAP => 1,
-        _ => 0,
-    } * ltr;
     let row_step = if o == LAYOUT_HORIZONTAL_WRAP { l.columns as i32 } else { 1 };
     let next = match base {
         "selectPreviousRow" => step(-row_step),
         "selectNextRow" => step(row_step),
         "selectPreviousColumn" | "selectNextColumn" => {
-            if col_step == 0 {
-                return false;
+            let d = if base == "selectNextColumn" { 1 } else { -1 };
+            match (o, cur) {
+                (LAYOUT_VERTICAL_WRAP, _) => step(d * l.rows_per_column as i32),
+                (LAYOUT_HORIZONTAL_WRAP, Some(i)) => {
+                    // stay in same row
+                    let next = step(d);
+                    if next / l.columns.max(1) == i / l.columns.max(1) { next } else { i }
+                }
+                (LAYOUT_HORIZONTAL_WRAP, None) => step(d),
+                _ => return false,
             }
-            step(if base == "selectNextColumn" { col_step } else { -col_step })
         }
         "selectFirstRow" => 0,
         "selectLastRow" => n - 1,
         "scrollUp" | "scrollDown" => {
             // BasicListUI.Actions.getNextPageIndex()
             let vis = scroll::visible_rect(c);
+            let x = if c.is_left_to_right() { vis.x } else { vis.right() - 1 };
             let Some(lead) = cur else { return true };
             let lr = cell_bounds(c, lead).unwrap_or_default();
             let y = if base == "scrollUp" {
-                let first = location_to_index(c, vis.location()).unwrap_or(0);
-                let first = cell_bounds(c, first).map(|r| if r.y < vis.y && r.bottom() <= vis.bottom() { r.bottom() } else { r.y }).unwrap_or(0);
-                if lr.y > first && vis.intersects(&lr) {
+                let first = location_to_index(c, Point::new(x, vis.y)).unwrap_or(0);
+                let first = cell_bounds(c, first).map_or(0, |r| r.y);
+                if lr.y > first {
                     first
                 } else {
                     (lr.bottom() - vis.height).max(0)
                 }
             } else {
-                let last = cell_bounds(c, location_to_index(c, Point::new(vis.x, vis.bottom() - 1)).unwrap_or(n - 1)).unwrap_or_default();
+                let last = cell_bounds(c, location_to_index(c, Point::new(x, vis.bottom() - 1)).unwrap_or(n - 1)).unwrap_or_default();
                 let last_full = if last.bottom() > vis.bottom() { last.y - 1 } else { last.bottom() - 1 };
-                if lr.bottom() - 1 < last_full && vis.intersects(&lr) {
+                if lr.bottom() - 1 < last_full {
                     last_full
                 } else {
                     lr.y + vis.height - 1
@@ -716,7 +715,8 @@ pub fn handle_event(c: Component, e: &Event) -> bool {
             _ => false,
         },
         Event::Key(k) => {
-            if let Some(a) = input_maps::lookup_action("List.focusInputMap", &k.key_stroke()) {
+            let a = if c.is_left_to_right() { None } else { input_maps::lookup_action("List.focusInputMap.RightToLeft", &k.key_stroke()) };
+            if let Some(a) = a.or_else(|| input_maps::lookup_action("List.focusInputMap", &k.key_stroke())) {
                 if perform_action(c, &a) {
                     return true;
                 }

@@ -24,15 +24,32 @@ fn normalize(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// Names of the actions of all components, without class names of the actions.
+fn normalize_action_maps(text: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    for section in text.split("#---- ").skip(1) {
+        let mut lines = section.lines();
+        let component = lines.next().unwrap_or_default();
+        let is_count = |l: &str| l.starts_with(|c: char| c.is_ascii_digit());
+        let mut names: Vec<_> = lines.map(str::trim).filter(|l| !l.is_empty() && !is_count(l)).map(|l| l.split("  ").next().unwrap_or(l)).map(|n| n.split(" javax.").next().unwrap_or(n)).collect();
+        names.sort_unstable();
+        names.dedup();
+        v.push(format!("{component} {}", names.len()));
+        v.extend(names.iter().map(|n| format!("{component} {n}")));
+    }
+    v
+}
+
 #[test]
 fn dumps() {
     let dir = std::env::temp_dir().join(format!("flatlaf-dumps-{}", std::process::id()));
     let files = dump_core_themes(&dir).unwrap();
-    assert_eq!(files.len(), 13);
+    assert_eq!(files.len(), 14);
     let upstream = Path::new(env!("CARGO_MANIFEST_DIR")).join("dumps/uidefaults");
     let mut errors = Vec::new();
     for file in files {
         let name = file.file_name().unwrap().to_str().unwrap().replace(env!("CARGO_PKG_VERSION"), "1.8.0");
+        let normalize = if name.contains("_ActionMap") { normalize_action_maps } else { normalize };
         let expected = normalize(&std::fs::read_to_string(upstream.join(&name)).unwrap());
         let actual = normalize(&std::fs::read_to_string(&file).unwrap());
         assert!(expected.len() > 20, "{name}");

@@ -662,7 +662,27 @@ impl Component {
     /// Performs an action by its name (`getActionMap().get(action).actionPerformed(…)`), which are the
     /// names that are used in input maps. Returns `false` if the component has no such action.
     pub fn perform_action(self, action: &str) -> bool {
-        self.ui().is_some_and(|ui| ui.perform_named_action(self, action))
+        self.ui().is_some_and(|ui| ui.perform_named_action(self, action)) || crate::laf::action_maps::audio_action_names(self.kind()).contains(&action)
+    }
+
+    /// Same as [`perform_action`](Self::perform_action), but with an action command (`ActionEvent.getActionCommand()`),
+    /// which is used by some actions. For text components see
+    /// [`text::perform_action_with_command`](crate::swing::text::perform_action_with_command); for tabbed panes,
+    /// this is the mnemonic of the tab that is selected by the action `setSelectedIndex`.
+    pub fn perform_action_with_command(self, action: &str, command: &str) -> bool {
+        if self.kind().is_text_component() {
+            crate::swing::text::perform_action_with_command(self, action, command)
+        } else if self.kind() == Kind::TabbedPane && action == "setSelectedIndex" {
+            crate::swing::tabbed_pane::select_mnemonic(self, command);
+            true
+        } else {
+            self.perform_action(action)
+        }
+    }
+
+    /// Names of all actions of the component (`SwingUtilities.getUIActionMap(c).allKeys()`).
+    pub fn action_names(self) -> Vec<&'static str> {
+        crate::laf::action_maps::action_names(self.kind())
     }
 
     /// Top-most ancestor.

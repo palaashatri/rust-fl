@@ -977,6 +977,48 @@ pub fn process_accelerator(c: Component, ks: &KeyStroke) -> bool {
     false
 }
 
+/// Performs an action of a menu item (`doClick`) or menu (`selectMenu` and `doClick`).
+pub fn perform_action(c: Component, action: &str) -> bool {
+    let is_menu = c.kind() == Kind::Menu;
+    match action {
+        "selectMenu" | "doClick" if is_menu => {
+            let popup = c.popup_menu();
+            // path to the menu
+            let mut path = vec![c];
+            let mut x = c.parent();
+            while let Some(p) = x {
+                path.insert(0, p);
+                x = if p.kind() == Kind::PopupMenu { p.invoker().filter(|m| m.kind() == Kind::Menu) } else { None };
+                if let Some(m) = x {
+                    path.insert(0, m);
+                    x = m.parent();
+                }
+            }
+            path.push(popup);
+            if action == "selectMenu" {
+                path.extend(find_enabled_child(&sub_elements(popup), None, true));
+            }
+            set_selected_path(path);
+        }
+        "doClick" => click_item(c, false),
+        _ => return false,
+    }
+    true
+}
+
+/// Selects the first menu of a menu bar.
+pub fn take_focus(menu_bar: Component) -> bool {
+    if let Some(m) = sub_elements(menu_bar).first().copied() {
+        let mut path = vec![menu_bar, m];
+        if !crate::util::system_info::is_windows() {
+            path.push(m.popup_menu());
+        }
+        set_selected_path(path);
+        crate::laf::show_mnemonics();
+    }
+    true
+}
+
 /// Handles window-wide key bindings of a menu bar (`F10`, mnemonics and accelerators).
 /// Invoked for key events that were not consumed by the focus owner.
 pub fn process_menu_bar_key_event(menu_bar: Component, e: &KeyEvent) -> bool {
@@ -988,15 +1030,7 @@ pub fn process_menu_bar_key_event(menu_bar: Component, e: &KeyEvent) -> bool {
         return process_accelerator(menu_bar, &ks);
     }
     if input_maps::lookup_action("MenuBar.windowBindings", &ks).as_deref() == Some("takeFocus") {
-        if let Some(m) = sub_elements(menu_bar).first().copied() {
-            let mut path = vec![menu_bar, m];
-            if !crate::util::system_info::is_windows() {
-                path.push(m.popup_menu());
-            }
-            set_selected_path(path);
-            crate::laf::show_mnemonics();
-        }
-        return true;
+        return take_focus(menu_bar);
     }
     // Alt + mnemonic
     let mask = if crate::util::system_info::is_macos() { KeyStroke::CTRL | KeyStroke::ALT } else { KeyStroke::ALT };
@@ -1192,6 +1226,22 @@ pub fn filter_mouse_move(window: Component, p: Point, repost: impl Fn() + 'stati
 }
 
 //---- context menus ----
+
+/// Shows the popup menu of the focused component at its center (action `postPopup` of root panes).
+pub fn post_popup() -> bool {
+    let Some(c) = crate::ui::focus::focus_owner() else { return false };
+    // like JComponent.getComponentPopupMenu(), popup menus of ancestors are used, too
+    let mut x = Some(c);
+    while let Some(y) = x {
+        if let Some(p) = y.component_popup_menu() {
+            let r = super::scroll::visible_rect(c);
+            p.show_popup(c, r.x + r.width / 2, r.y + r.height / 2);
+            return true;
+        }
+        x = y.parent();
+    }
+    false
+}
 
 /// Shows the component popup menu if the event is a popup trigger.
 pub fn process_popup_trigger(c: Component, e: &MouseEvent) -> bool {

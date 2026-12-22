@@ -139,6 +139,9 @@ impl FlatDesktopPaneUI {
 }
 
 impl ComponentUI for FlatDesktopPaneUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        self.action(c, action)
+    }
     fn install_ui(&self, c: Component) {
         if c.background_prop().is_replaceable() {
             c.set_background_ex(ui_manager::get_color("Desktop.background"), true);

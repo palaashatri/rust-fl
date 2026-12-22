@@ -115,6 +115,14 @@ pub(crate) fn recent_component(next: Component, current: Component) -> Option<Co
 }
 
 impl ComponentUI for FlatToolBarUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        match action {
+            "navigateRight" | "navigateDown" => self.navigate(c, true),
+            "navigateLeft" | "navigateUp" => self.navigate(c, false),
+            _ => return false,
+        }
+        true
+    }
     fn is_title_bar_caption_at(&self, _c: Component, _x: i32, _y: i32) -> Option<Option<bool>> {
         Some(None)
     }
@@ -163,12 +171,7 @@ impl ComponentUI for FlatToolBarUI {
             Event::Mouse(m) => tool_bar::docking_mouse(c, m),
             Event::Key(k) if k.kind == KeyEventKind::Pressed => {
                 let action = input_maps::lookup_action("ToolBar.ancestorInputMap", &k.key_stroke());
-                match action.as_deref() {
-                    Some("navigateRight" | "navigateDown") => self.navigate(c, true),
-                    Some("navigateLeft" | "navigateUp") => self.navigate(c, false),
-                    _ => return false,
-                }
-                true
+                action.is_some_and(|a| self.perform_named_action(c, &a))
             }
             _ => false,
         }

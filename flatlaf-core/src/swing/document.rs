@@ -410,6 +410,50 @@ impl Document {
         self.style_runs(offset, offset + 1).pop().map(|r| r.2).unwrap_or_default()
     }
 
+    /// Describes paragraphs and runs of characters with same style (action `dump-model`).
+    pub fn dump(&self) -> String {
+        let mut s = String::from("<document>\n");
+        let mut o = 0;
+        loop {
+            let end = self.line_at(o).1;
+            let next = (end + 1).min(self.len().max(end));
+            s += &format!("  <paragraph {o},{next} {:?}>\n", self.paragraph_style(o));
+            for (a, b, x) in self.style_runs(o, next) {
+                let text: String = (a..b).filter_map(|i| self.char_at(i)).collect();
+                s += &format!("    <content {a},{b}");
+                let flags = [(x.bold, "bold"), (x.italic, "italic"), (Some(x.underline).filter(|b| *b), "underline"), (Some(x.strike_through).filter(|b| *b), "strikethrough"), (Some(x.superscript).filter(|b| *b), "superscript"), (Some(x.subscript).filter(|b| *b), "subscript")];
+                for (value, name) in flags {
+                    if let Some(v) = value {
+                        s += &format!(" {name}={v}");
+                    }
+                }
+                if let Some(f) = &x.family {
+                    s += &format!(" family={f}");
+                }
+                if let Some(v) = x.size {
+                    s += &format!(" size={v}");
+                }
+                if let Some(v) = &x.foreground {
+                    s += &format!(" foreground={v:?}");
+                }
+                if let Some(v) = &x.background {
+                    s += &format!(" background={v:?}");
+                }
+                if x.icon.is_some() {
+                    s += " icon";
+                }
+                if x.component.is_some() {
+                    s += " component";
+                }
+                s += &format!(">\n      {text:?}\n");
+            }
+            if end >= self.len() {
+                return s;
+            }
+            o = end + 1;
+        }
+    }
+
     //---- undo ----
 
     /// Enables recording of edits for [`undo`](Self::undo).

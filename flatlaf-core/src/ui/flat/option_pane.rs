@@ -386,6 +386,13 @@ impl FlatOptionPaneUI {
 }
 
 impl ComponentUI for FlatOptionPaneUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        if action != "close" {
+            return false;
+        }
+        c.set_option_value(CLOSED_OPTION);
+        true
+    }
     fn install_ui(&self, c: Component) {
         install_border(c, "OptionPane.");
         install_colors_and_font(c, "OptionPane.");
@@ -423,11 +430,7 @@ impl ComponentUI for FlatOptionPaneUI {
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Key(k) if k.kind == KeyEventKind::Pressed => {
-                if input_maps::lookup_action("OptionPane.windowBindings", &k.key_stroke()).as_deref() == Some("close") {
-                    c.set_option_value(CLOSED_OPTION);
-                    return true;
-                }
-                false
+                input_maps::lookup_action("OptionPane.windowBindings", &k.key_stroke()).is_some_and(|a| self.perform_named_action(c, &a))
             }
             _ => false,
         }

@@ -76,6 +76,9 @@ pub fn use_unified_background(c: Component) -> bool {
 }
 
 impl ComponentUI for FlatMenuBarUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        action == "takeFocus" && menu::take_focus(c)
+    }
     fn install_ui(&self, c: Component) {
         install_opaque(c, false);
         install_colors_and_font(c, "MenuBar.");
@@ -700,6 +703,9 @@ pub fn key_text(key: &str) -> String {
 }
 
 impl ComponentUI for FlatMenuItemUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        menu::perform_action(c, action)
+    }
     fn install_ui(&self, c: Component) {
         let prefix = format!("{}.", self.prefix);
         install_colors_and_font(c, &prefix);

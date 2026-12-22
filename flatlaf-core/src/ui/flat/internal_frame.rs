@@ -43,6 +43,10 @@ pub fn title_pane(frame: Component) -> Option<Rc<FlatInternalFrameTitlePane>> {
 }
 
 impl ComponentUI for FlatInternalFrameUI {
+    /// The title pane has no system menu. So `showSystemMenu` does nothing (as in the Java version).
+    fn perform_named_action(&self, _c: Component, action: &str) -> bool {
+        action == "showSystemMenu"
+    }
     fn install_ui(&self, c: Component) {
         if let Some(p) = c.props::<InternalFrameProps>().filter(|p| p.frame_icon.get().is_none_or(|i| i.is_ui_resource())) {
             p.frame_icon.set(ui_manager::get_icon("InternalFrame.icon"));

@@ -1,7 +1,7 @@
 //! Tools for the bundled IntelliJ themes: ports of `IJThemesClassGenerator`, `IJThemesDump`,
 //! `IJThemesDuplicateNameChecker` and `IJThemesUpdater`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -138,17 +138,37 @@ fn download_url(t: &IJThemeInfo) -> Option<String> {
     Some(url.replace(' ', "%20"))
 }
 
-/// Downloads all themes from the source code repositories (requires the program `curl`).
+/// How to get files from source code repositories.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// Downloads single files (requires the program `curl`).
+    Download,
+    /// Fetches the latest commit of the repositories without other files (requires the program `git`).
+    Git,
+}
+
+/// Updates all themes from their source code repositories.
 /// Returns `false` if a theme could not be updated.
-pub fn update() -> bool {
+pub fn update(source: Source) -> bool {
     let mut ok = true;
+    let mut repositories = Repositories::default();
     for t in themes().iter().filter(|t| !t.discontinued) {
         let (Some(url), Some(resource)) = (download_url(t), &t.resource_name) else {
             println!("    {} NOT downloaded. Needs manual update from release on JetBrains Plugin portal.", t.name);
             continue;
         };
-        println!("Download {url}");
-        if let Err(e) = download(&url, &themes_dir().join(resource)) {
+        let data = match source {
+            Source::Download => {
+                println!("Download {url}");
+                run("curl", &["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "--", &url])
+            }
+            Source::Git => {
+                let (url, path) = (t.source_code_url.as_ref().unwrap(), t.source_code_path.as_ref().unwrap());
+                println!("Fetch {path} from {url}");
+                repositories.read(url, path)
+            }
+        };
+        if let Err(e) = data.and_then(|data| replace_theme(data, &themes_dir().join(resource))) {
             eprintln!("    {e}");
             ok = false;
         }
@@ -156,13 +176,45 @@ pub fn update() -> bool {
     ok
 }
 
-fn download(url: &str, file: &Path) -> Result<(), String> {
-    let out = std::process::Command::new("curl").args(["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "--", url]).output().map_err(|e| format!("curl: {e}"))?;
+/// Runs a program and returns its output.
+fn run(program: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+    let out = std::process::Command::new(program).args(args).output().map_err(|e| format!("{program}: {e}"))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
     }
-    let text = String::from_utf8(out.stdout).map_err(|e| e.to_string())?;
-    // do not replace the theme with something else
+    Ok(out.stdout)
+}
+
+/// Repositories that were fetched to temporary folders.
+#[derive(Default)]
+struct Repositories(HashMap<String, Result<PathBuf, String>>);
+
+impl Repositories {
+    /// Reads a file. The path starts with `blob/<branch>/`.
+    fn read(&mut self, url: &str, path: &str) -> Result<Vec<u8>, String> {
+        let (branch, file) = path.strip_prefix("blob/").and_then(|p| p.split_once('/')).ok_or("unknown path")?;
+        let n = self.0.len();
+        let dir = self.0.entry(format!("{url} {branch}")).or_insert_with(|| {
+            let dir = std::env::temp_dir().join(format!("flatlaf-themes-{}-{n}", std::process::id()));
+            let d = dir.to_str().ok_or("invalid temporary folder")?;
+            run("git", &["clone", "--quiet", "--bare", "--depth", "1", "--filter=blob:none", "--branch", branch, "--", url, d]).map(|_| dir.clone())
+        });
+        let dir = dir.clone()?;
+        run("git", &["-C", dir.to_str().unwrap_or("."), "show", &format!("HEAD:{file}")])
+    }
+}
+
+impl Drop for Repositories {
+    fn drop(&mut self) {
+        for dir in self.0.values().flatten() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+}
+
+/// Replaces a theme file, but not with something else than a theme.
+fn replace_theme(data: Vec<u8>, file: &Path) -> Result<(), String> {
+    let text = String::from_utf8(data).map_err(|e| e.to_string())?;
     theme_name(text.trim_start_matches('\u{feff}'))?;
     write_file(file, &text)
 }
@@ -190,6 +242,38 @@ mod tests {
         assert_eq!(download_url(&t("https://github.com/a/b", "blob/master/x y.json")).as_deref(), Some("https://github.com/a/b/blob/master/x%20y.json?raw=true"));
         assert_eq!(download_url(&t("https://gitlab.com/a/b", "blob/master/x.json")).as_deref(), Some("https://gitlab.com/a/b/raw/master/x.json"));
         assert_eq!(download_url(&IJThemeInfo::default()), None);
+    }
+
+    #[test]
+    fn read_from_git_repository() {
+        let dir = std::env::temp_dir().join(format!("flatlaf-git-test-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src/a b.theme.json"), r#"{"name": "A"}"#).unwrap();
+        let d = dir.to_str().unwrap();
+        for args in [
+            &["init", "--quiet", "--initial-branch=main"] as &[&str],
+            &["add", "."],
+            &["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Test"],
+        ] {
+            run("git", &[&["-C", d], args].concat()).unwrap();
+        }
+        let mut r = Repositories::default();
+        let theme = r.read(d, "blob/main/src/a b.theme.json").unwrap();
+        assert!(r.read(d, "blob/main/src/c.theme.json").is_err());
+        assert!(r.read(d, "blob/other/src/a b.theme.json").is_err());
+        assert!(r.read(d, "src/a b.theme.json").is_err());
+
+        let file = dir.join("theme.json");
+        assert_eq!(replace_theme(theme, &file), Ok(()));
+        // other files do not replace the theme
+        assert!(replace_theme(b"<html></html>".to_vec(), &file).is_err());
+        assert!(replace_theme(b"{}".to_vec(), &file).is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), r#"{"name": "A"}"#);
+        let fetched = r.0.values().flatten().next().unwrap().clone();
+        assert!(fetched.exists());
+        drop(r);
+        assert!(!fetched.exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

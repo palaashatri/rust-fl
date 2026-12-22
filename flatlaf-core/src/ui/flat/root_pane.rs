@@ -10,6 +10,7 @@ use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
 use crate::laf::client_properties as cp;
 use crate::swing::window::{self, add_to_layer, layer};
+use crate::swing::{button, menu};
 use crate::ui::component::Component;
 use crate::ui::flat_border::FlatWindowTitleBorder;
 use crate::ui::flat_ui_utils as fuu;
@@ -142,6 +143,22 @@ impl FlatRootPaneUI {
 }
 
 impl ComponentUI for FlatRootPaneUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        match action {
+            "postPopup" => {
+                menu::post_popup();
+            }
+            "press" => {
+                if let Some(b) = button::default_button(c).filter(|b| b.is_enabled()) {
+                    b.do_click();
+                }
+            }
+            // button is already released
+            "release" => {}
+            _ => return false,
+        }
+        true
+    }
     fn install_ui(&self, c: Component) {
         install_colors_and_font(c, "RootPane.");
         // Update background color of JFrame or JDialog parent to avoid bad border

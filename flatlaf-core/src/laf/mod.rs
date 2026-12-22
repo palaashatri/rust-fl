@@ -1,5 +1,6 @@
 //! FlatLaf look and feel (port of `com.formdev.flatlaf.FlatLaf` and the theme classes).
 
+pub mod action_maps;
 pub mod addons;
 pub mod client_properties;
 pub mod icon_colors;
@@ -830,6 +831,23 @@ pub fn is_show_mnemonics() -> bool {
 /// Whether mnemonics have been made visible with [`show_mnemonics`].
 pub fn is_mnemonics_shown() -> bool {
     SHOW_MNEMONICS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+thread_local! {
+    static BEEP_HANDLER: std::cell::Cell<Option<fn()>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sets the function that plays the system beep. This is done by the windowing layer.
+pub fn set_beep_handler(f: Option<fn()>) {
+    BEEP_HANDLER.set(f);
+}
+
+/// Invoked if the user attempts an invalid operation. Plays the system beep
+/// (`LookAndFeel.provideErrorFeedback()`).
+pub fn provide_error_feedback(_c: Option<crate::ui::component::Component>) {
+    if let Some(f) = BEEP_HANDLER.get() {
+        f();
+    }
 }
 
 pub fn show_mnemonics() {

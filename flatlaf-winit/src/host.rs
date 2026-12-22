@@ -172,6 +172,7 @@ pub fn install() {
     // layout is validated before painting
     set_revalidate_hook(None);
     crate::file_dialog::install();
+    flatlaf::laf::set_beep_handler(Some(crate::native::beep::beep));
     if let Ok(c) = arboard::Clipboard::new() {
         clipboard::set_provider(Some(Rc::new(Clipboard(RefCell::new(c)))));
     }
@@ -183,6 +184,7 @@ pub fn uninstall() {
     set_repaint_hook(None);
     clipboard::set_provider(None);
     crate::file_dialog::uninstall();
+    flatlaf::laf::set_beep_handler(None);
     STATE.with(|s| {
         s.windows.borrow_mut().clear();
         s.dirty.borrow_mut().clear();

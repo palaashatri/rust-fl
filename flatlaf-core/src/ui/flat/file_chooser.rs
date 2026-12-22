@@ -1195,11 +1195,20 @@ impl ComponentUI for FlatFileChooserUI {
         if k.kind != KeyEventKind::Pressed {
             return false;
         }
-        match input_maps::lookup_action("FileChooser.ancestorInputMap", &k.key_stroke()).as_deref() {
-            Some("cancelSelection") => c.cancel_file_selection(),
-            Some("refresh") => c.rescan_current_directory(),
-            Some("Go Up") => c.change_to_parent_directory(),
-            Some("editFileName") => {
+        input_maps::lookup_action("FileChooser.ancestorInputMap", &k.key_stroke()).is_some_and(|a| self.perform_named_action(c, &a))
+    }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        match action {
+            "approveSelection" => approve(c),
+            "cancelSelection" => c.cancel_file_selection(),
+            "refresh" => c.rescan_current_directory(),
+            "Go Up" => c.change_to_parent_directory(),
+            "New Folder" => new_folder(c),
+            "viewTypeList" | "viewTypeDetails" => {
+                c.set_details_view(action == "viewTypeDetails");
+                view_type_changed(c);
+            }
+            "editFileName" => {
                 if ui_manager::get_bool("FileChooser.readOnly") {
                     return false;
                 }

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use flatlaf::defaults::value::LazyValue;
-use flatlaf::laf::system_properties;
+use flatlaf::laf::{action_maps, system_properties};
 use flatlaf::laf::themes::*;
 use flatlaf::laf::LookAndFeel;
 use flatlaf::ui::border::{Border, CompoundBorder, EmptyBorder, FlatEmptyBorder, FlatLineBorder, FlatMatteBorder, LineBorder};
@@ -84,6 +84,8 @@ pub fn dump_core_themes(dir: &Path) -> Result<Vec<PathBuf>, String> {
         prepare(platform);
         write(format!("FlatLightLaf_InputMap_{version}{suffix}"), dump_input_maps(FlatLightLaf::new()))?;
     }
+    prepare(Platform::Windows);
+    write(format!("FlatLightLaf_ActionMap_{version}"), dump_action_maps(FlatLightLaf::new()))?;
     system_info::set_platform_override(None);
     Ok(files)
 }
@@ -141,6 +143,34 @@ pub fn dump_laf(laf: FlatLaf) -> String {
 /// Installs the look and feel and returns its input maps.
 pub fn dump_input_maps(laf: FlatLaf) -> String {
     dump(laf, true)
+}
+
+/// Installs the look and feel and returns the names of the actions of all components.
+pub fn dump_action_maps(laf: FlatLaf) -> String {
+    let mut s = header(&laf);
+    let kinds = [
+        ("JButton", Kind::Button), ("JCheckBox", Kind::CheckBox), ("JCheckBoxMenuItem", Kind::CheckBoxMenuItem), ("JColorChooser", Kind::ColorChooser),
+        ("JComboBox", Kind::ComboBox), ("JDesktopPane", Kind::DesktopPane), ("JEditorPane", Kind::EditorPane), ("JFileChooser", Kind::FileChooser),
+        ("JFormattedTextField", Kind::FormattedTextField), ("JInternalFrame", Kind::InternalFrame), ("JLabel", Kind::Label), ("JList", Kind::List),
+        ("JMenu", Kind::Menu), ("JMenuBar", Kind::MenuBar), ("JMenuItem", Kind::MenuItem), ("JOptionPane", Kind::OptionPane), ("JPanel", Kind::Panel),
+        ("JPasswordField", Kind::PasswordField), ("JPopupMenu", Kind::PopupMenu), ("JProgressBar", Kind::ProgressBar), ("JRadioButton", Kind::RadioButton),
+        ("JRadioButtonMenuItem", Kind::RadioButtonMenuItem), ("JRootPane", Kind::RootPane), ("JScrollBar", Kind::ScrollBar), ("JScrollPane", Kind::ScrollPane),
+        ("JSeparator", Kind::Separator), ("JSlider", Kind::Slider), ("JSpinner", Kind::Spinner), ("JSplitPane", Kind::SplitPane), ("JTabbedPane", Kind::TabbedPane),
+        ("JTable", Kind::Table), ("JTableHeader", Kind::TableHeader), ("JTextArea", Kind::TextArea), ("JTextField", Kind::TextField), ("JTextPane", Kind::TextPane),
+        ("JToggleButton", Kind::ToggleButton), ("JToolBar", Kind::ToolBar), ("JToolTip", Kind::ToolTip), ("JTree", Kind::Tree), ("JViewport", Kind::Viewport),
+    ];
+    for (name, kind) in kinds {
+        let package = if kind == Kind::TableHeader { "javax.swing.table" } else { "javax.swing" };
+        s += &format!("\n\n\n#---- {package}.{name} ----\n\n");
+        let names = action_maps::action_names(kind);
+        if !names.is_empty() {
+            s += &format!("{:<2}      actions [UI]", names.len());
+            for n in names {
+                s += &format!("\n    {n}");
+            }
+        }
+    }
+    s
 }
 
 fn dump(laf: FlatLaf, input_maps: bool) -> String {

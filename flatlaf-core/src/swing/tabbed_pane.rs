@@ -354,17 +354,28 @@ pub fn process_mnemonic(root: Component, e: &KeyEvent) -> bool {
     process(root, k.to_ascii_uppercase())
 }
 
+fn select_tab_with_mnemonic(c: Component, k: char) -> bool {
+    let i = model(c).tabs.borrow().iter().position(|t| t.mnemonic == Some(k) && t.enabled);
+    if let Some(i) = i {
+        c.request_focus();
+        c.set_selected_tab(Some(i));
+    }
+    i.is_some()
+}
+
+/// Selects the tab whose mnemonic is the first character (action `setSelectedIndex`).
+pub(crate) fn select_mnemonic(c: Component, mnemonic: &str) {
+    if let Some(k) = mnemonic.chars().next() {
+        select_tab_with_mnemonic(c, k.to_ascii_uppercase());
+    }
+}
+
 fn process(c: Component, k: char) -> bool {
     if !c.is_visible() {
         return false;
     }
-    if c.kind() == Kind::TabbedPane && c.is_enabled() {
-        let i = model(c).tabs.borrow().iter().position(|t| t.mnemonic == Some(k) && t.enabled);
-        if let Some(i) = i {
-            c.request_focus();
-            c.set_selected_tab(Some(i));
-            return true;
-        }
+    if c.kind() == Kind::TabbedPane && c.is_enabled() && select_tab_with_mnemonic(c, k) {
+        return true;
     }
     c.children().into_iter().any(|ch| process(ch, k))
 }

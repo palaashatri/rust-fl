@@ -175,6 +175,8 @@ pub struct FlatTabbedPaneUI {
     leading_tab: Cell<usize>,
     backward_pref_size: Cell<Dimension>,
     block_rollover: Cell<bool>,
+    /// tab with focus if `TabbedPane.selectionFollowsFocus` is `false` (and tab that was selected at that time)
+    focus_tab: Cell<Option<(usize, usize)>>,
     rollover_tab: Cell<Option<usize>>,
     rollover_close: Cell<bool>,
     pressed_close: Cell<bool>,
@@ -253,6 +255,7 @@ impl FlatTabbedPaneUI {
             leading_tab: Cell::new(0),
             backward_pref_size: Cell::new(Dimension::default()),
             block_rollover: Cell::new(false),
+            focus_tab: Cell::new(None),
             rollover_tab: Cell::new(None),
             rollover_close: Cell::new(false),
             pressed_close: Cell::new(false),
@@ -2306,17 +2309,29 @@ impl FlatTabbedPaneUI {
                 self.scroll_tabs(c, action == "scrollTabsForwardAction");
                 return true;
             }
+            "selectTabWithFocus" => {
+                c.set_selected_tab(self.focus_tab(c));
+                return true;
+            }
+            // needs an action command; see Component::perform_action_with_command()
+            "setSelectedIndex" => return true,
             _ => return false,
         };
         self.navigate(c, dir);
         true
     }
 
+    /// Tab that is selected by the action `selectTabWithFocus`.
+    fn focus_tab(&self, c: Component) -> Option<usize> {
+        let selected = c.selected_tab();
+        self.focus_tab.get().filter(|f| Some(f.0) == selected && f.1 < c.tab_count()).map(|f| f.1).or(selected)
+    }
+
     /// `BasicTabbedPaneUI.navigateSelectedTab()`
     fn navigate(&self, c: Component, dir: i32) {
         self.ensure_layout(c);
         let count = c.tab_count();
-        let Some(cur) = c.selected_tab() else { return };
+        let (Some(selected), Some(cur)) = (c.selected_tab(), self.focus_tab(c)) else { return };
         let ltr = c.is_left_to_right();
         let horizontal = is_horizontal(c.tab_placement());
         let next = |i: usize| (i + 1) % count;
@@ -2373,7 +2388,11 @@ impl FlatTabbedPaneUI {
                 i
             }
         };
-        c.set_selected_tab(Some(target));
+        if ui_manager::get("TabbedPane.selectionFollowsFocus").as_bool() == Some(false) {
+            self.focus_tab.set(Some((selected, target)));
+        } else {
+            c.set_selected_tab(Some(target));
+        }
     }
 
     /// `BasicTabbedPaneUI.getTabRunOffset()`

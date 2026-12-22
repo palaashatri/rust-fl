@@ -450,6 +450,10 @@ impl Component {
     pub fn clear_tree_selection(self) {
         self.update_selection(Vec::new());
     }
+    /// Row where the last selection was started.
+    pub fn anchor_row(self) -> Option<usize> {
+        state(self).anchor.get().and_then(|n| self.row_of_node(n))
+    }
     /// Row that has the keyboard focus.
     pub fn lead_row(self) -> Option<usize> {
         state(self).lead.get().and_then(|n| self.row_of_node(n))
@@ -992,18 +996,24 @@ pub fn perform_action(c: Component, action: &str) -> bool {
                 go(c, l, 0);
             }
         }
-        "selectParent" | "selectChild" => {
+        "selectParent" | "selectChild" | "selectParentChangeLead" | "selectChildChangeLead" => {
             let Some(l) = lead else { return rows.is_empty() || go_first(c) };
             let n = rows[l].node;
-            if action == "selectChild" {
+            let mode = if action.ends_with("ChangeLead") { 2 } else { 0 };
+            if action.starts_with("selectChild") {
                 if !m.is_leaf(n) && !c.is_node_expanded(n) {
                     toggle_expand_state(c, n);
-                } else {
-                    go(c, (l + 1).min(rows.len() - 1), 0);
+                } else if rows.get(l + 1).is_some_and(|r| m.parent(r.node) == Some(n)) {
+                    go(c, l + 1, mode);
                 }
             } else if !m.is_leaf(n) && c.is_node_expanded(n) {
                 toggle_expand_state(c, n);
             } else if let Some(p) = m.parent(n).and_then(|p| c.row_of_node(p)) {
+                go(c, p, mode);
+            }
+        }
+        "moveSelectionToParent" => {
+            if let Some(p) = lead.and_then(|l| m.parent(rows[l].node)).and_then(|p| c.row_of_node(p)) {
                 go(c, p, 0);
             }
         }
@@ -1024,13 +1034,18 @@ pub fn perform_action(c: Component, action: &str) -> bool {
                 "selectPrevious" => lead.map(|l| l.saturating_sub(1)).unwrap_or(last),
                 "selectFirst" => 0,
                 "selectLast" => last,
+                // lead moves to first or last visible row
+                "scrollLeft" | "scrollRight" => {
+                    let vis = scroll::visible_rect(c);
+                    closest_row(c, if base == "scrollLeft" { vis.y } else { vis.bottom() - 1 }).unwrap_or(0)
+                }
                 "scrollUp" | "scrollDown" => {
                     let vis = scroll::visible_rect(c);
                     let up = base == "scrollUp";
                     let edge = closest_row(c, if up { vis.y } else { vis.bottom() - 1 }).unwrap_or(0);
                     match lead {
                         None => edge,
-                        Some(l) if up && l > edge || !up && l < edge => edge,
+                        Some(l) if l != edge => edge,
                         Some(l) => {
                             let y = row_bounds(c, l).map(|r| r.y).unwrap_or(0);
                             closest_row(c, if up { y - vis.height } else { y + vis.height }).unwrap_or(l)

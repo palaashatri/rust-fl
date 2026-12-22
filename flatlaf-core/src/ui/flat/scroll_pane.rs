@@ -216,7 +216,11 @@ impl ComponentUI for FlatScrollPaneUI {
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Wheel(w) => scroll::handle_wheel(c, w, FlatScrollPaneUI::is_smooth_scrolling(c)),
-            Event::Key(k) => input_maps::lookup_action("ScrollPane.ancestorInputMap", &k.key_stroke()).is_some_and(|a| scroll::perform_action(c, &a)),
+            Event::Key(k) => {
+                let ks = k.key_stroke();
+                let a = if c.is_left_to_right() { None } else { input_maps::lookup_action("ScrollPane.ancestorInputMap.RightToLeft", &ks) };
+                a.or_else(|| input_maps::lookup_action("ScrollPane.ancestorInputMap", &ks)).is_some_and(|a| scroll::perform_action(c, &a))
+            }
             _ => false,
         }
     }

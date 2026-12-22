@@ -165,6 +165,13 @@ pub fn is_permanent_focus_owner(c: Component) -> bool {
 }
 
 impl ComponentUI for FlatSpinnerUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        match action {
+            "increment" | "decrement" => spinner::step(c, action == "increment"),
+            _ => return false,
+        }
+        true
+    }
     fn install_ui(&self, c: Component) {
         install_colors_and_font(c, "Spinner.");
         install_border(c, "Spinner.");
@@ -345,17 +352,7 @@ impl ComponentUI for FlatSpinnerUI {
     }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
-            Event::Key(k) => match input_maps::lookup_action("Spinner.ancestorInputMap", &k.key_stroke()).as_deref() {
-                Some("increment") => {
-                    spinner::step(c, true);
-                    true
-                }
-                Some("decrement") => {
-                    spinner::step(c, false);
-                    true
-                }
-                _ => false,
-            },
+            Event::Key(k) => input_maps::lookup_action("Spinner.ancestorInputMap", &k.key_stroke()).is_some_and(|a| self.perform_named_action(c, &a)),
             Event::Focus(f) => {
                 if f.gained {
                     if let Some(tf) = spinner::editor_text_field(c) {

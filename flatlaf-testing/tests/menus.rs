@@ -136,3 +136,23 @@ fn popup_scroller() {
     assert!(popup::popups(w).is_empty());
     assert!(p.border().is_some() && p.parent().is_none());
 }
+
+/// Actions of the action maps (paths as in Java).
+#[test]
+fn menu_actions() {
+    let (_, mb, menus, clicked) = setup();
+    let pm = menus[1].popup_menu();
+    assert!(menus[1].perform_action("doClick"));
+    assert_eq!(menu::selected_path(), vec![mb, menus[1], pm]);
+    assert!(menus[1].perform_action("selectMenu"));
+    assert_eq!(menu::selected_path(), vec![mb, menus[1], pm, pm.child(0).unwrap()]);
+    assert!(pm.child(2).unwrap().perform_action("doClick"));
+    assert_eq!(clicked.get(), 3);
+    assert!(menu::selected_path().is_empty());
+    let sub = pm.child(3).unwrap();
+    assert!(sub.perform_action("doClick"));
+    assert_eq!(menu::selected_path(), vec![mb, menus[1], pm, sub, sub.popup_menu()]);
+    assert!(mb.perform_action("takeFocus"));
+    assert_eq!(menu::selected_path(), vec![mb, menus[0], menus[0].popup_menu()]);
+    menu::clear_selected_path();
+}

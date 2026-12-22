@@ -100,6 +100,8 @@ pub struct TextState {
     drag_selection: Cell<(usize, usize)>,
     /// offset where text would be dropped
     drop: Cell<Option<usize>>,
+    /// Style for text typed next (`StyledEditorKit.getInputAttributes()`).
+    input_style: RefCell<Option<CharStyle>>,
     // JFormattedTextField
     formatter: RefCell<Option<Rc<dyn Formatter>>>,
     value: RefCell<Value>,
@@ -533,6 +535,9 @@ pub fn word_at(t: &[char], offset: usize) -> (usize, usize) {
     if t.is_empty() {
         return (0, 0);
     }
+    if offset >= t.len() && t.last() == Some(&'\n') {
+        return (t.len(), t.len());
+    }
     let o = offset.min(t.len() - 1);
     let same = |i: usize| -> bool {
         let cl = class(t[o]);
@@ -543,6 +548,10 @@ pub fn word_at(t: &[char], offset: usize) -> (usize, usize) {
         cl == CharClass::Word && (t[i] == '\'' || t[i] == '.') && i > 0 && i + 1 < t.len() && class(t[i - 1]) == CharClass::Word && class(t[i + 1]) == CharClass::Word
     };
     let mut s = o;
+    // a line separator belongs to the spaces before it
+    if class(t[o]) == CharClass::Newline && o > 0 && class(t[o - 1]) == CharClass::Space {
+        return (word_at(t, o - 1).0, o + 1);
+    }
     while s > 0 && same(s - 1) {
         s -= 1;
     }
@@ -550,31 +559,60 @@ pub fn word_at(t: &[char], offset: usize) -> (usize, usize) {
     while e < t.len() && same(e) {
         e += 1;
     }
+    if class(t[o]) == CharClass::Space && t.get(e) == Some(&'\n') {
+        e += 1;
+    }
     (s, e)
 }
 
-/// `Utilities.getNextWord()`; end of text if there is no next word.
+/// Start and end of the paragraph (without line separator) at the offset.
+fn paragraph_at(t: &[char], offset: usize) -> (usize, usize) {
+    let o = offset.min(t.len());
+    let newline = |c: &char| *c == '\n';
+    (t[..o].iter().rposition(newline).map_or(0, |i| i + 1), t[o..].iter().position(newline).map_or(t.len(), |i| o + i))
+}
+fn is_blank(c: char) -> bool {
+    matches!(class(c), CharClass::Space | CharClass::Newline)
+}
+
+/// Start of the next word (`DefaultEditorKit.nextWordAction`). At the last word of a paragraph, this is the end
+/// of the paragraph; at the end of a paragraph, this is the first word in one of the following paragraphs.
 pub fn next_word(t: &[char], offset: usize) -> usize {
-    if offset >= t.len() {
-        return t.len();
-    }
-    let mut o = word_at(t, offset).1;
-    while o < t.len() && class(t[o]) == CharClass::Space {
+    let (_, end) = paragraph_at(t, offset);
+    let (mut o, limit) = if offset < end { (word_at(t, offset).1.min(end), end) } else { (offset.min(t.len()), t.len()) };
+    while o < limit && is_blank(t[o]) {
         o += 1;
     }
     o
 }
 
-/// `Utilities.getPreviousWord()`
+/// Start of the previous word (`DefaultEditorKit.previousWordAction`). At the first word of a paragraph,
+/// this is the end of the previous paragraph that contains a word.
 pub fn previous_word(t: &[char], offset: usize) -> usize {
-    let mut o = offset.min(t.len());
-    while o > 0 && class(t[o - 1]) == CharClass::Space {
-        o -= 1;
+    let last_word = |a: usize, b: usize| t[a..b].iter().rposition(|c| !is_blank(*c)).map(|i| a + i);
+    let o = offset.min(t.len());
+    let (mut start, _) = paragraph_at(t, o);
+    if let Some(i) = last_word(start, o) {
+        return word_at(t, i).0;
     }
-    if o == 0 {
-        return 0;
+    while start > 0 {
+        let end = start - 1;
+        start = paragraph_at(t, end).0;
+        if last_word(start, end).is_some() {
+            return end;
+        }
     }
-    word_at(t, o - 1).0
+    0
+}
+
+/// Range that is removed by `DefaultEditorKit.deletePrevWordAction`.
+fn previous_word_range(t: &[char], offset: usize) -> (usize, usize) {
+    let (start, _) = paragraph_at(t, offset);
+    (if offset == start { offset.saturating_sub(1) } else { previous_word(t, offset).max(start) }, offset)
+}
+/// Range that is removed by `DefaultEditorKit.deleteNextWordAction`.
+fn next_word_range(t: &[char], offset: usize) -> (usize, usize) {
+    (offset, if offset == paragraph_at(t, offset).1 { (offset + 1).min(t.len()) } else { next_word(t, offset) })
 }
 
 /// Default caret width.
@@ -603,6 +641,7 @@ impl TextState {
             line_selection: Cell::new(false),
             drag_selection: Cell::new((0, 0)),
             drop: Cell::new(None),
+            input_style: RefCell::default(),
             formatter: RefCell::new(None),
             value: RefCell::new(Value::Null),
             edited: Cell::new(false),
@@ -1137,6 +1176,7 @@ pub fn move_caret(c: Component, dot: usize, extend: bool) {
         s.mark.set(dot);
     }
     s.magic_x.set(None);
+    s.input_style.take();
     if s.caret_visible.get() {
         restart_blink(c, &s);
     }
@@ -1330,8 +1370,18 @@ impl Component {
         let Some(d) = self.document() else { return };
         let (a, b) = (self.selection_start(), self.selection_end());
         let rest = d.len() - b;
+        // text panes use the style set with one of the `font-…` actions or the style of the first replaced character
+        let style = if self.kind() != Kind::TextPane {
+            None
+        } else {
+            state(self).and_then(|s| s.input_style.borrow().clone()).or_else(|| (a < b).then(|| CharStyle { icon: None, component: None, ..d.character_style(a) }))
+        };
         if d.replace(a, b - a, text) {
-            move_caret(self, d.len() - rest, false);
+            let end = d.len() - rest;
+            if let Some(st) = style.filter(|_| a < end) {
+                d.set_character_style(a, end - a, |x| *x = st.clone());
+            }
+            move_caret(self, end, false);
         }
     }
     /// Shows/hides the blinking caret (`Caret.setVisible()`).
@@ -1483,14 +1533,75 @@ fn vertical_move(c: Component, s: &TextState, delta_y: Option<i32>, down: bool, 
                 None => s.dot.get(),
             }
         }
+        Some(_) if c.kind() == Kind::PasswordField => return,
+        Some(_) if c.kind().is_text_field() => if down { s.doc.borrow().len() } else { 0 },
         Some(d) => view_to_model(c, mx, r.y + r.height / 2 + if down { d } else { -d }),
     };
+    if delta_y.is_some() && pos == s.dot.get() {
+        return;
+    }
     move_caret(c, pos, extend);
     s.magic_x.set(Some(mx));
 }
 
 /// Performs an editor action (names as in `DefaultEditorKit`); returns `false` if unknown.
 pub fn perform_action(c: Component, action: &str) -> bool {
+    perform_action_with_command(c, action, "")
+}
+
+/// Changes the style of the selected characters, or of the text that is typed next if nothing is selected.
+fn change_style(c: Component, s: &TextState, f: impl Fn(&mut CharStyle, &CharStyle)) {
+    let d = s.doc.borrow().clone();
+    let (a, b) = (c.selection_start(), c.selection_end());
+    // style that is toggled
+    let old = s.input_style.borrow().clone().unwrap_or_else(|| d.character_style(if a == b { a.saturating_sub(1) } else { a }));
+    if a == b {
+        let mut st = old.clone();
+        f(&mut st, &old);
+        *s.input_style.borrow_mut() = Some(st);
+    } else {
+        d.set_character_style(a, b - a, |x| f(x, &old));
+    }
+}
+
+/// Performs a font or alignment action of text panes (`StyledEditorKit`).
+fn perform_style_action(c: Component, s: &TextState, action: &str, command: &str) -> bool {
+    let value = |default: &str| if command.is_empty() { default.to_string() } else { command.to_string() };
+    match action {
+        "font-bold" => change_style(c, s, |x, old| x.bold = Some(!old.bold.unwrap_or(false))),
+        "font-italic" => change_style(c, s, |x, old| x.italic = Some(!old.italic.unwrap_or(false))),
+        "font-underline" => change_style(c, s, |x, old| x.underline = !old.underline),
+        "left-justify" | "center-justify" | "right-justify" => {
+            let align = match action {
+                "left-justify" => Align::Left,
+                "center-justify" => Align::Center,
+                _ => Align::Right,
+            };
+            let (a, b) = (c.selection_start(), c.selection_end());
+            s.doc.borrow().clone().set_paragraph_style(a, b - a, |p| p.align = align);
+        }
+        _ => {
+            if let Some(size) = action.strip_prefix("font-size-") {
+                let Some(size) = value(size).parse::<f32>().ok().filter(|v| *v > 0.0) else {
+                    crate::laf::provide_error_feedback(Some(c));
+                    return true;
+                };
+                change_style(c, s, |x, _| x.size = Some(size));
+            } else if let Some(family) = action.strip_prefix("font-family-") {
+                let family = value(family);
+                change_style(c, s, |x, _| x.family = Some(family.clone()));
+            } else {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Performs an action of a text component. `command` is the action command, which is the text for the actions
+/// `default-typed` and `insert-content`. For the actions `font-size-…` and `font-family-…`, it replaces the
+/// value from the name of the action if it is not empty.
+pub fn perform_action_with_command(c: Component, action: &str, command: &str) -> bool {
     let Some(s) = state(c) else { return false };
     let doc = s.doc.borrow().clone();
     let len = doc.len();
@@ -1514,26 +1625,29 @@ pub fn perform_action(c: Component, action: &str) -> bool {
         Some(n) => (n, true),
         None => (action.strip_prefix("caret-").unwrap_or(action), false),
     };
-    let visible_height = || super::scroll::visible_rect(c).height.max(1);
     match name {
-        "backward" | "forward" if !(has_selection && !extend) && visual_move(c, dot, name == "forward", extend) => {}
-        "backward" => move_caret(c, if has_selection && !extend { c.selection_start() } else { dot.saturating_sub(1) }, extend),
-        "forward" => move_caret(c, if has_selection && !extend { c.selection_end() } else { (dot + 1).min(len) }, extend),
+        "backward" | "forward" if visual_move(c, dot, name == "forward", extend) => {}
+        "backward" => move_caret(c, dot.saturating_sub(1), extend),
+        "forward" => move_caret(c, (dot + 1).min(len), extend),
         "up" | "down" => vertical_move(c, &s, None, name == "down", extend),
-        "page-up" | "page-down" | "page-left" | "page-right" => {
-            if name == "page-up" || name == "page-down" {
-                vertical_move(c, &s, Some(visible_height()), name == "page-down", extend);
-            }
+        "page-up" | "page-down" => vertical_move(c, &s, Some(super::scroll::visible_rect(c).height.max(1)), name == "page-down", extend),
+        "page-left" | "page-right" => {
+            let r = super::scroll::visible_rect(c);
+            let pos = if name == "page-left" { view_to_model(c, (r.x - r.width).max(0), r.y) } else { view_to_model(c, r.right() + r.width - 1, r.bottom() - 1).min(len.saturating_sub(1)) };
+            move_caret(c, pos, extend);
         }
         "begin" => move_caret(c, 0, extend),
         "end" => move_caret(c, len, extend),
         "begin-line" => move_caret(c, row(dot).0, extend),
         "end-line" => move_caret(c, row(dot).1, extend),
+        "begin-line-and-up" => move_caret(c, if dot > 0 && dot == row(dot).0 { row(dot - 1).0 } else { row(dot).0 }, extend),
+        "end-line-and-down" => move_caret(c, if dot < len && dot == row(dot).1 { row(dot + 1).1 } else { row(dot).1 }, extend),
         "begin-paragraph" => move_caret(c, doc.line_at(dot).0, extend),
         "end-paragraph" => move_caret(c, (doc.line_at(dot).1 + 1).min(len), extend),
         "begin-word" => move_caret(c, doc.with_chars(|t| word_at(t, dot).0), extend),
         "end-word" => move_caret(c, doc.with_chars(|t| word_at(t, dot).1), extend),
         "previous-word" => move_caret(c, if password { 0 } else { doc.with_chars(|t| previous_word(t, dot)) }, extend),
+        "next-word" if dot == len => {}
         "next-word" => move_caret(c, if password { len } else { doc.with_chars(|t| next_word(t, dot)) }, extend),
         "select-all" => c.select(0, len),
         "unselect" => move_caret(c, dot, false),
@@ -1549,16 +1663,27 @@ pub fn perform_action(c: Component, action: &str) -> bool {
             let (a, b) = doc.line_at(dot);
             c.select(a, (b + 1).min(len));
         }
-        "copy-to-clipboard" => c.copy(),
-        "cut-to-clipboard" => c.cut(),
-        "paste-from-clipboard" => c.paste(),
-        "delete-previous" | "delete-next" | "delete-previous-word" | "delete-next-word" | "delete-to-begin-line" | "delete-to-end-line" if has_selection && !name.ends_with("-word") => {
+        "copy-to-clipboard" | "copy" => c.copy(),
+        "cut-to-clipboard" | "cut" => c.cut(),
+        "paste-from-clipboard" | "paste" => c.paste(),
+        "delete-previous" | "delete-next" | "delete-to-begin-line" | "delete-to-end-line" if has_selection => {
             del(c.selection_start(), c.selection_end());
         }
         "delete-previous" => del(dot.saturating_sub(1), dot),
         "delete-next" => del(dot, (dot + 1).min(len)),
-        "delete-previous-word" => del(if password { 0 } else { doc.with_chars(|t| previous_word(t, dot)) }, dot),
-        "delete-next-word" => del(dot, if password { len } else { doc.with_chars(|t| next_word(t, dot)) }),
+        "delete-previous-word" | "delete-next-word" => {
+            // keeps the selection
+            let start = c.selection_start();
+            let (a, b) = match name {
+                "delete-previous-word" if password => (0, start),
+                "delete-previous-word" => doc.with_chars(|t| previous_word_range(t, start)),
+                _ if password => (start, len),
+                _ => doc.with_chars(|t| next_word_range(t, start)),
+            };
+            if editable && a < b {
+                doc.remove(a, b - a);
+            }
+        }
         "delete-to-begin-line" => del(row(dot).0, dot),
         "delete-to-end-line" => del(dot, row(dot).1),
         "insert-break" | "insert-tab" => {
@@ -1584,12 +1709,25 @@ pub fn perform_action(c: Component, action: &str) -> bool {
             }
             c.revert_edit();
         }
+        "default-typed" | "insert-content" => {
+            if !editable {
+                crate::laf::provide_error_feedback(Some(c));
+            } else if !command.is_empty() && !(name == "default-typed" && command.starts_with(char::is_control)) {
+                c.replace_selection(command);
+            }
+        }
+        "set-read-only" | "set-writable" => c.set_editable(name == "set-writable"),
+        "beep" => crate::laf::provide_error_feedback(Some(c)),
+        "requestFocus" => {
+            c.request_focus();
+        }
+        "dump-model" => eprint!("{}", doc.dump()),
         "undo" | "redo" => {
             if let Some(p) = if name == "undo" { doc.undo() } else { doc.redo() } {
                 move_caret(c, p, false);
             }
         }
-        _ => return false,
+        _ => return c.kind() == Kind::TextPane && perform_style_action(c, &s, action, command),
     }
     true
 }

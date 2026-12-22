@@ -726,20 +726,27 @@ pub fn handle_wheel(sp: Component, e: &MouseWheelEvent, smooth: bool) -> bool {
 /// Performs an action of `ScrollPane.ancestorInputMap`.
 pub fn perform_action(sp: Component, action: &str) -> bool {
     let (v, h) = (sp.vertical_scroll_bar().filter(|b| b.is_visible()), sp.horizontal_scroll_bar().filter(|b| b.is_visible()));
+    // Swing scrolls 10 pixels if the view does not implement `Scrollable`
+    let scrollable = sp.view().is_some_and(|v| scrollable(v).is_some());
     let scroll = |sb: Option<Component>, dir: i32, block: bool| {
         if let Some(sb) = sb {
-            super::range::scroll(sb, dir, block);
+            if block || scrollable {
+                super::range::scroll(sb, dir, block);
+            } else {
+                sb.set_value(sb.range().value + dir * 10);
+            }
         }
     };
+    let ltr = if sp.is_left_to_right() { 1 } else { -1 };
     match action {
         "scrollUp" => scroll(v, -1, true),
         "scrollDown" => scroll(v, 1, true),
-        "scrollLeft" => scroll(h, -1, true),
-        "scrollRight" => scroll(h, 1, true),
+        "scrollLeft" => scroll(h, -ltr, true),
+        "scrollRight" => scroll(h, ltr, true),
         "unitScrollUp" => scroll(v, -1, false),
         "unitScrollDown" => scroll(v, 1, false),
-        "unitScrollLeft" => scroll(h, -1, false),
-        "unitScrollRight" => scroll(h, 1, false),
+        "unitScrollLeft" => scroll(h, -ltr, false),
+        "unitScrollRight" => scroll(h, ltr, false),
         "scrollHome" | "scrollEnd" => {
             for sb in [v, h].into_iter().flatten() {
                 let r = sb.range();

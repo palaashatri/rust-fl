@@ -483,6 +483,10 @@ fn process_key(w: Component, e: &KeyEvent) -> bool {
         return true;
     }
 
+    if e.kind == KeyEventKind::Pressed && input_maps::lookup_action("RootPane.ancestorInputMap", &e.key_stroke()).as_deref() == Some("postPopup") && menu::post_popup() {
+        return true;
+    }
+
     // key bindings of the internal frame or window
     let frame = owner.and_then(|o| o.ancestor_of_kind(Kind::InternalFrame));
     for root in [frame, Some(w)].into_iter().flatten() {

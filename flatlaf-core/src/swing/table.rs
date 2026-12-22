@@ -1468,21 +1468,7 @@ pub fn perform_action(t: Component, action: &str) -> bool {
         "scrollUp" | "scrollDown" => {
             let vis = scroll::visible_rect(t);
             let lead = cell_rect(t, r, c, true);
-            r = if base == "scrollUp" {
-                let first = row_at(t, vis.y).unwrap_or(0);
-                if r > first && lead.intersects(&vis) {
-                    first
-                } else {
-                    row_at(t, (lead.y - vis.height + lead.height).max(0)).unwrap_or(0)
-                }
-            } else {
-                let last = row_at(t, vis.bottom() - 1).unwrap_or(rows - 1);
-                if r < last && lead.intersects(&vis) {
-                    last
-                } else {
-                    row_at(t, lead.y + vis.height - 1).unwrap_or(rows - 1)
-                }
-            };
+            r = if base == "scrollUp" { row_at(t, (lead.y - vis.height).max(0)).unwrap_or(0) } else { row_at(t, lead.y + vis.height - 1).unwrap_or(rows - 1) };
         }
         "scrollLeft" | "scrollRight" => {
             let vis = scroll::visible_rect(t);

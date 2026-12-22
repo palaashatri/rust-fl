@@ -368,6 +368,9 @@ impl FlatButtonUI {
 }
 
 impl ComponentUI for FlatButtonUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        model::perform_action(c, action)
+    }
     fn install_ui(&self, c: Component) {
         model::install_defaults(c, self.prefix);
         if let Some(sb) = self.start_background {
@@ -589,6 +592,9 @@ impl FlatRadioButtonUI {
 }
 
 impl ComponentUI for FlatRadioButtonUI {
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        model::perform_action(c, action)
+    }
     fn install_ui(&self, c: Component) {
         let prefix = format!("{}.", self.style_type);
         model::install_defaults(c, &prefix);

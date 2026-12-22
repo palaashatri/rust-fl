@@ -495,3 +495,45 @@ fn open_menu_after_dialog() {
         d.dispose();
     }
 }
+
+#[test]
+fn context_menu_key() {
+    let (f, _) = frame();
+    let content = window::content_pane(f);
+    let b = Component::button("b");
+    content.add(b);
+    f.validate();
+    b.request_focus();
+    assert!(!key(f, "shift F10"));
+    // popup menu of an ancestor is used, too
+    let m = Component::new(Kind::PopupMenu);
+    m.add(Component::menu_item("item"));
+    content.set_component_popup_menu(Some(m));
+    for k in ["shift F10", "CONTEXT_MENU"] {
+        assert!(key(f, k), "{k}");
+        assert!(m.is_popup_visible());
+        assert_eq!(m.invoker(), Some(b));
+        m.hide_popup();
+    }
+    content.set_component_popup_menu(None);
+    window::close(f);
+}
+
+#[test]
+fn root_pane_actions() {
+    let (f, _) = frame();
+    let r = window::root_pane(f).unwrap();
+    let b = Component::button("b");
+    window::content_pane(f).add(b);
+    let n = Rc::new(Cell::new(0));
+    b.on_action({
+        let n = n.clone();
+        move |_| n.set(n.get() + 1)
+    });
+    assert!(r.perform_action("press"));
+    assert_eq!(n.get(), 0);
+    flatlaf::swing::button::set_default_button(r, Some(b));
+    assert!(r.perform_action("press") && r.perform_action("release"));
+    assert_eq!(n.get(), 1);
+    window::close(f);
+}

@@ -21,7 +21,7 @@ Tools that change or check files in the source code:
     ui-defaults-keys                adds new keys to FlatLafUIKeys.txt of the theme editor
     generate-intellij-themes        creates the list of IntelliJ themes from themes.json
     check-intellij-themes           checks for duplicate names in the IntelliJ themes
-    update-intellij-themes          downloads the IntelliJ themes
+    update-intellij-themes [--git]  downloads the IntelliJ themes (--git: with git instead of curl)
 ";
 
 fn print_files(files: Vec<PathBuf>) {
@@ -42,7 +42,7 @@ fn on_ui_thread(f: impl FnOnce() -> Result<(), String> + 'static) -> Result<(), 
     .map_err(|e| e.to_string())
 }
 
-fn run(tool: &str) -> Result<(), String> {
+fn run(tool: &str, option: Option<&str>) -> Result<(), String> {
     match tool {
         "ui-defaults" => print_files(ui_defaults_dump::dump_core_themes(Path::new("dumps/uidefaults"))?),
         "ui-defaults-intellij" => print_files(ui_defaults_dump::dump_intellij_themes(Path::new("dumps/uidefaults"))?),
@@ -70,7 +70,12 @@ fn run(tool: &str) -> Result<(), String> {
             }
         }
         "update-intellij-themes" => {
-            if !ij_themes::update() {
+            let source = match option {
+                None => ij_themes::Source::Download,
+                Some("--git") => ij_themes::Source::Git,
+                Some(o) => return Err(format!("unknown option '{o}'")),
+            };
+            if !ij_themes::update(source) {
                 return Err("some themes were not updated".into());
             }
         }
@@ -81,8 +86,8 @@ fn run(tool: &str) -> Result<(), String> {
 }
 
 fn main() {
-    let tool = std::env::args().nth(1).unwrap_or_default();
-    if let Err(e) = run(&tool) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Err(e) = run(args.first().map_or("", |a| a), args.get(1).map(String::as_str)) {
         eprintln!("{e}");
         std::process::exit(1);
     }

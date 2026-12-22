@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 
+pub(crate) mod beep;
 pub mod linux;
 pub mod macos;
 pub(crate) mod macos_dialogs;

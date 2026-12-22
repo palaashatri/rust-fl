@@ -307,6 +307,23 @@ pub fn set_toggle_handler(c: Component, handler: Option<ToggleHandler>) {
 
 //---- behavior (BasicButtonListener) ----
 
+/// Performs an action of `Button.focusInputMap`.
+pub fn perform_action(c: Component, action: &str) -> bool {
+    match action {
+        "pressed" => {
+            c.set_armed(true);
+            c.set_pressed(true);
+        }
+        "released" => {
+            if c.is_pressed() {
+                release(c);
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
 pub(crate) fn release(c: Component) {
     let fire = c.is_armed() && c.is_pressed();
     c.set_pressed(false);
@@ -377,20 +394,7 @@ pub fn handle_button_event(c: Component, e: &Event) -> bool {
                 return false;
             }
             let id = format!("{}.focusInputMap", c.kind().defaults_prefix());
-            match crate::laf::input_maps::lookup_action(&id, &k.key_stroke()).as_deref() {
-                Some("pressed") => {
-                    c.set_armed(true);
-                    c.set_pressed(true);
-                    true
-                }
-                Some("released") => {
-                    if c.is_pressed() {
-                        release(c);
-                    }
-                    true
-                }
-                _ => false,
-            }
+            crate::laf::input_maps::lookup_action(&id, &k.key_stroke()).is_some_and(|a| perform_action(c, &a))
         }
         Event::Focus(f) => {
             if !f.gained {
