@@ -881,7 +881,11 @@ fn sync_window(n: &mut Native, w: Component) {
 /// Updates the properties of the window after the user has maximized or iconified it.
 fn update_state(n: &mut Native, w: Component) {
     let p = Properties::of(w);
-    let (maximized, iconified, full_screen) = (n.window.is_maximized(), n.window.is_minimized().unwrap_or(p.iconified), n.window.fullscreen().is_some());
+    // on macOS, `winit` temporarily changes the style of such windows, which sends an event that invokes this function again;
+    // the user can not maximize them
+    let is_fixed = cfg!(target_os = "macos") && (p.undecorated || !p.resizable);
+    let maximized = if is_fixed { p.maximized } else { n.window.is_maximized() };
+    let (maximized, iconified, full_screen) = (maximized, n.window.is_minimized().unwrap_or(p.iconified), n.window.fullscreen().is_some());
     if (maximized, iconified, full_screen) == (p.maximized, p.iconified, p.full_screen) {
         n.state_changed_at = None;
         return;

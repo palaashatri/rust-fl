@@ -38,7 +38,7 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
       - name: Build smoke test
         if: ${{ !cancelled() }}
-        run: cargo build -p flatlaf-winit --example smoke --example window_maximize --example translucent --locked
+        run: cargo build -p flatlaf-winit --example smoke --example window_maximize --example translucent --example file_dialogs --locked
       # opens windows and searches for them in screenshots
       - name: Smoke test
         if: ${{ !cancelled() && runner.os != 'Linux' }}
@@ -46,13 +46,14 @@ jobs:
           target/debug/examples/smoke screenshots
           target/debug/examples/window_maximize
           target/debug/examples/translucent screenshots
+          target/debug/examples/file_dialogs screenshots
         shell: bash
       - name: Smoke test (X11)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0 xvfb xauth openbox picom
-          xvfb-run -s "-screen 0 1280x960x24" sh -c 'openbox & sleep 2; target/debug/examples/smoke screenshots && target/debug/examples/window_maximize && (picom --backend xrender --config /dev/null & sleep 2; target/debug/examples/translucent screenshots)'
+          sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0 xvfb xauth openbox picom xdotool libgtk-3-0t64 dconf-gsettings-backend
+          xvfb-run -s "-screen 0 1280x960x24" sh -c 'openbox & sleep 2; target/debug/examples/smoke screenshots && target/debug/examples/window_maximize && (picom --backend xrender --config /dev/null & sleep 2; target/debug/examples/translucent screenshots) && target/debug/examples/file_dialogs screenshots'
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

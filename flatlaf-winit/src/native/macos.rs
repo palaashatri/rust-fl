@@ -1,5 +1,6 @@
 //! Functions for macOS windows (port of `FlatNativeMacLibrary`).
 
+pub use super::macos_dialogs::{options, run_on_main_loop, show_file_chooser, show_message_dialog, FileChooserCallback, FileChooserParams};
 use flatlaf::util::geom::Rectangle;
 use flatlaf::Component;
 use winit::window::Window;

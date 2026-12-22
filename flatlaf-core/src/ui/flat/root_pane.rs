@@ -15,6 +15,7 @@ use crate::ui::flat_border::FlatWindowTitleBorder;
 use crate::ui::flat_ui_utils as fuu;
 use crate::ui::{install_colors_and_font, with_ui, ComponentUI, LayoutManager};
 use crate::util::geom::Dimension;
+use crate::util::system_info;
 
 /// Layer for title pane under frame content layer to allow placing menu bar over title pane.
 const TITLE_PANE_LAYER: i32 = layer::FRAME_CONTENT - 1;
@@ -104,6 +105,30 @@ impl FlatRootPaneUI {
             add_to_layer(lp, t.mouse_layer, TITLE_PANE_MOUSE_LAYER);
         }
     }
+    /// On macOS, the background of root panes would hide the translucent background of windows.
+    fn mac_clear_background_for_translucent_window(c: Component) {
+        if !system_info::is_macos() {
+            return;
+        }
+        let translucent = c.parent().and_then(|w| w.background()).is_some_and(|b| b.alpha() < 255);
+        if translucent && c.background_prop().ui_resource {
+            c.set_background(None);
+        }
+    }
+
+    fn mac_install_window_background_listener(c: Component) {
+        const INSTALLED: &str = "FlatLaf.internal.windowBackgroundListener";
+        let Some(w) = c.parent().filter(|w| system_info::is_macos() && w.kind().is_window() && !w.prop_bool(INSTALLED)) else { return };
+        w.set_prop(INSTALLED, true);
+        w.add_property_listener(Rc::new(|w, name, _, _| {
+            if name == "background" {
+                if let Some(c) = window::root_pane(w).filter(|c| with_ui::<FlatRootPaneUI, _>(*c, |_| ()).is_some()) {
+                    Self::mac_clear_background_for_translucent_window(c);
+                }
+            }
+        }));
+    }
+
     fn title_pane_layer(c: Component) -> i32 {
         if is_full_window_content(c) {
             TITLE_PANE_FULL_WINDOW_CONTENT_LAYER
@@ -124,6 +149,8 @@ impl ComponentUI for FlatRootPaneUI {
         if let Some(w) = c.parent().filter(|w| w.background_prop().is_replaceable()) {
             w.set_background_ex(ui_manager::get_color("control"), true);
         }
+        Self::mac_clear_background_for_translucent_window(c);
+        Self::mac_install_window_background_listener(c);
         if window::has_window_decorations(c) {
             self.install_client_decorations(c);
         } else {
@@ -147,6 +174,10 @@ impl ComponentUI for FlatRootPaneUI {
         if name == cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS {
             title_pane::revalidate_placeholders(c);
             return;
+        }
+        if name == "ancestor" {
+            Self::mac_clear_background_for_translucent_window(c);
+            Self::mac_install_window_background_listener(c);
         }
         let Some(t) = title_pane else { return };
         match name {
@@ -284,5 +315,24 @@ impl LayoutManager for FlatRootLayout {
         if let Some(Some(r)) = with_ui::<FlatRootPaneUI, _>(c, |ui| ui.resizer()) {
             r.do_layout();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::laf::themes::FlatLightLaf;
+    use crate::util::color::Color;
+
+    #[test]
+    fn background_of_translucent_window() {
+        FlatLightLaf::setup();
+        let w = window::frame("");
+        let c = window::root_pane(w).unwrap();
+        assert!(c.background_prop().value.is_some());
+        w.set_background(Some(Color::RED));
+        assert!(c.background_prop().value.is_some());
+        w.set_background(Some(Color::rgba(255, 0, 0, 128)));
+        assert_eq!(c.background_prop().value.is_none(), cfg!(target_os = "macos"));
     }
 }

@@ -1,6 +1,7 @@
 //! Window attributes of the Desktop Window Manager (port of `FlatNativeWindowsLibrary`)
 //! and hit testing for title bar buttons (port of `FlatWindowsNativeWindowBorder`).
 
+pub use super::windows_dialogs::{options, show_file_chooser, show_message_box, show_message_dialog, FileChooserCallback, FileChooserParams};
 use flatlaf::util::color::Color;
 use flatlaf::{Component, Rectangle};
 

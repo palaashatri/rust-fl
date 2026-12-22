@@ -31,7 +31,7 @@
 //!   (see [`set_state_store`]).
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -40,6 +40,7 @@ use super::file_chooser::{self, text};
 use super::option_pane::{self, Message};
 use super::input;
 use crate::defaults::ui_manager;
+use crate::defaults::value::Value;
 use crate::laf::{is_laf_dark, system_properties};
 use crate::ui::component::Component;
 use crate::util::geom::Dimension;
@@ -133,6 +134,38 @@ impl StateStore for InMemoryStateStore {
     }
 }
 
+//---- platform properties ----
+
+/// Windows: Text displayed in front of the filename text field (string).
+pub const WINDOWS_FILE_NAME_LABEL: &str = "windows.fileNameLabel";
+/// Windows: Folder used if there is no recently used folder available (string).
+/// Windows stores the recently used folder of each application, so this is probably used only once
+/// when the application opens a file dialog for the first time.
+pub const WINDOWS_DEFAULT_FOLDER: &str = "windows.defaultFolder";
+/// Windows: Default extension to be added to the file name in the "Save" dialog (string).
+pub const WINDOWS_DEFAULT_EXTENSION: &str = "windows.defaultExtension";
+/// macOS: Text displayed at the top of dialogs (string).
+pub const MAC_MESSAGE: &str = "mac.message";
+/// macOS: Text displayed in front of the filter combo box (string).
+pub const MAC_FILTER_FIELD_LABEL: &str = "mac.filterFieldLabel";
+/// macOS: Text displayed in front of the filename text field in the "Save" dialog (string).
+pub const MAC_NAME_FIELD_LABEL: &str = "mac.nameFieldLabel";
+/// macOS: If `true`, displays file packages (e.g. applications) as directories and allows the user to
+/// navigate into the file package.
+pub const MAC_TREATS_FILE_PACKAGES_AS_DIRECTORIES: &str = "mac.treatsFilePackagesAsDirectories";
+/// Windows: Low-level options to set (integer; see the constants `FOS_*` of the windowing crate).
+pub const WINDOWS_OPTIONS_SET: &str = "windows.optionsSet";
+/// Windows: Low-level options to clear (integer; see the constants `FOS_*` of the windowing crate).
+pub const WINDOWS_OPTIONS_CLEAR: &str = "windows.optionsClear";
+/// macOS: Low-level options to set (integer; see the constants `FC_*` of the windowing crate).
+pub const MAC_OPTIONS_SET: &str = "mac.optionsSet";
+/// macOS: Low-level options to clear (integer; see the constants `FC_*` of the windowing crate).
+pub const MAC_OPTIONS_CLEAR: &str = "mac.optionsClear";
+/// Linux: Low-level options to set (integer; see the constants `FC_*` of the windowing crate).
+pub const LINUX_OPTIONS_SET: &str = "linux.optionsSet";
+/// Linux: Low-level options to clear (integer; see the constants `FC_*` of the windowing crate).
+pub const LINUX_OPTIONS_CLEAR: &str = "linux.optionsClear";
+
 //---- provider ----
 
 /// Preferred appearance of the dialog.
@@ -162,15 +195,105 @@ pub struct Request {
     /// Index of the initial filter.
     pub filter_index: usize,
     pub appearance: Appearance,
+    /// Initially selected file or directory.
+    pub selected_file: Option<PathBuf>,
+    /// See [`SystemFileChooser::put_platform_property`].
+    pub platform_properties: HashMap<String, Value>,
+    /// Checks the chosen files before the dialog is closed; `None` if not necessary.
+    pub approver: Option<Approver>,
+}
+
+impl Request {
+    /// Value of a platform property that is a string.
+    pub fn platform_string(&self, key: &str) -> Option<String> {
+        self.platform_properties.get(key).and_then(|v| v.as_str().map(str::to_string))
+    }
+    /// Value of a platform property that is an integer, without the bits in `blocked`.
+    pub fn platform_options(&self, key: &str, blocked: i32) -> i32 {
+        self.platform_properties.get(key).and_then(Value::as_int).unwrap_or(0) & !blocked
+    }
+}
+
+/// Invokes the function set with [`SystemFileChooser::set_approve_callback`] while a dialog of the operating system is open.
+#[derive(Clone)]
+pub struct Approver(Rc<dyn Fn(&Response) -> Approval>);
+
+impl std::fmt::Debug for Approver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Approver")
+    }
+}
+
+impl Approver {
+    /// Starts checking the files. Must be invoked on the UI thread.
+    pub fn check(&self, r: &Response) -> Approval {
+        (self.0)(r)
+    }
+}
+
+/// Message to be shown in front of a dialog of the operating system.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SystemMessage {
+    /// See constants in [`option_pane`](super::option_pane).
+    pub message_type: i32,
+    pub primary_text: String,
+    pub secondary_text: Option<String>,
+    pub default_button: usize,
+    /// Texts of buttons. `_` marks mnemonics; `__` is an underscore. If empty, an "OK" button should be shown.
+    pub buttons: Vec<String>,
+}
+
+/// What a dialog of the operating system has to do next.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ApprovalStep {
+    /// Show the message and pass the index of the pressed button to [`Approval::message_closed`].
+    ShowMessage(SystemMessage),
+    /// Close the dialog.
+    Close,
+    /// Keep the dialog open.
+    KeepOpen,
+}
+
+type OnMessageClose = Box<dyn FnOnce(i32)>;
+type Messages = Rc<RefCell<VecDeque<(SystemMessage, OnMessageClose)>>>;
+
+/// State of checking files while a dialog of the operating system is open.
+pub struct Approval {
+    approved: Rc<Cell<bool>>,
+    messages: Messages,
+    shown: Option<OnMessageClose>,
+}
+
+impl Approval {
+    pub fn next_step(&mut self) -> ApprovalStep {
+        if let Some((m, on_close)) = self.messages.borrow_mut().pop_front() {
+            self.shown = Some(on_close);
+            ApprovalStep::ShowMessage(m)
+        } else if self.approved.get() {
+            ApprovalStep::Close
+        } else {
+            ApprovalStep::KeepOpen
+        }
+    }
+    /// Invoked after a message was closed. `button` is the index of the pressed button or `-1`.
+    pub fn message_closed(&mut self, button: i32) {
+        if let Some(f) = self.shown.take() {
+            f(button);
+        }
+    }
 }
 
 /// Result of a dialog of the operating system.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Response {
     /// Chosen files; empty if canceled.
     pub files: Vec<PathBuf>,
     /// Index of the chosen filter if known.
     pub filter_index: Option<usize>,
+    /// Whether the files were already checked with [`Request::approver`].
+    pub approved: bool,
+    /// Whether the dialog could not be shown. In this case the file chooser of this library is shown.
+    pub failed: bool,
 }
 
 /// Shows dialogs of the operating system.
@@ -202,28 +325,51 @@ pub fn state_store() -> Rc<dyn StateStore> {
 
 /// Passed to the function set with [`SystemFileChooser::set_approve_callback`].
 #[derive(Clone)]
-pub struct ApproveContext {
-    parent: Option<Component>,
-    title: String,
-    approve: Rc<dyn Fn()>,
+pub struct ApproveContext(Context);
+
+#[derive(Clone)]
+enum Context {
+    /// a component is used to show messages
+    Component { parent: Option<Component>, title: String, approve: Rc<dyn Fn()> },
+    /// messages are shown by the dialog of the operating system
+    System { approved: Rc<Cell<bool>>, messages: Messages },
 }
 
 impl ApproveContext {
     /// Shows a message in front of the file dialog. `on_close` gets the index of the
-    /// pressed button or `-1`. Texts of buttons may contain mnemonics (e.g. `"_Yes"`).
+    /// pressed button or `-1`. Texts of buttons may contain mnemonics (e.g. `"_Yes"`; use `__` for an underscore).
+    ///
+    /// Do not use other functions to show a message while a dialog of the operating system is open.
     pub fn show_message_dialog(&self, message_type: i32, primary_text: &str, secondary_text: Option<&str>, default_button: usize, buttons: &[&str], on_close: impl FnOnce(i32) + 'static) {
-        let message = secondary_text.map_or_else(|| primary_text.to_string(), |s| format!("{primary_text}\n\n{s}"));
-        let mut buttons: Vec<Message> = buttons.iter().map(|b| Message::Text(b.replace("__", "\u{1}").replace('_', "").replace('\u{1}', "_"))).collect();
-        if buttons.is_empty() {
-            buttons.push(Message::Text(text("OptionPane.okButtonText")));
+        match &self.0 {
+            Context::Component { parent, title, .. } => {
+                let message = secondary_text.map_or_else(|| primary_text.to_string(), |s| format!("{primary_text}\n\n{s}"));
+                let mut buttons: Vec<Message> = buttons.iter().map(|b| Message::Text(b.replace("__", "\u{1}").replace('_', "").replace('\u{1}', "_"))).collect();
+                if buttons.is_empty() {
+                    buttons.push(Message::Text(text("OptionPane.okButtonText")));
+                }
+                let initial = default_button.min(buttons.len() - 1);
+                option_pane::show_option_dialog(*parent, message.as_str(), title, message_type, buttons, Some(initial), on_close);
+            }
+            Context::System { messages, .. } => {
+                let m = SystemMessage {
+                    message_type,
+                    primary_text: primary_text.to_string(),
+                    secondary_text: secondary_text.map(str::to_string),
+                    default_button,
+                    buttons: buttons.iter().map(|b| b.to_string()).collect(),
+                };
+                messages.borrow_mut().push_back((m, Box::new(on_close)));
+            }
         }
-        let initial = default_button.min(buttons.len() - 1);
-        option_pane::show_option_dialog(self.parent, message.as_str(), &self.title, message_type, buttons, Some(initial), on_close);
     }
     /// Closes the file dialog and approves the selection. Useful if the callback has shown
-    /// a message and returned `false`.
+    /// a message and returned `false`. Must be invoked in `on_close` of the message.
     pub fn approve(&self) {
-        (self.approve)();
+        match &self.0 {
+            Context::Component { approve, .. } => approve(),
+            Context::System { approved, .. } => approved.set(true),
+        }
     }
 }
 
@@ -247,6 +393,7 @@ struct Data {
     keep_accept_all_at_end: Cell<bool>,
     approve_callback: RefCell<Option<ApproveCallback>>,
     state_store_id: RefCell<Option<String>>,
+    platform_properties: RefCell<HashMap<String, Value>>,
 }
 
 /// File chooser that uses the file dialogs of the operating system. See [module](self) for details.
@@ -277,6 +424,7 @@ impl SystemFileChooser {
             keep_accept_all_at_end: Cell::new(true),
             approve_callback: RefCell::default(),
             state_store_id: RefCell::default(),
+            platform_properties: RefCell::default(),
         }))
     }
     pub fn with_directory(directory: &Path) -> SystemFileChooser {
@@ -435,9 +583,21 @@ impl SystemFileChooser {
     }
 
     /// Sets a function that is invoked if the user presses the approve button. If it returns `false`,
-    /// the dialog stays open (a dialog of the operating system is shown again).
+    /// the dialog stays open (or is shown again if the operating system does not support checking files while it is open).
     pub fn set_approve_callback(&self, f: Option<Rc<dyn Fn(&[PathBuf], &ApproveContext) -> bool>>) {
         *self.0.approve_callback.borrow_mut() = f;
+    }
+
+    /// Sets a property that is supported only by the dialog of one operating system.
+    /// See the constants `WINDOWS_*`, `MAC_*` and `LINUX_*` in this module. `Value::Null` removes the property.
+    pub fn put_platform_property(&self, key: &str, value: impl Into<Value>) {
+        match value.into() {
+            Value::Null => self.0.platform_properties.borrow_mut().remove(key),
+            v => self.0.platform_properties.borrow_mut().insert(key.to_string(), v),
+        };
+    }
+    pub fn platform_property(&self, key: &str) -> Option<Value> {
+        self.0.platform_properties.borrow().get(key).cloned()
     }
 
     /// Identifies the state of this file chooser in the state store. Use different identifiers
@@ -500,6 +660,18 @@ impl SystemFileChooser {
             Some(f) => (f.parent().map(Path::to_path_buf), f.file_name().map(|n| n.to_string_lossy().into_owned())),
             None => (self.current_directory(), None),
         };
+        let approver = self.0.approve_callback.borrow().clone().map(|callback| {
+            let (this, filters) = (self.clone(), filters.clone());
+            Approver(Rc::new(move |r: &Response| {
+                this.update_file_filter(&filters, r.filter_index);
+                let (approved, messages) = (Rc::new(Cell::new(false)), Messages::default());
+                let context = ApproveContext(Context::System { approved: approved.clone(), messages: messages.clone() });
+                if callback(&r.files, &context) {
+                    approved.set(true);
+                }
+                Approval { approved, messages, shown: None }
+            }))
+        });
         let request = Request {
             owner,
             dialog_type: if directories { FileDialogType::Open } else { self.0.dialog_type.get() },
@@ -520,22 +692,27 @@ impl SystemFileChooser {
                 _ if is_laf_dark() => Appearance::Dark,
                 _ => Appearance::Light,
             },
+            selected_file: selected,
+            platform_properties: self.0.platform_properties.borrow().clone(),
+            approver,
         };
         let this = self.clone();
         let filters = request.filters.clone();
         let done = Rc::new(move |r: Response| {
             input::set_input_blocked(false);
-            if let Some(f) = r.filter_index.and_then(|i| filters.get(i)) {
-                this.set_file_filter(Some(f.clone()));
+            if r.failed {
+                this.show_component_dialog(owner, on_close.clone());
+                return;
             }
+            this.update_file_filter(&filters, r.filter_index);
             let callback = this.0.approve_callback.borrow().clone();
-            if let Some(callback) = callback.filter(|_| !r.files.is_empty()) {
+            if let Some(callback) = callback.filter(|_| !r.files.is_empty() && !r.approved) {
                 let (this2, files, close) = (this.clone(), r.files.clone(), on_close.clone());
-                let context = ApproveContext {
+                let context = ApproveContext(Context::Component {
                     parent: owner,
                     title: this.default_title(),
                     approve: Rc::new(move || this2.finish(files.clone(), &close)),
-                };
+                });
                 if !callback(&r.files, &context) {
                     if on_close.take().map(|f| on_close.set(Some(f))).is_some() {
                         // show dialog again
@@ -554,6 +731,12 @@ impl SystemFileChooser {
             input::set_input_blocked(false);
         }
         shown
+    }
+
+    fn update_file_filter(&self, filters: &[FileFilter], index: Option<usize>) {
+        if let Some(f) = index.and_then(|i| filters.get(i)) {
+            self.set_file_filter(Some(f.clone()));
+        }
     }
 
     fn default_title(&self) -> String {
@@ -649,7 +832,7 @@ impl SystemFileChooser {
                     approved.set(false);
                 })
             };
-            let context = ApproveContext { parent: Some(c), title: title.clone(), approve: approve.clone() };
+            let context = ApproveContext(Context::Component { parent: Some(c), title: title.clone(), approve: approve.clone() });
             let callback = this.0.approve_callback.borrow().clone();
             if let Some(f) = files.iter().find(|f| f.exists()).filter(|_| !open && mode != FileSelectionMode::DirectoriesOnly) {
                 let message = format!("{} already exists.\nDo you want to replace it?", name_of(f));
@@ -727,7 +910,7 @@ mod tests {
         fn show_dialog(&self, request: &Request, on_close: Rc<dyn Fn(Response)>) -> bool {
             self.0.borrow_mut().push(request.clone());
             let n = self.0.borrow().len();
-            on_close(Response { files: vec![std::env::temp_dir().join(format!("{n}"))], filter_index: Some(1) });
+            on_close(Response { files: vec![std::env::temp_dir().join(format!("{n}"))], filter_index: Some(1), ..Response::default() });
             true
         }
     }
@@ -752,6 +935,64 @@ mod tests {
         assert_eq!(c.file_filter(), Some(FileFilter::AcceptAll));
         // directory is remembered
         assert_eq!(SystemFileChooser::new().current_directory(), Some(std::env::temp_dir()));
+        set_provider(None);
+    }
+
+    /// Dialog that checks files while it is open.
+    struct ApprovingProvider(RefCell<Vec<ApprovalStep>>);
+    impl SystemFileChooserProvider for ApprovingProvider {
+        fn show_dialog(&self, request: &Request, on_close: Rc<dyn Fn(Response)>) -> bool {
+            assert_eq!(request.platform_string(MAC_MESSAGE).as_deref(), Some("message"));
+            assert_eq!(request.platform_options(LINUX_OPTIONS_SET, 1), 4);
+            for name in ["bad", "ask", "good"] {
+                let response = Response { files: vec![name.into()], filter_index: Some(1), approved: true, failed: false };
+                let mut a = request.approver.as_ref().unwrap().check(&response);
+                loop {
+                    let step = a.next_step();
+                    self.0.borrow_mut().push(step.clone());
+                    match step {
+                        ApprovalStep::ShowMessage(m) => a.message_closed(m.default_button as i32),
+                        ApprovalStep::KeepOpen => break,
+                        ApprovalStep::Close => {
+                            on_close(response);
+                            return true;
+                        }
+                    }
+                }
+            }
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn approve_while_open() {
+        let p = Rc::new(ApprovingProvider(RefCell::default()));
+        set_provider(Some(p.clone()));
+        let c = SystemFileChooser::new();
+        c.put_platform_property(MAC_MESSAGE, "message");
+        c.put_platform_property(LINUX_OPTIONS_SET, 5);
+        c.put_platform_property(LINUX_OPTIONS_CLEAR, 5);
+        c.put_platform_property(LINUX_OPTIONS_CLEAR, Value::Null);
+        assert!(c.platform_property(LINUX_OPTIONS_CLEAR).is_none());
+        c.set_approve_callback(Some(Rc::new(|files, context| {
+            if files[0].ends_with("ask") {
+                let context2 = context.clone();
+                context.show_message_dialog(option_pane::QUESTION_MESSAGE, "Use it?", None, 1, &["_No", "_Yes"], move |b| {
+                    if b == 1 {
+                        context2.approve();
+                    }
+                });
+            }
+            false
+        })));
+        let result = Rc::new(RefCell::new(None));
+        let r = result.clone();
+        c.show_open_dialog(None, move |c, approved| *r.borrow_mut() = c.selected_file().filter(|_| approved));
+        assert!(result.borrow().as_ref().unwrap().ends_with("ask"));
+        let steps = p.0.borrow();
+        assert_eq!(steps[0], ApprovalStep::KeepOpen);
+        assert!(matches!(&steps[1], ApprovalStep::ShowMessage(m) if m.primary_text == "Use it?" && m.buttons == ["_No", "_Yes"]));
+        assert_eq!(steps[2..], [ApprovalStep::Close]);
         set_provider(None);
     }
 }
