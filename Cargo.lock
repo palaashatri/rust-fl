@@ -654,6 +654,7 @@ dependencies = [
  "chrono",
  "flatlaf",
  "flatlaf-winit",
+ "regex",
 ]
 
 [[package]]
@@ -671,6 +672,7 @@ dependencies = [
  "flatlaf-jide-oss",
  "flatlaf-swingx",
  "flatlaf-winit",
+ "regex",
 ]
 
 [[package]]

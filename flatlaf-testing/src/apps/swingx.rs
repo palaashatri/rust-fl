@@ -1,6 +1,4 @@
 //! Components of SwingX (port of `FlatSwingXTest`).
-//! 
-//! `JXStatusBar` is not included, because it is not supported.
 
 use super::prelude::*;
 use flatlaf::swing::table::DefaultTableModel;
@@ -15,6 +13,7 @@ pub struct Form {
     pub x_busy_label2: JXBusyLabel,
     pub busy_check_box: Component,
     pub table: Component,
+    pub status_bar1: JXStatusBar,
     pub x_tip_of_the_day1: JXTipOfTheDay,
     pub show_tip_of_the_day_dialog_button: Component,
 }
@@ -78,6 +77,8 @@ impl Form {
         let x_search_field2 = JXSearchField::new("");
         let x_search_field3 = JXSearchField::new("");
         let x_search_field4 = JXSearchField::new("");
+        let label12 = Component::label("");
+        let status_bar1 = JXStatusBar::new();
         let label13 = Component::label("");
         let x_tip_of_the_day1 = JXTipOfTheDay::new(vec![Tip::new("testTip", LOREM_IPSUM)]);
         let show_tip_of_the_day_dialog_button = Component::button("");
@@ -237,6 +238,9 @@ impl Form {
         x_search_field4.set_enabled(false);
         x_search_field4.set_text("abc");
         this.add_to(x_search_field4.component(), "cell 2 10,growx");
+        label12.set_text("JXStatusBar:");
+        this.add_to(label12, "cell 0 11");
+        this.add_to(status_bar1.component(), "cell 1 11 3 1,grow");
         label13.set_text("JXTipOfTheDay:");
         this.add_to(label13, "cell 0 12");
         this.add_to(x_tip_of_the_day1.component(), "cell 1 12 3 1");
@@ -252,6 +256,7 @@ impl Form {
             x_busy_label2,
             busy_check_box,
             table,
+            status_bar1,
             x_tip_of_the_day1,
             show_tip_of_the_day_dialog_button,
         }
@@ -292,6 +297,13 @@ impl FlatSwingXTest {
         t.month_view1.set_selection_date(day(2));
         t.month_view1.set_flagged_dates(day(9));
         t.month_view1.set_unselectable_dates(day(16));
+
+        // status bar
+        t.status_bar1.add_constrained(Component::label("Ready"), Constraint::fixed_width(100));
+        t.status_bar1.add_constrained(Component::label("0 files loaded"), Constraint::fixed_width(100));
+        let status_progress_bar = Component::progress_bar(HORIZONTAL, 0, 100);
+        status_progress_bar.set_value(50);
+        t.status_bar1.add_constrained(status_progress_bar, Constraint::fill());
         t
     }
     fn busy_changed(&self) {

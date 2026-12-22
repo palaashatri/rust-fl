@@ -14,14 +14,19 @@ mod calendar;
 mod column_control;
 mod date_picker;
 mod header;
+pub mod highlighter;
 mod hyperlink;
 pub mod icons;
 mod layout;
 mod month_view;
 mod search_field;
+mod status_bar;
+mod table;
 mod task_pane;
 mod tip_of_the_day;
 mod titled_panel;
+mod tree;
+mod tree_table;
 mod util;
 
 pub use busy_label::{Direction, FlatBusyLabelUI, FlatBusyLabelUIStyle, JXBusyLabel};
@@ -34,9 +39,13 @@ pub use hyperlink::{FlatHyperlinkUI, FlatHyperlinkUIStyle, JXHyperlink};
 pub use layout::VerticalLayout;
 pub use month_view::{FlatMonthViewUI, FlatMonthViewUIStyle, JXMonthView, SelectionMode};
 pub use search_field::JXSearchField;
+pub use status_bar::{Constraint, JXStatusBar};
+pub use table::JXTable;
 pub use task_pane::{task_pane_container, FlatTaskPaneUI, FlatTaskPaneUIStyle, JXTaskPane};
 pub use tip_of_the_day::{FlatTipOfTheDayUI, FlatTipOfTheDayUIStyle, JXTipOfTheDay, Tip, TipContent};
 pub use titled_panel::{FlatTitledPanelUI, FlatTitledPanelUIStyle, JXTitledPanel};
+pub use tree::{default_tree_renderer, JXTree};
+pub use tree_table::{DefaultTreeTableModel, FileSystemModel, JXTreeTable, TreeTableModel};
 
 /// UI defaults for SwingX components (port of `FlatSwingXDefaultsAddon`).
 pub struct FlatSwingXDefaultsAddon;

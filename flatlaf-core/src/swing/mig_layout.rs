@@ -1317,7 +1317,8 @@ impl<'a> Grid<'a> {
     }
 
     fn total(&self, axis: usize, t: usize) -> i32 {
-        self.flow_sizes(axis).sizes.iter().map(|s| s[t]).sum()
+        // minimum sizes may be larger than preferred sizes because of cells that span several columns
+        self.flow_sizes(axis).sizes.iter().map(|s| if t == PREF { bounded(s[PREF] as f32, s).map_or(s[PREF], |v| v as i32) } else { s[t] }).sum()
     }
 }
 
@@ -1434,6 +1435,19 @@ mod tests {
         assert_eq!(a.x(), b.x());
         assert_eq!(b.y(), a.y() + a.height());
         assert!(c.x() > a.x());
+    }
+
+    #[test]
+    fn preferred_size_is_not_smaller_than_minimum_size() {
+        let p = panel("insets 0");
+        p.set_layout(Some(MigLayout::new("insets 0,gap 0", "[20,sizegroup 1][20,sizegroup 1]", "")));
+        let c = Component::panel(crate::swing::layout::BorderLayout::new(0, 0));
+        c.set_minimum_size(Some(Dimension::new(100, 10)));
+        c.set_preferred_size(Some(Dimension::new(100, 10)));
+        p.add_to(c, "cell 0 0 2 1");
+        // last column grows; the other one is in the same size group
+        assert_eq!(p.minimum_size().width, 160);
+        assert_eq!(p.preferred_size().width, 160);
     }
 
     #[test]

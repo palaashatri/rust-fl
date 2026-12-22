@@ -18,6 +18,7 @@ flatlaf-swingx.workspace = true
 flatlaf-jide-oss.workspace = true
 flatlaf-demo.workspace = true
 flatlaf-winit.workspace = true
+regex = "1"
 
 [lints]
 workspace = true

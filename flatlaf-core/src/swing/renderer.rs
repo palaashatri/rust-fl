@@ -1,6 +1,7 @@
 //! Cell renderers of lists, combo boxes, tables and trees (`CellRendererPane`,
 //! `DefaultListCellRenderer`, `DefaultTableCellRenderer`, ...).
 
+use std::cell::RefCell;
 use std::fmt::Display;
 use std::rc::Rc;
 
@@ -42,6 +43,40 @@ pub fn attach(renderer: Component, owner: Component) {
             d.parent = Some(owner);
             d.cell_renderer = true;
         });
+    }
+}
+
+/// A renderer component that is updated when the look and feel of a component that
+/// uses it changes. It is destroyed together with the last one of these components.
+pub struct SharedRenderer {
+    renderer: Component,
+    owners: Rc<RefCell<Vec<Component>>>,
+}
+
+impl SharedRenderer {
+    pub fn new(renderer: Component) -> SharedRenderer {
+        SharedRenderer { renderer: as_renderer(renderer), owners: Rc::default() }
+    }
+    /// The renderer, prepared for use in the given component.
+    pub fn attach(&self, owner: Component) -> Component {
+        let r = self.renderer;
+        if !self.owners.borrow().contains(&owner) {
+            self.owners.borrow_mut().push(owner);
+            owner.add_property_listener(Rc::new(move |_, name, _, _| {
+                if name == "UI" && r.is_alive() {
+                    r.update_component_tree_ui();
+                }
+            }));
+            let owners = self.owners.clone();
+            owner.on_dispose(move || {
+                owners.borrow_mut().retain(|c| *c != owner);
+                if owners.borrow().is_empty() && r.is_alive() {
+                    r.dispose();
+                }
+            });
+        }
+        attach(r, owner);
+        r
     }
 }
 

@@ -154,12 +154,20 @@ pub struct TableCellState {
 /// Creates (or configures) a component for painting a cell.
 pub type TableCellRenderer = Rc<dyn Fn(Component, &Value, TableCellState) -> Component>;
 
+/// Modifies the renderer component of a cell before it is painted or measured.
+/// Parameters are the table, the renderer component and the state of the cell.
+pub type TableCellDecorator = Rc<dyn Fn(Component, Component, TableCellState)>;
+
 /// `TableCellEditor`
 pub trait TableCellEditor {
     /// Returns the component configured for editing a value.
     fn component(&self, table: Component, value: &Value, row: usize, column: usize) -> Component;
     /// Edited value; `None` if it is invalid.
     fn value(&self) -> Option<Value>;
+    /// Component that gets the focus if it is not the editor component itself.
+    fn focus_component(&self) -> Option<Component> {
+        None
+    }
     /// Number of clicks needed to start editing.
     fn click_count_to_start(&self) -> i32 {
         2
@@ -450,6 +458,10 @@ pub struct TableState {
     drop: Cell<Option<DropLocation>>,
     viewport_size: Cell<Dimension>,
     boolean_icons: RefCell<Option<[Rc<dyn Icon>; 2]>>,
+    decorator: RefCell<Option<TableCellDecorator>>,
+    scroll_pane_hook: RefCell<Option<Rc<dyn Fn(Component)>>>,
+    editable: Cell<bool>,
+    fill_width: Cell<bool>,
 }
 
 pub(crate) fn init(c: Component) {
@@ -477,6 +489,10 @@ pub(crate) fn init(c: Component) {
         drop: Cell::new(None),
         viewport_size: Cell::new(Dimension::new(450, 400)),
         boolean_icons: RefCell::new(None),
+        decorator: RefCell::new(None),
+        scroll_pane_hook: RefCell::new(None),
+        editable: Cell::new(true),
+        fill_width: Cell::new(false),
     }));
     table_header::init(header, c);
     super::init_component(header);
@@ -610,7 +626,7 @@ impl Component {
         self.repaint();
     }
     pub fn is_cell_editable(self, row: usize, column: usize) -> bool {
-        self.table_model().is_cell_editable(self.convert_row_to_model(row), self.convert_column_to_model(column))
+        state(self).editable.get() && self.table_model().is_cell_editable(self.convert_row_to_model(row), self.convert_column_to_model(column))
     }
     pub fn row_selection(self) -> Rc<SelectionModel> {
         state(self).rows_selection.clone()
@@ -647,6 +663,28 @@ impl Component {
             Some(r) => s.renderers.borrow_mut().insert(class, r),
             None => s.renderers.borrow_mut().remove(&class),
         };
+        self.repaint();
+    }
+    /// Sets a function that modifies the renderer components of all cells.
+    pub fn set_table_cell_decorator(self, d: Option<TableCellDecorator>) {
+        *state(self).decorator.borrow_mut() = d;
+        self.repaint();
+    }
+    /// Sets a function that is invoked (with the scroll pane) after the table was added to a scroll pane.
+    pub fn set_table_scroll_pane_hook(self, f: Option<Rc<dyn Fn(Component)>>) {
+        *state(self).scroll_pane_hook.borrow_mut() = f;
+    }
+    /// If set to `false`, no cell is editable, whatever the model says.
+    pub fn set_table_editable(self, editable: bool) {
+        state(self).editable.set(editable);
+    }
+    pub fn is_table_editable(self) -> bool {
+        state(self).editable.get()
+    }
+    /// Whether columns are widened to fill the viewport if [`AUTO_RESIZE_OFF`] is used and there is space left.
+    pub fn set_table_fills_viewport_width(self, fill: bool) {
+        state(self).fill_width.set(fill);
+        self.revalidate();
         self.repaint();
     }
     pub fn set_default_table_editor(self, class: ColumnClass, e: Rc<dyn TableCellEditor>) {
@@ -859,6 +897,10 @@ pub fn prepare_renderer(t: Component, row: usize, column: usize) -> Component {
     let value = t.cell_value(row, column);
     let r = cell_renderer(t, &value, st);
     renderer::attach(r, t);
+    let decorator = state(t).decorator.borrow().clone();
+    if let Some(d) = decorator {
+        d(t, r, st);
+    }
     r
 }
 
@@ -1103,7 +1145,7 @@ pub fn layout(t: Component) {
             widths_from_preferred(t, true);
         }
         _ => {
-            if t.prop_int("autoResizeMode") == AUTO_RESIZE_OFF {
+            if t.prop_int("autoResizeMode") == AUTO_RESIZE_OFF && !(state(t).fill_width.get() && t.width() > preferred_size(t).width) {
                 for c in t.table_columns() {
                     c.set_width(c.preferred_width.get());
                 }
@@ -1184,6 +1226,10 @@ pub fn configure_enclosing_scroll_pane(sp: Component, view: Option<Component>) {
             sp.set_border_ex(Some(b), true);
         }
     }
+    let hook = state(t).scroll_pane_hook.borrow().clone();
+    if let Some(f) = hook {
+        f(sp);
+    }
 }
 
 /// `JTable.unconfigureEnclosingScrollPane()`: removes the header of a table that was removed.
@@ -1251,8 +1297,8 @@ impl Scrollable for TableScrollable {
             visible.height
         }
     }
-    fn tracks_width(&self, c: Component, _viewport: Dimension) -> bool {
-        c.prop_int("autoResizeMode") != AUTO_RESIZE_OFF
+    fn tracks_width(&self, c: Component, viewport: Dimension) -> bool {
+        c.prop_int("autoResizeMode") != AUTO_RESIZE_OFF || state(c).fill_width.get() && viewport.width > c.preferred_size().width
     }
     fn tracks_height(&self, c: Component, viewport: Dimension) -> bool {
         c.prop_bool("fillsViewportHeight") && viewport.height > c.preferred_size().height
@@ -1530,9 +1576,14 @@ fn copy(t: Component) {
     }
 }
 
+/// Component that gets the focus when editing.
+fn editor_focus_component(t: Component) -> Option<Component> {
+    state(t).editing.borrow().as_ref().map(|e| e.editor.focus_component().unwrap_or(e.component))
+}
+
 /// Moves focus to the editor component (F2).
 fn start_edit_focus(t: Component) {
-    if let Some(e) = t.table_editor_component() {
+    if let Some(e) = editor_focus_component(t) {
         e.request_focus();
         if e.kind().is_text_field() && ui_manager::get_bool("Table.editorSelectAllOnStartEditing") {
             e.select_all();
@@ -1547,7 +1598,7 @@ fn handle_mouse(t: Component, m: &MouseEvent) -> bool {
     match m.kind {
         MouseEventKind::Pressed if m.is_left() => {
             if t.is_table_editing() && !t.stop_cell_editing() {
-                if let Some(e) = t.table_editor_component() {
+                if let Some(e) = editor_focus_component(t) {
                     e.request_focus();
                 }
                 return true;
@@ -1566,7 +1617,7 @@ fn handle_mouse(t: Component, m: &MouseEvent) -> bool {
                     // forward event to editor
                     if let Some(e) = t.table_editor_component() {
                         let l = e.location();
-                        e.request_focus();
+                        editor_focus_component(t).unwrap_or(e).request_focus();
                         crate::ui::dispatch_event(e, &Event::Mouse(MouseEvent { click_count: 1, ..m.translated(-l.x, -l.y) }));
                     }
                 }

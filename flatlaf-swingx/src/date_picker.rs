@@ -587,7 +587,7 @@ impl TableCellEditor for DatePickerCellEditor {
     }
 }
 
-struct DateCell(NaiveDate);
+pub(crate) struct DateCell(pub NaiveDate);
 
 /// Value of a table cell that contains a date.
 pub fn date_cell(d: Option<NaiveDate>) -> Value {

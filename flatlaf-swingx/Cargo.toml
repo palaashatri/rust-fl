@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 flatlaf.workspace = true
 chrono.workspace = true
+regex = "1"
 
 [dev-dependencies]
 flatlaf-winit.workspace = true

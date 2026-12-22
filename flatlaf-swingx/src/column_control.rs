@@ -6,7 +6,7 @@ use std::rc::Rc;
 use flatlaf::swing::constants::HORIZONTAL;
 use flatlaf::swing::renderer::value_text;
 use flatlaf::swing::scroll::{ALWAYS, AS_NEEDED, UPPER_LEFT_CORNER, UPPER_RIGHT_CORNER};
-use flatlaf::swing::table::{self, TableColumn, AUTO_RESIZE_OFF, AUTO_RESIZE_SUBSEQUENT_COLUMNS};
+use flatlaf::swing::table::{self, TableColumn, AUTO_RESIZE_OFF};
 use flatlaf::swing::table_header;
 use flatlaf::ui::event::{Event, MouseEventKind};
 use flatlaf::{ui_manager, Component, Insets, Value};
@@ -17,8 +17,6 @@ const HANDLER_KEY: &str = "__flatlaf.swingx.columnControl";
 struct Columns {
     table: Component,
     all: RefCell<Vec<Rc<TableColumn>>>,
-    /// resize mode before horizontal scrolling was enabled
-    resize_mode: RefCell<Option<i32>>,
 }
 
 impl Columns {
@@ -53,19 +51,7 @@ impl Columns {
         }
     }
     fn pack(&self, column: usize) {
-        if let Some(c) = self.table.table_columns().get(column) {
-            let t = self.table;
-            let mut w = t.table_header().map_or(0, |h| table_header::header_renderer(h, column).0.preferred_size().width);
-            for row in 0..t.row_count() {
-                w = w.max(table::prepare_renderer(t, row, column).preferred_size().width);
-            }
-            // SwingX adds a margin at both sides
-            let w = w + flatlaf::util::ui_scale::scale(2 * 4);
-            c.set_preferred_width(w);
-            c.set_width(w);
-            self.table.revalidate();
-            self.table.repaint();
-        }
+        pack_column(self.table, column);
     }
     fn popup(self: &Rc<Self>) -> Component {
         self.sync();
@@ -81,16 +67,7 @@ impl Columns {
 
         let scroll = Component::check_box_menu_item(&text("JXTable.column.horizontalScroll", "Horizontal Scroll"), self.table.prop_int("autoResizeMode") == AUTO_RESIZE_OFF);
         let this = self.clone();
-        scroll.on_action(move |i| {
-            let mode = if i.is_selected() {
-                *this.resize_mode.borrow_mut() = Some(this.table.prop_int("autoResizeMode"));
-                AUTO_RESIZE_OFF
-            } else {
-                this.resize_mode.take().filter(|m| *m != AUTO_RESIZE_OFF).unwrap_or(AUTO_RESIZE_SUBSEQUENT_COLUMNS)
-            };
-            this.table.set_prop("autoResizeMode", mode);
-            this.table.revalidate();
-        });
+        scroll.on_action(move |i| set_horizontal_scroll_enabled(this.table, i.is_selected()));
         popup.add(scroll);
 
         let pack_all = Component::menu_item(&text("JXTable.column.packAll", "Pack All Columns"));
@@ -113,6 +90,40 @@ impl Columns {
     }
 }
 
+const RESIZE_MODE_KEY: &str = "__flatlaf.swingx.resizeMode";
+
+/// Whether the table is as wide as its columns and can be scrolled horizontally.
+/// Columns are widened if there is space left.
+pub(crate) fn set_horizontal_scroll_enabled(t: Component, enabled: bool) {
+    let mode = t.prop_int("autoResizeMode");
+    if enabled == (mode == AUTO_RESIZE_OFF) {
+        return;
+    }
+    if enabled {
+        t.put_client_property(RESIZE_MODE_KEY, mode);
+        t.set_prop("autoResizeMode", AUTO_RESIZE_OFF);
+    } else {
+        t.set_prop("autoResizeMode", t.client_property(RESIZE_MODE_KEY).as_int().unwrap_or(table::AUTO_RESIZE_SUBSEQUENT_COLUMNS));
+    }
+    t.set_table_fills_viewport_width(enabled);
+}
+
+/// Sets the width of a column to the largest preferred width of its cells and its header.
+pub(crate) fn pack_column(t: Component, column: usize) {
+    if let Some(c) = t.table_column(column) {
+        let mut w = t.table_header().map_or(0, |h| table_header::header_renderer(h, column).0.preferred_size().width);
+        for row in 0..t.row_count() {
+            w = w.max(table::prepare_renderer(t, row, column).preferred_size().width);
+        }
+        // SwingX adds a margin at both sides
+        let w = w + flatlaf::util::ui_scale::scale(2 * 4);
+        c.set_preferred_width(w);
+        c.set_width(w);
+        t.revalidate();
+        t.repaint();
+    }
+}
+
 /// Shows or removes a button, in the upper trailing corner of the scroll pane of a table, that
 /// opens a popup menu to show or hide columns (`JXTable.setColumnControlVisible()`).
 pub fn set_column_control_visible(table: Component, visible: bool) {
@@ -127,7 +138,7 @@ pub fn set_column_control_visible(table: Component, visible: bool) {
     if !table.client_property(HANDLER_KEY).is_null() {
         return;
     }
-    let columns = Rc::new(Columns { table, all: RefCell::new(table.table_columns()), resize_mode: RefCell::default() });
+    let columns = Rc::new(Columns { table, all: RefCell::new(table.table_columns()) });
     table.put_client_property(HANDLER_KEY, Value::Object(columns.clone()));
 
     let button = Component::button("");

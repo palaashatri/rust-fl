@@ -167,6 +167,10 @@ pub struct TreeCellState {
 /// Creates (or configures) a component for painting a node.
 pub type TreeCellRenderer = Rc<dyn Fn(Component, &Value, TreeCellState) -> Component>;
 
+/// Modifies the renderer component of a node before it is painted or measured.
+/// Parameters are the tree, the renderer component and the state of the node.
+pub type TreeCellDecorator = Rc<dyn Fn(Component, Component, TreeCellState)>;
+
 /// A visible row.
 #[derive(Clone, Copy, Debug)]
 pub struct Row {
@@ -194,6 +198,7 @@ pub struct TreeState {
     lead: Cell<Option<NodeId>>,
     anchor: Cell<Option<NodeId>>,
     renderer: RefCell<Option<TreeCellRenderer>>,
+    decorator: RefCell<Option<TreeCellDecorator>>,
     default_renderer: Cell<Option<Component>>,
     drop: Cell<Option<TreeDropLocation>>,
     editing: Cell<Option<NodeId>>,
@@ -212,6 +217,7 @@ pub(crate) fn init(c: Component) {
         lead: Cell::new(None),
         anchor: Cell::new(None),
         renderer: RefCell::new(None),
+        decorator: RefCell::new(None),
         default_renderer: Cell::new(None),
         drop: Cell::new(None),
         editing: Cell::new(None),
@@ -268,6 +274,11 @@ impl Component {
     }
     pub fn set_tree_renderer(self, r: Option<TreeCellRenderer>) {
         *state(self).renderer.borrow_mut() = r;
+        self.tree_changed();
+    }
+    /// Sets a function that modifies the renderer components of all nodes.
+    pub fn set_tree_cell_decorator(self, d: Option<TreeCellDecorator>) {
+        *state(self).decorator.borrow_mut() = d;
         self.tree_changed();
     }
     /// Visible rows.
@@ -653,10 +664,15 @@ fn scroll_row_to_visible(c: Component, row: usize) {
 /// Invokes the renderer for a node.
 pub fn render(c: Component, value: &Value, st: TreeCellState) -> Component {
     let custom = state(c).renderer.borrow().clone();
-    match custom {
+    let r = match custom {
         Some(f) => f(c, value, st),
         None => configure_default_renderer(c, value, st),
+    };
+    let decorator = state(c).decorator.borrow().clone();
+    if let Some(d) = decorator {
+        d(c, r, st);
     }
+    r
 }
 /// Renderer component of a row.
 pub fn cell_renderer(c: Component, row: usize, focused: bool) -> Component {

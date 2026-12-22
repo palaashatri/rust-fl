@@ -270,3 +270,117 @@ fn range_slider_thumbs_are_dragged() {
     s.set_range(10, 90);
     assert_eq!((s.low_value(), s.high_value()), (10, 90));
 }
+
+#[test]
+fn check_box_tree() {
+    setup();
+    // nodes: 0 root; 1 colors with 2..=5; 6 sports with 7..=10; 11 food with 12..=15
+    let t = CheckBoxTree::new(Rc::new(flatlaf::swing::tree::DefaultTreeModel::sample()));
+    t.expand_node(1);
+    let w = show(t.component());
+    let events = Rc::new(Cell::new(0));
+    let n = events.clone();
+    t.on_check(move |_| n.set(n.get() + 1));
+    use TristateState::{Mixed, Selected, Unselected};
+    let row_height = flatlaf::swing::tree::row_bounds(t.component(), 0).unwrap().height;
+    assert_eq!(row_height, 19);
+    let click = |node: usize, dx: i32| {
+        let b = flatlaf::swing::tree::row_bounds(t.component(), t.row_of_node(node).unwrap()).unwrap();
+        click_at(w, at(t.component(), b.x + dx, b.y + b.height / 2));
+    };
+
+    // a click on the check box does not select the node
+    click(2, 5);
+    assert_eq!((t.check_state(2), t.check_state(1), t.check_state(0), t.check_state(3)), (Selected, Mixed, Mixed, Unselected));
+    assert!(t.component().selected_nodes().is_empty());
+    assert_eq!(events.get(), 1);
+    // a click on the text only selects it
+    click(3, 25);
+    assert_eq!((t.component().selected_nodes(), t.is_checked(3)), (vec![3], false));
+    // space toggles the check box of selected nodes
+    key(w, "SPACE");
+    assert_eq!(t.checked_nodes(), [2, 3]);
+
+    // partially checked nodes become checked
+    click(1, 5);
+    assert_eq!((t.checked_nodes(), t.check_state(4)), (vec![1], Selected));
+    // unchecking a child keeps its siblings checked
+    click(4, 5);
+    assert_eq!((t.checked_nodes(), t.check_state(1)), (vec![2, 3, 5], Mixed));
+    // checking the last child checks the parent
+    click(4, 5);
+    assert_eq!(t.checked_nodes(), [1]);
+    t.set_checked_nodes(&[1, 6, 11]);
+    assert_eq!((t.checked_nodes(), t.check_state(0)), (vec![0], Selected));
+    t.set_checked(13, false);
+    assert_eq!(t.checked_nodes(), [1, 6, 12, 14, 15]);
+    t.set_select_partial_on_toggling(false);
+    click(0, 5);
+    assert!(t.checked_nodes().is_empty());
+
+    // independent nodes
+    t.set_dig_in(false);
+    click(1, 5);
+    assert_eq!((t.checked_nodes(), t.check_state(2), t.check_state(0)), (vec![1], Unselected, Unselected));
+
+    // text also toggles
+    t.set_click_in_check_box_only(false);
+    click(5, 25);
+    assert_eq!((t.checked_nodes(), t.component().selected_nodes()), (vec![1, 5], vec![5]));
+
+    // disabled check boxes
+    t.set_node_check_box_enabled(Some(Rc::new(|n| n != 2)));
+    click(2, 5);
+    assert!(!t.is_checked(2));
+    t.set_check_box_enabled(false);
+    click(3, 5);
+    assert!(!t.is_checked(3));
+
+    // renderer is updated together with the tree
+    FlatDarkLaf::setup();
+    w.update_component_tree_ui();
+    w.validate();
+    assert_eq!(flatlaf::swing::tree::row_bounds(t.component(), 0).unwrap().height, 19);
+    w.dispose();
+}
+
+#[test]
+fn check_box_list() {
+    setup();
+    let l = CheckBoxList::new(["one", "two", "three"]);
+    let w = show(l.component());
+    let click = |i: usize, dx: i32| {
+        let b = flatlaf::swing::list::cell_bounds(l.component(), i).unwrap();
+        click_at(w, at(l.component(), b.x + dx, b.y + b.height / 2));
+    };
+    // rows are as high as those of a normal list
+    let height = |l: Component| flatlaf::swing::list::cell_bounds(l, 0).unwrap().height;
+    assert_eq!(height(l.component()), height(Component::list(["one"])));
+    click(1, 5);
+    assert_eq!((l.checked_indices(), l.selected_index()), (vec![1], None));
+    click(2, 30);
+    assert_eq!((l.checked_indices(), l.selected_index()), (vec![1], Some(2)));
+    l.component().list_selection().set_interval(1, 2);
+    key(w, "SPACE");
+    assert_eq!(l.checked_indices(), [2]);
+    // checked items are kept if other items are inserted or removed
+    l.insert_item(0, "zero");
+    assert_eq!(l.checked_values().iter().map(|v| v.as_str().unwrap().to_string()).collect::<Vec<_>>(), ["three"]);
+    l.remove_item(1);
+    assert_eq!(l.checked_indices(), [2]);
+    l.select_all();
+    assert_eq!(l.checked_indices(), [0, 1, 2]);
+
+    // item that checks all items
+    l.set_items([ALL_ENTRY, "a", "b"]);
+    assert!(l.checked_indices().is_empty());
+    click(0, 5);
+    assert_eq!((l.checked_indices(), l.is_checked(0)), (vec![1, 2], true));
+    click(1, 5);
+    assert_eq!((l.checked_indices(), l.is_checked(0)), (vec![2], false));
+    click(1, 5);
+    assert!(l.is_checked(0));
+    l.set_click_in_check_box_only(false);
+    click(0, 30);
+    assert_eq!((l.checked_indices(), l.selected_index()), (vec![], Some(0)));
+}

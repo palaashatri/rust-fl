@@ -10,6 +10,8 @@ use flatlaf::laf::client_properties as cp;
 use flatlaf::{FlatLaf, UIDefaults, Value};
 
 mod button;
+mod check_box_list;
+mod check_box_tree;
 mod label;
 mod painter;
 mod popup;
@@ -20,6 +22,8 @@ mod tabbed_pane;
 mod tristate_check_box;
 
 pub use button::{FlatJideButtonUI, JideButton};
+pub use check_box_list::{CheckBoxList, ALL_ENTRY};
+pub use check_box_tree::{check_box_tree_cell_renderer, CheckBoxTree};
 pub use label::{FlatJideLabelUI, JideLabel};
 pub use painter::{ButtonStyle, FlatJidePainter};
 pub use popup::{popup_menu, JidePopup};

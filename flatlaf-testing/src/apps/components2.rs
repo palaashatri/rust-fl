@@ -1,9 +1,6 @@
 //! Lists, trees and tables (port of `FlatComponents2Test`).
-//! 
-//! The tree table of SwingX is not included, because FlatLaf has no own support for it.
 
 use super::prelude::*;
-use std::collections::HashSet;
 use flatlaf::swing::dnd::{DropLocation, DropMode, Transfer, TransferData, TransferHandler};
 use flatlaf::swing::list::{self, CellState};
 use flatlaf::swing::renderer;
@@ -14,8 +11,10 @@ use flatlaf::swing::tree::{self, NodeId, TreeCellState, TreeModel};
 use flatlaf::ui::border::FlatEmptyBorder;
 use flatlaf::ui::flat;
 use flatlaf::util::geom::Rectangle;
-use flatlaf_jide_oss::{StyledLabel, TristateCheckBox, TristateState};
-use flatlaf_swingx::set_column_control_visible;
+use flatlaf_jide_oss::{check_box_tree_cell_renderer, CheckBoxTree, StyledLabel};
+use flatlaf_swingx::highlighter::{self, predicate, Highlighter};
+use flatlaf_swingx::{default_tree_renderer, FileSystemModel, JXTable, JXTree, JXTreeTable};
+use regex::Regex;
 
 #[allow(dead_code)]
 pub struct Form {
@@ -30,9 +29,11 @@ pub struct Form {
     pub tree1: Component,
     pub tree2: Component,
     pub x_table1_scroll_pane: Component,
-    pub x_table1: Component,
-    pub x_tree1: Component,
-    pub check_box_tree1: Component,
+    pub x_table1: JXTable,
+    pub x_tree1: JXTree,
+    pub check_box_tree1: CheckBoxTree,
+    pub x_tree_table1_scroll_pane: Component,
+    pub x_tree_table1: JXTreeTable,
     pub general_options_panel: Component,
     pub rounded_selection_check_box: Component,
     pub top_selection_insets_check_box: Component,
@@ -101,15 +102,18 @@ impl Form {
         let tree2 = Component::tree(Rc::new(DefaultTreeModel::sample()));
         let label1 = Component::label("");
         let x_table1_scroll_pane = Component::new(Kind::ScrollPane);
-        let x_table1 = Component::table(Rc::new(DefaultTableModel::default()));
+        let x_table1 = JXTable::new(Rc::new(DefaultTableModel::default()));
         let panel4 = Component::panel(FlowLayout::centered());
         let label3 = Component::label("");
         let label4 = Component::label("");
         let label5 = Component::label("");
         let scroll_pane5 = Component::new(Kind::ScrollPane);
-        let x_tree1 = Component::tree(Rc::new(DefaultTreeModel::sample()));
+        let x_tree1 = JXTree::new(Rc::new(DefaultTreeModel::sample()));
         let scroll_pane6 = Component::new(Kind::ScrollPane);
-        let check_box_tree1 = Component::tree(Rc::new(DefaultTreeModel::sample()));
+        let check_box_tree1 = CheckBoxTree::new(Rc::new(DefaultTreeModel::sample()));
+        let label2 = Component::label("");
+        let x_tree_table1_scroll_pane = Component::new(Kind::ScrollPane);
+        let x_tree_table1 = JXTreeTable::new(Rc::new(FileSystemModel::new(".")));
         let general_options_panel = Component::panel(FlowLayout::centered());
         let rounded_selection_check_box = Component::check_box("");
         let label6 = Component::label("");
@@ -223,7 +227,7 @@ impl Form {
         this.add_to(scroll_pane4, "cell 2 2");
         label1.set_text("JXTable:");
         this.add_to(label1, "cell 3 2,aligny top,growy 0");
-        x_table1_scroll_pane.set_viewport_view(Some(x_table1));
+        x_table1_scroll_pane.set_viewport_view(Some(x_table1.component()));
         this.add_to(x_table1_scroll_pane, "cell 4 2 2 1");
         panel4.set_layout(Some(MigLayout::new(
             "insets 0,hidemode 3",
@@ -237,12 +241,16 @@ impl Form {
         label5.set_text("(JIDE)");
         panel4.add_to(label5, "cell 0 2");
         this.add_to(panel4, "cell 0 3");
-        on_tree_click(x_tree1);
-        scroll_pane5.set_viewport_view(Some(x_tree1));
+        on_tree_click(x_tree1.component());
+        scroll_pane5.set_viewport_view(Some(x_tree1.component()));
         this.add_to(scroll_pane5, "cell 1 3");
-        on_tree_click(check_box_tree1);
-        scroll_pane6.set_viewport_view(Some(check_box_tree1));
+        on_tree_click(check_box_tree1.component());
+        scroll_pane6.set_viewport_view(Some(check_box_tree1.component()));
         this.add_to(scroll_pane6, "cell 2 3");
+        label2.set_text("JXTreeTable:");
+        this.add_to(label2, "cell 3 3,aligny top,growy 0");
+        x_tree_table1_scroll_pane.set_viewport_view(Some(x_tree_table1.component()));
+        this.add_to(x_tree_table1_scroll_pane, "cell 4 3 2 1");
         general_options_panel.set_border(titled_border("General Control"));
         general_options_panel.put_client_property("FlatLaf.internal.testing.ignore", true);
         general_options_panel.set_layout(Some(MigLayout::new(
@@ -302,7 +310,7 @@ impl Form {
         )));
         tree_renderer_label.set_text("Renderer:");
         tree_options_panel.add_to(tree_renderer_label, "cell 0 0");
-        tree_renderer_combo_box.set_combo_items(strings(&["default", "defaultSubclass", "defaultWithIcons", "defaultWithIcon", "label", "wide", "jideCheckBox", "jideStyled"]));
+        tree_renderer_combo_box.set_combo_items(strings(&["default", "defaultSubclass", "defaultWithIcons", "defaultWithIcon", "label", "wide", "swingxDefault", "jideCheckBox", "jideStyled"]));
         tree_options_panel.add_to(tree_renderer_combo_box, "cell 0 0");
         tree_wide_selection_check_box.set_text("wide selection");
         tree_options_panel.add_to(tree_wide_selection_check_box, "cell 0 1");
@@ -378,6 +386,8 @@ impl Form {
             x_table1,
             x_tree1,
             check_box_tree1,
+            x_tree_table1_scroll_pane,
+            x_tree_table1,
             general_options_panel,
             rounded_selection_check_box,
             top_selection_insets_check_box,
@@ -492,15 +502,10 @@ impl FlatComponents2Test {
             tree.set_tree_model(t.tree_model.clone());
             expand_rows(tree, 0);
         }
-        init_check_box_tree(t.check_box_tree1);
-        // JXTree always shows icons
-        for (prop, key) in [("leafIcon", "Tree.leafIcon"), ("openIcon", "Tree.openIcon"), ("closedIcon", "Tree.closedIcon")] {
-            t.x_tree1.set_prop(prop, icon(key));
-        }
-        for table in t.all_tables() {
-            table.set_table_model(t.table_model.clone());
-            init_table_editors(table);
-        }
+        t.table1.set_table_model(t.table_model.clone());
+        t.x_table1.set_table_model(t.table_model.clone());
+        init_table_editors(t.table1);
+        init_table_editors(t.x_table1.component());
 
         // table header popup menu
         let popup_menu = Component::new_popup_menu();
@@ -524,8 +529,18 @@ impl FlatComponents2Test {
             });
         }
 
-        init_highlighters(t.x_table1);
-        set_column_control_visible(t.x_table1, true);
+        // JXTable
+        let highlighters = vec![
+            highlighter::simple_striping(),
+            Highlighter::colors(predicate::pattern(Regex::new("^J").unwrap(), Some(2), None), None, Some(Color::MAGENTA), None, Some(Color::MAGENTA)),
+            Highlighter::color(predicate::rollover_row(), Some(Color::CYAN), None),
+            Highlighter::shading(predicate::column(&[1])),
+        ];
+        t.x_table1.set_highlighters(highlighters.clone());
+        t.x_table1.set_column_control_visible(true);
+
+        // JXTreeTable
+        t.x_tree_table1.table().set_highlighters(highlighters);
 
         // drop mode
         init_enum_combo_box(t.drop_mode_combo_box, &DROP_MODES.map(|m| m.name()), false);
@@ -554,10 +569,10 @@ impl FlatComponents2Test {
         [self.list1, self.list2]
     }
     fn all_trees(&self) -> [Component; 4] {
-        [self.tree1, self.tree2, self.x_tree1, self.check_box_tree1]
+        [self.tree1, self.tree2, self.x_tree1.component(), self.check_box_tree1.component()]
     }
-    fn all_tables(&self) -> [Component; 2] {
-        [self.table1, self.x_table1]
+    fn all_tables(&self) -> [Component; 3] {
+        [self.table1, self.x_table1.component(), self.x_tree_table1.component()]
     }
     fn all_tables_incl_row_header(&self) -> impl Iterator<Item = Component> {
         self.all_tables().into_iter().chain(self.row_header_table1.get())
@@ -609,12 +624,13 @@ impl FlatComponents2Test {
     }
     fn table_row_count_changed(&self) {
         self.table_model.row_count.set(self.table_row_count_spinner.spinner_value().as_int().unwrap_or(0) as usize);
-        self.all_tables_incl_row_header().for_each(|t| t.table_data_changed());
+        [self.table1, self.x_table1.component()].into_iter().chain(self.row_header_table1.get()).for_each(|t| t.table_data_changed());
     }
     fn change_column_count(&self, add: bool) {
         let count = &self.table_model.column_count;
         count.set(if add { (count.get() + 1).min(COLUMNS.len()) } else { count.get().saturating_sub(1) });
-        self.all_tables().iter().for_each(|t| t.set_table_model(self.table_model.clone()));
+        self.table1.set_table_model(self.table_model.clone());
+        self.x_table1.set_table_model(self.table_model.clone());
     }
     fn rounded_selection_changed(&self) {
         let mut style = String::new();
@@ -640,10 +656,10 @@ impl FlatComponents2Test {
     }
     fn dnd_changed(&self) {
         let dnd = self.dnd_check_box.is_selected();
-        for c in [self.list1, self.list2, self.tree1, self.tree2, self.table1, self.x_table1] {
+        for c in [self.list1, self.list2, self.tree1, self.tree2].into_iter().chain(self.all_tables()) {
             c.set_prop("dragEnabled", dnd);
         }
-        for c in [self.list1, self.tree1, self.table1, self.x_table1] {
+        for c in [self.list1, self.tree1].into_iter().chain(self.all_tables()) {
             c.set_transfer_handler(if dnd { Some(Rc::new(DummyTransferHandler)) } else { None });
         }
     }
@@ -697,14 +713,15 @@ impl FlatComponents2Test {
     fn tree_renderer_changed(&self) {
         let sel = self.tree_renderer_combo_box.selected_item();
         let sel = sel.as_str().unwrap_or_default();
-        for tree in [self.tree1, self.tree2, self.x_tree1] {
+        for tree in [self.tree1, self.tree2, self.x_tree1.component()] {
             tree.set_tree_renderer(match sel {
                 "defaultSubclass" => Some(test_default_tree_cell_renderer(None)),
                 "defaultWithIcons" => Some(test_default_tree_cell_renderer(Some(true))),
                 "defaultWithIcon" => Some(test_default_tree_cell_renderer(Some(false))),
                 "label" => Some(label_tree_cell_renderer()),
                 "wide" => Some(wide_tree_cell_renderer()),
-                "jideCheckBox" => Some(check_box_tree_cell_renderer(|_| TristateState::Unselected)),
+                "swingxDefault" => Some(default_tree_renderer()),
+                "jideCheckBox" => Some(check_box_tree_cell_renderer(None)),
                 "jideStyled" => Some(styled_tree_cell_renderer()),
                 _ => None,
             });
@@ -763,7 +780,7 @@ impl FlatComponents2Test {
         laf::update_ui_later();
     }
     fn table_header_button_changed(self: &Rc<Self>) {
-        for sp in [self.table1_scroll_pane, self.x_table1_scroll_pane] {
+        for sp in [self.table1_scroll_pane, self.x_table1_scroll_pane, self.x_tree_table1_scroll_pane] {
             let button = self.table_header_button_check_box.is_selected().then(|| {
                 let button = Component::button("");
                 button.set_icon(icon("Menu.arrowIcon"));
@@ -1084,75 +1101,6 @@ fn styled_tree_cell_renderer() -> tree::TreeCellRenderer {
     })
 }
 
-/// Shows a check box before the text.
-fn check_box_tree_cell_renderer(state: impl Fn(NodeId) -> TristateState + 'static) -> tree::TreeCellRenderer {
-    let r = Component::panel(BorderLayout::new(0, 0));
-    r.set_opaque(false);
-    let check_box = TristateCheckBox::new("");
-    check_box.set_opaque(false);
-    r.add_to(check_box.component(), WEST);
-    let label = Component::label("");
-    r.add_to(label, BORDER_CENTER);
-    Rc::new(move |tree, value, st| {
-        check_box.set_state(state(st.node));
-        check_box.set_enabled(tree.is_enabled());
-        label.set_enabled(tree.is_enabled());
-        label.set_text(value.as_str().unwrap_or_default());
-        label.set_foreground(if st.selected { renderer::selection_colors(tree).1 } else { tree.foreground() });
-        r
-    })
-}
-
-/// Shows check boxes that can be clicked (like `CheckBoxTree` of JIDE).
-/// A folder is checked if all its nodes are checked.
-fn init_check_box_tree(tree: Component) {
-    fn leafs(m: &dyn TreeModel, node: NodeId, result: &mut Vec<NodeId>) {
-        if m.is_leaf(node) {
-            result.push(node);
-        }
-        (0..m.child_count(node)).filter_map(|i| m.child(node, i)).for_each(|c| leafs(m, c, result));
-    }
-    let checked: Rc<RefCell<HashSet<NodeId>>> = Rc::default();
-    let state = {
-        let checked = checked.clone();
-        move |node| {
-            let mut nodes = Vec::new();
-            leafs(&*tree.tree_model(), node, &mut nodes);
-            let checked = checked.borrow();
-            match nodes.iter().filter(|n| checked.contains(n)).count() {
-                0 => TristateState::Unselected,
-                n if n == nodes.len() => TristateState::Selected,
-                _ => TristateState::Mixed,
-            }
-        }
-    };
-    tree.set_tree_renderer(Some(check_box_tree_cell_renderer(state.clone())));
-    let check_box_width = Component::check_box("").preferred_size().width;
-    flatlaf::ui::add_event_handler(
-        tree,
-        Rc::new(move |tree, e| {
-            let Event::Mouse(m) = e else { return false };
-            if m.kind != MouseEventKind::Pressed || !m.is_left() || !tree.is_enabled() {
-                return false;
-            }
-            let Some(row) = tree::closest_row(tree, m.y) else { return false };
-            let (Some(b), Some(node)) = (tree::row_bounds(tree, row), tree.node_of_row(row)) else { return false };
-            if !Rectangle::new(b.x, b.y, check_box_width, b.height).contains(m.x, m.y) {
-                return false;
-            }
-            let mut nodes = Vec::new();
-            leafs(&*tree.tree_model(), node, &mut nodes);
-            if state(node) == TristateState::Selected {
-                checked.borrow_mut().retain(|n| !nodes.contains(n));
-            } else {
-                checked.borrow_mut().extend(nodes);
-            }
-            tree.repaint();
-            true
-        }),
-    );
-}
-
 /// Tree model that adds or removes nodes in steps of 20.
 struct TestTreeModel {
     model: DefaultTreeModel,
@@ -1343,32 +1291,4 @@ fn combo_box_table_cell_renderer() -> table::TableCellRenderer {
         r.set_border(None);
         r
     })
-}
-
-/// Colors some cells of a table (like `JXTable.setHighlighters()`).
-fn init_highlighters(table: Component) {
-    for class in [ColumnClass::Object, ColumnClass::Number, ColumnClass::Boolean] {
-        let r = renderer::new_default_renderer();
-        table.set_default_table_renderer(
-            class,
-            Some(Rc::new(move |table, value, st| {
-                table::configure_default_renderer(r, table, value, st, class);
-                r.set_prop("horizontalAlignment", match class {
-                    ColumnClass::Number => RIGHT,
-                    ColumnClass::Boolean => CENTER,
-                    _ => LEADING,
-                });
-                let row = st.row.unwrap_or(0);
-                let starts_with_j = table.table_model().value_at(table.convert_row_to_model(row), 2).as_str().is_some_and(|s| s.starts_with('J'));
-                if starts_with_j {
-                    r.set_foreground(Some(Color::MAGENTA));
-                }
-                if !st.selected && row % 2 == 1 {
-                    r.set_background(ui_manager::get_color("UIColorHighlighter.stripingBackground"));
-                    r.set_opaque(true);
-                }
-                r
-            })),
-        );
-    }
 }
