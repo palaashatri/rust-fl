@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "flatlaf-core",
+    "flatlaf-extras",
     "flatlaf-fonts/flatlaf-fonts-inter",
     "flatlaf-fonts/flatlaf-fonts-jetbrains-mono",
     "flatlaf-fonts/flatlaf-fonts-roboto",
@@ -22,6 +23,7 @@ authors = ["rust-fl contributors"]
 
 [workspace.dependencies]
 flatlaf = { path = "flatlaf-core" }
+flatlaf-extras = { path = "flatlaf-extras" }
 flatlaf-fonts-inter = { path = "flatlaf-fonts/flatlaf-fonts-inter" }
 flatlaf-fonts-jetbrains-mono = { path = "flatlaf-fonts/flatlaf-fonts-jetbrains-mono" }
 flatlaf-fonts-roboto = { path = "flatlaf-fonts/flatlaf-fonts-roboto" }
@@ -32,6 +34,7 @@ flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
 flatlaf-winit = { path = "flatlaf-winit" }
 indexmap = "2"
 tiny-skia = "0.12"
+resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }
 fontdue = "0.9"
 fontdb = "0.24"
 ttf-parser = "0.25"

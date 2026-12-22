@@ -122,6 +122,9 @@ impl WindowHost for Host {
         }
         STATE.with(|s| s.monitor.borrow().as_ref().map(|m| monitor_bounds(m, m.scale_factor())))
     }
+    fn scale_factor(&self, w: Component) -> f32 {
+        native_window(w).map_or(1.0, |n| n.scale_factor() as f32)
+    }
     fn exit(&self) {
         request_exit();
     }

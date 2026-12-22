@@ -250,6 +250,12 @@ pub fn face_for(font: &Font) -> Option<FaceRef> {
     face(font.family(), font.style())
 }
 
+/// Copy of the font database with all system and registered fonts,
+/// for libraries that lay out text on their own.
+pub fn font_database() -> fontdb::Database {
+    with_db(|sys| sys.db.clone())
+}
+
 /// Fallback faces used for characters missing in a face.
 pub fn fallback_faces() -> Vec<FaceRef> {
     with_db(|sys| {

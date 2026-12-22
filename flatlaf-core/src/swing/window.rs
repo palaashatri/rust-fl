@@ -130,6 +130,10 @@ pub trait WindowHost {
     fn screen_bounds(&self, _w: Option<Component>) -> Option<Rectangle> {
         None
     }
+    /// Scale factor of the screen that contains the window.
+    fn scale_factor(&self, _w: Component) -> f32 {
+        1.0
+    }
     fn exit(&self) {}
 }
 
@@ -148,6 +152,10 @@ pub fn set_window_host(h: Option<Rc<dyn WindowHost>>) {
 }
 pub(crate) fn host() -> Option<Rc<dyn WindowHost>> {
     HOST.with(|h| h.borrow().clone())
+}
+/// Scale factor of the screen that contains the window (number of pixels per logical unit).
+pub fn scale_factor(w: Component) -> f32 {
+    host().map_or(1.0, |h| h.scale_factor(w))
 }
 /// Visible windows.
 pub fn windows() -> Vec<Component> {

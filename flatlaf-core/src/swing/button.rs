@@ -283,6 +283,19 @@ pub fn button_group(b: Component) -> Option<ButtonGroup> {
     b.client_property(BUTTON_GROUP).as_object::<ButtonGroup>().cloned()
 }
 
+//---- toggle handler ----
+
+/// Function that changes the state of a toggle button when it is clicked.
+pub type ToggleHandler = Rc<dyn Fn(Component)>;
+
+const TOGGLE_HANDLER: &str = "__flatlaf.toggleHandler";
+
+/// Replaces what happens if a toggle button or check box is clicked, e.g. for buttons that have
+/// more than two states (replaces overriding `ToggleButtonModel.setSelected()`).
+pub fn set_toggle_handler(c: Component, handler: Option<ToggleHandler>) {
+    c.put_client_property(TOGGLE_HANDLER, handler.map(|f| Value::Object(Rc::new(f))));
+}
+
 //---- behavior (BasicButtonListener) ----
 
 pub(crate) fn release(c: Component) {
@@ -291,7 +304,14 @@ pub(crate) fn release(c: Component) {
     c.set_armed(false);
     if fire {
         if c.kind().is_toggle() {
-            c.set_selected(!c.is_selected());
+            let handler = c.client_property(TOGGLE_HANDLER);
+            match handler.as_object::<ToggleHandler>() {
+                Some(f) => (f.clone())(c),
+                None => c.set_selected(!c.is_selected()),
+            }
+        }
+        if !c.is_alive() {
+            return;
         }
         c.fire(ListenerKind::Action);
     }

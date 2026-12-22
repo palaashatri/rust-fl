@@ -1,0 +1,18 @@
+//! Extras for FlatLaf (port of `flatlaf-extras`).
+//!
+//! - [`FlatSVGIcon`]: SVG icons that adapt their colors to the current theme
+//! - [`svg_utils`]: window icons and images from SVG files
+//! - [`animated_laf_change`]: blends the old and the new theme when switching themes
+//! - [`components`]: components with typed access to client properties
+//! - [`desktop`]: handlers for items of the macOS application menu
+
+pub mod animated_laf_change;
+pub mod components;
+pub mod desktop;
+pub mod resources;
+mod svg_document;
+mod svg_icon;
+pub mod svg_utils;
+
+pub use svg_document::SvgDocument;
+pub use svg_icon::{ColorFilter, FlatSVGIcon};
