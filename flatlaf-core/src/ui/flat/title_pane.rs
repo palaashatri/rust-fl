@@ -634,8 +634,8 @@ impl FlatTitlePane {
     fn mouse_event(&self, e: &MouseEvent) {
         let Some(w) = self.window.get() else { return };
         match e.kind {
-            // on Linux, when using native library, the window menu is shown on right click
-            MouseEventKind::Pressed if e.popup_trigger => {
+            // show window menu on right click (on Windows when releasing the button)
+            MouseEventKind::Pressed | MouseEventKind::Released if e.popup_trigger => {
                 if let Some(h) = window::host() {
                     h.show_window_menu(w, Point::new(e.window_x, e.window_y));
                 }

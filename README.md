@@ -97,7 +97,6 @@ Not included:
 
 - SwingX `JXTable`, `JXTreeTable`, `JXTree` and `JXStatusBar`; JIDE `CheckBoxTree` and `CheckBoxList`
 - LCD (subpixel) text antialiasing, translucent windows, HTML in titles of titled borders
-- Windows: snap layouts when hovering the maximize button of title bars that are painted by FlatLaf
 - the tools of the demo and of the testing module that generate Java source code or test other Java look and feels
 
 Behaves differently:
@@ -113,8 +112,10 @@ Behaves differently:
   and of all IntelliJ themes with dumps that were created by the Java version.
 - Components were compared with images that were rendered by the Java version.
   Small differences of text widths (1 to 2 pixels) remain.
-- The windows were used on Linux with X11 only. The code for Windows and macOS is compiled and its unit tests are run by CI,
-  but nobody has looked at it on a screen yet. This also applies to Wayland and input methods.
+- The windows were used mostly on Linux with X11. The Windows version was tried with Wine.
+  On Linux, Windows and macOS, CI runs the unit tests and a smoke test (`flatlaf-winit/examples/smoke.rs`)
+  that opens windows and searches for them in screenshots. Not tested on a screen: Wayland, input methods,
+  and features of the window system that Wine does not have (e.g. snap layouts of Windows 11).
 
 ```sh
 cargo test --workspace

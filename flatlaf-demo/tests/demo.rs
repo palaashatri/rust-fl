@@ -1,7 +1,8 @@
 use flatlaf::laf::{self, system_properties, themes};
 use flatlaf::swing::window;
-use flatlaf::ui::component::Kind;
+use flatlaf::ui::component::{set_repaint_hook, set_revalidate_hook, Kind};
 use flatlaf::Component;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 fn descendants(c: Component, kind: Kind, out: &mut Vec<Component>) {
@@ -11,6 +12,32 @@ fn descendants(c: Component, kind: Kind, out: &mut Vec<Component>) {
         }
         descendants(x, kind, out);
     }
+}
+
+/// Layout must not invalidate visible components again.
+fn assert_valid(c: Component) {
+    for x in c.children().into_iter().filter(|x| x.is_visible()) {
+        assert!(x.is_valid(), "{:?} {:?} in {:?}", x.kind(), x.bounds(), c.kind());
+        assert_valid(x);
+    }
+}
+
+/// Painting must not request another repaint or layout, otherwise the window is painted all the time.
+fn assert_painting_is_idle(w: Component) {
+    let paint = || flatlaf::graphics::Image::paint(w.width() as u32, w.height() as u32, |g| w.paint(g)).is_some();
+    assert_valid(w);
+    // icons and views may be created when painting for the first time
+    assert!(paint());
+    let requests: Rc<RefCell<Vec<String>>> = Rc::default();
+    let r = requests.clone();
+    set_repaint_hook(Some(Rc::new(move |c, area| r.borrow_mut().push(format!("repaint {:?} {area:?}", c.kind())))));
+    let r = requests.clone();
+    set_revalidate_hook(Some(Rc::new(move |c| r.borrow_mut().push(format!("revalidate {:?}", c.kind())))));
+    assert!(paint());
+    set_repaint_hook(None);
+    set_revalidate_hook(None);
+    let requests = requests.borrow();
+    assert!(requests.is_empty(), "{} requests, first ones: {:#?}", requests.len(), &requests[..requests.len().min(5)]);
 }
 
 /// Creates the main window without a windowing system, uses it with several themes and closes it.
@@ -42,7 +69,7 @@ fn main_window() {
         for i in 0..main.tab_count() {
             main.set_selected_tab(Some(i));
             w.validate();
-            assert!(flatlaf::graphics::Image::paint(w.width() as u32, w.height() as u32, |g| w.paint(g)).is_some());
+            assert_painting_is_idle(w);
         }
     }
 

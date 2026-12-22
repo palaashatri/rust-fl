@@ -745,8 +745,11 @@ impl FlatTabbedPaneUI {
         *self.rects.borrow_mut() = rects;
         *self.runs.borrow_mut() = if count > 0 { vec![0] } else { vec![] };
         if let Some(p) = self.tab_panel.get() {
-            p.set_preferred_size(Some(total));
-            p.invalidate();
+            // not requesting another layout because this is invoked while doing layout or painting
+            p.with_mut(|d| {
+                d.preferred_size = Some(total);
+                d.valid = false;
+            });
         }
     }
 

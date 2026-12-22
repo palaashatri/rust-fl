@@ -734,7 +734,10 @@ impl Component {
             self.invalidate_self();
         }
         if let Some(p) = self.parent() {
-            p.repaint_rect(old.union(&r));
+            // renderers are moved while painting, which must not cause another repaint
+            if !self.is_in_cell_renderer() {
+                p.repaint_rect(old.union(&r));
+            }
         } else {
             self.repaint();
             if self.kind().is_window() {
@@ -841,7 +844,7 @@ impl Component {
                     return;
                 }
             }
-            if let Some(p) = self.parent() {
+            if let Some(p) = self.parent().filter(|_| !self.is_in_cell_renderer()) {
                 p.invalidate();
                 p.repaint_rect(self.bounds());
             }
@@ -1478,11 +1481,12 @@ impl Component {
         self.run_in_scope(|| {
             if !self.is_valid() {
                 self.do_layout();
-                self.with_mut(|d| d.valid = true);
             }
             for ch in self.children() {
                 ch.validate();
             }
+            // at the end because layouts of children may invalidate ancestors (e.g. when changing the visibility)
+            self.with_mut(|d| d.valid = true);
         });
     }
 

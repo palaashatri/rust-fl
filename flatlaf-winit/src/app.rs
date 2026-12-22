@@ -90,6 +90,7 @@ struct Native {
     ime_allowed: bool,
     /// title bar on macOS
     title_bar: Option<macos::TitleBar>,
+    title_bar_buttons: windows::TitleBarButtons,
 }
 
 impl Native {
@@ -268,6 +269,7 @@ impl App {
             cursor: Cursor::Default,
             ime_allowed: false,
             title_bar: None,
+            title_bar_buttons: Default::default(),
         });
         let n = self.natives.last().unwrap();
         if let Content::Popup(p) = &n.content {
@@ -767,6 +769,33 @@ fn sync_mac_title_bar(n: &mut Native, w: Component) {
     }
 }
 
+/// Tells Windows the bounds of the title bar buttons, which is needed for snap layouts.
+fn sync_title_bar_buttons(n: &mut Native, w: Component) {
+    if !windows::is_loaded() {
+        return;
+    }
+    let title_pane = window::root_pane(w).and_then(flatlaf::ui::flat::root_pane::title_pane);
+    let buttons = title_pane.filter(|_| window::modal_blocker(w).is_none()).map(|t| {
+        // the resize areas at the edges of the window are above the buttons
+        let resizable = w.prop_bool("resizable") && !window::is_maximized(w) && !window::is_full_screen(w);
+        let border = if resizable { flatlaf::util::ui_scale::scale(flatlaf::ui::flat_ui_utils::ui_int("RootPane.borderDragThickness", 5)) } else { 0 };
+        let area = Rectangle::new(border, border, w.width() - border * 2, w.height() - border * 2);
+        let s = n.scale();
+        let bounds = |b: Component| {
+            let l = b.location_in_root();
+            let r = Rectangle::new(l.x, l.y, b.width(), b.height()).intersection(&area);
+            let p = |v: i32| (v as f64 * s).round() as i32;
+            (b.is_showing() && !r.is_empty()).then(|| Rectangle::new(p(r.x), p(r.y), p(r.right()) - p(r.x), p(r.bottom()) - p(r.y)))
+        };
+        windows::TitleBarButtons { minimize: bounds(t.iconify_button), maximize: bounds(t.maximize_button).or_else(|| bounds(t.restore_button)), close: bounds(t.close_button) }
+    });
+    let buttons = buttons.unwrap_or_default();
+    if n.title_bar_buttons != buttons {
+        n.title_bar_buttons = buttons;
+        windows::set_title_bar_buttons(&n.window, buttons);
+    }
+}
+
 /// Whether the mouse is in the area of the native title bar, and not at a component that handles mouse events.
 fn is_mac_title_bar_caption_at(n: &Native, w: Component, p: Point) -> bool {
     n.title_bar.is_some_and(|t| t.full_window_content)
@@ -818,6 +847,7 @@ fn sync_window(n: &mut Native, w: Component) {
     }
 
     sync_mac_title_bar(n, w);
+    sync_title_bar_buttons(n, w);
 
     // icon (dialogs use the icon of the owner)
     let images = std::iter::successors(Some(w), |w| window::owner(*w)).map(window::icon_images).find(|i| !i.is_empty()).unwrap_or_default();

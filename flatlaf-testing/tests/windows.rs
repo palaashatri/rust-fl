@@ -8,7 +8,7 @@ use flatlaf::swing::layout::{FlowAlign, FlowLayout, CENTER, NORTH};
 use flatlaf::swing::window::{self, CloseOperation};
 use flatlaf::swing::{button, input, option_pane};
 use flatlaf::ui::component::Cursor;
-use flatlaf::ui::event::{KeyEvent, KeyEventKind, MouseButton::Left};
+use flatlaf::ui::event::{KeyEvent, KeyEventKind, MouseButton::{Left, Right}};
 use flatlaf::ui::flat::{internal_frame, root_pane, title_pane::FlatTitlePane};
 use flatlaf::ui::{focus, popup, timer, Component, Kind};
 use flatlaf::util::geom::{Point, Rectangle};
@@ -90,6 +90,35 @@ fn title_pane_buttons() {
     click(f, t.close_button);
     assert!(!f.is_alive());
     assert_eq!(asked.get(), 2);
+}
+
+#[test]
+fn right_click_shows_window_menu() {
+    struct Host(Rc<Cell<i32>>);
+    impl window::WindowHost for Host {
+        fn window_shown(&self, _w: Component) {}
+        fn window_hidden(&self, _w: Component) {}
+        fn show_window_menu(&self, _w: Component, _p: Point) {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    let (f, t) = frame();
+    let count = Rc::new(Cell::new(0));
+    window::set_window_host(Some(Rc::new(Host(count.clone()))));
+    let p = center(t.title_label);
+    // Windows shows popup menus when releasing the button, others when pressing it
+    for (platform, pressed, released) in [(Platform::Linux, 1, 0), (Platform::Windows, 0, 1)] {
+        set_platform_override(Some(platform));
+        count.set(0);
+        input::mouse_moved(f, p, 0);
+        input::mouse_pressed(f, p, Right, 0);
+        assert_eq!(count.get(), pressed);
+        input::mouse_released(f, p, Right, 0);
+        assert_eq!(count.get(), pressed + released);
+    }
+    window::set_window_host(None);
+    window::close(f);
 }
 
 #[test]
