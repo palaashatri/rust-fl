@@ -105,8 +105,18 @@ pub fn focus_cycle(root: Component) -> Vec<Component> {
     v
 }
 
+const TRAVERSAL_EXCLUDED: &str = "focusTraversalExcluded";
+
+impl Component {
+    /// Excludes the children of a container from focus traversal with the Tab key. They still can get the
+    /// focus with the mouse (like a `FocusTraversalPolicyProvider` with a policy that has no components).
+    pub fn set_focus_traversal_excluded(self, excluded: bool) {
+        self.set_prop(TRAVERSAL_EXCLUDED, excluded);
+    }
+}
+
 fn collect(c: Component, v: &mut Vec<Component>) {
-    if !c.is_visible() {
+    if !c.is_visible() || c.prop_bool(TRAVERSAL_EXCLUDED) {
         return;
     }
     // split panes get the focus only for resizing with the keyboard

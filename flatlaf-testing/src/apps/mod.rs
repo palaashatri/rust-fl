@@ -39,8 +39,10 @@ mod rounded_scroll_pane;
 mod scaled_image_icon;
 mod sub_menus;
 mod system_colors;
+mod text_components;
 mod text_select_all_on_focus;
 mod tool_bar;
+mod typography;
 
 pub use frame::*;
 
@@ -84,8 +86,10 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatScaledImageIconTest", scaled_image_icon::show),
     ("FlatSubMenusTest", sub_menus::FlatSubMenusTest::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
+    ("FlatTextComponentsTest", text_components::FlatTextComponentsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),
     ("FlatToolBarTest", tool_bar::FlatToolBarTest::show),
+    ("FlatTypographyTest", typography::FlatTypographyTest::show),
 ];
 
 /// Returns the name and function of a test window. The prefix `Flat` and the suffix `Test` may be omitted.
