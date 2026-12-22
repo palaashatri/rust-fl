@@ -23,13 +23,44 @@ struct LegacyFace {
     style: i32,
 }
 
-pub type FaceRef = Arc<fontdue::Font>;
+/// Parsed font face.
+pub struct Face {
+    font: fontdue::Font,
+    id: fontdb::ID,
+    shaper_font: OnceLock<Option<harfrust::Font>>,
+    /// includes glyphs that are only used for substitutions
+    all_glyphs: OnceLock<Option<fontdue::Font>>,
+}
+
+pub type FaceRef = Arc<Face>;
+
+impl std::ops::Deref for Face {
+    type Target = fontdue::Font;
+
+    fn deref(&self) -> &fontdue::Font {
+        &self.font
+    }
+}
+
+impl Face {
+    /// Font for drawing glyphs of shaped text.
+    pub(crate) fn shaped_glyphs(&self) -> &fontdue::Font {
+        let load = || with_db(|sys| sys.db.with_face_data(self.id, |data, index| parse_font(data, index, true)).flatten());
+        self.all_glyphs.get_or_init(load).as_ref().unwrap_or(&self.font)
+    }
+
+    /// Font for shaping complex text (Arabic, Hebrew, Indic, Thai, ...).
+    pub(crate) fn shaper_font(&self) -> Option<&harfrust::Font> {
+        self.shaper_font.get_or_init(|| with_db(|sys| sys.db.with_face_data(self.id, |data, index| harfrust::Font::new(data.to_vec(), index)).flatten())).as_ref()
+    }
+}
 
 struct FontSystem {
     db: fontdb::Database,
     /// face and style bits that need to be synthesized
     cache: HashMap<(String, i32), Option<(FaceRef, i32)>>,
     fallbacks: Option<Vec<FaceRef>>,
+    char_faces: HashMap<char, Option<FaceRef>>,
     /// family names of faces as used by Java, see [`legacy_family`]
     legacy: HashMap<fontdb::ID, Option<LegacyFace>>,
     system_loaded: bool,
@@ -37,7 +68,7 @@ struct FontSystem {
 
 fn system() -> &'static Mutex<FontSystem> {
     static SYS: OnceLock<Mutex<FontSystem>> = OnceLock::new();
-    SYS.get_or_init(|| Mutex::new(FontSystem { db: fontdb::Database::new(), cache: HashMap::new(), fallbacks: None, legacy: HashMap::new(), system_loaded: false }))
+    SYS.get_or_init(|| Mutex::new(FontSystem { db: fontdb::Database::new(), cache: HashMap::new(), fallbacks: None, char_faces: HashMap::new(), legacy: HashMap::new(), system_loaded: false }))
 }
 
 fn with_db<R>(f: impl FnOnce(&mut FontSystem) -> R) -> R {
@@ -99,6 +130,7 @@ fn register_source(source: fontdb::Source) -> bool {
         let ids = sys.db.load_font_source(source);
         sys.cache.clear();
         sys.fallbacks = None;
+        sys.char_faces.clear();
         !ids.is_empty()
     })
 }
@@ -291,6 +323,26 @@ pub fn fallback_faces() -> Vec<FaceRef> {
     })
 }
 
+/// Searches all fonts for a face that contains a char, for chars that are not in the [`fallback_faces`].
+pub fn face_with_char(c: char) -> Option<FaceRef> {
+    with_db(|sys| {
+        if let Some(f) = sys.char_faces.get(&c) {
+            return f.clone();
+        }
+        // faces that are already used for other chars
+        let mut face = sys.char_faces.values().flatten().find(|f| f.has_glyph(c)).cloned();
+        if face.is_none() {
+            let mut faces: Vec<&fontdb::FaceInfo> = sys.db.faces().collect();
+            // prefer regular faces, use bitmap-like fonts last
+            faces.sort_by_key(|f| (f.families.first().is_some_and(|n| n.0.starts_with("Unifont") || n.0.contains("LastResort")), f.style != fontdb::Style::Normal, f.weight.0.abs_diff(400), f.monospaced));
+            let has_char = |id| sys.db.with_face_data(id, |data, index| ttf_parser::Face::parse(data, index).is_ok_and(|f| f.glyph_index(c).is_some())).unwrap_or(false);
+            face = faces.into_iter().find(|f| has_char(f.id)).and_then(|f| parse_face(&sys.db, f.id));
+        }
+        sys.char_faces.insert(c, face.clone());
+        face
+    })
+}
+
 fn load_legacy_face(sys: &mut FontSystem, family: &str, style: i32) -> Option<fontdb::ID> {
     if is_logical(family) || has_family(&sys.db, family) {
         return None;
@@ -325,10 +377,15 @@ fn load_face(db: &fontdb::Database, family: &str, style: i32) -> Option<fontdb::
     Some(id)
 }
 
+fn parse_font(data: &[u8], index: u32, load_substitutions: bool) -> Option<fontdue::Font> {
+    let settings = fontdue::FontSettings { collection_index: index, scale: 40.0, load_substitutions };
+    fontdue::Font::from_bytes(data, settings).ok()
+}
+
 fn parse_face(db: &fontdb::Database, id: fontdb::ID) -> Option<FaceRef> {
     db.with_face_data(id, |data, index| {
-        let settings = fontdue::FontSettings { collection_index: index, scale: 40.0, load_substitutions: false };
-        fontdue::Font::from_bytes(data, settings).ok().map(Arc::new)
+        let font = parse_font(data, index, false)?;
+        Some(Arc::new(Face { font, id, shaper_font: OnceLock::new(), all_glyphs: OnceLock::new() }))
     })
     .flatten()
 }

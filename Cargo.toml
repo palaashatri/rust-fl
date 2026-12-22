@@ -41,6 +41,8 @@ tiny-skia = "0.12"
 resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }
 fontdue = "0.9"
 fontdb = "0.24"
+harfrust = "0.16"
+unicode-bidi = "0.3.18"
 ttf-parser = "0.25"
 png = "0.18"
 gif = { version = "0.14", default-features = false, features = ["std"] }

@@ -833,8 +833,7 @@ pub fn draw_string_underline_char_at(_c: Option<Component>, g: &mut Graphics2D, 
         let idx = underlined_index as usize;
         if idx < chars.len() {
             let fm = g.current_font_metrics();
-            let prefix: String = chars[..idx].iter().collect();
-            let ux = x + fm.string_width(&prefix);
+            let ux = x + fm.char_bounds(text, idx).map_or(0, |b| b.0.round() as i32);
             let uw = fm.char_width(chars[idx]);
             let mut uh = 1;
             let mut uy = y + 1;

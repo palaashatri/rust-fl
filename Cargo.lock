@@ -572,10 +572,12 @@ dependencies = [
  "fontdb",
  "fontdue",
  "gif",
+ "harfrust",
  "indexmap",
  "png",
  "tiny-skia 0.12.0",
  "ttf-parser",
+ "unicode-bidi",
 ]
 
 [[package]]

@@ -718,6 +718,12 @@ impl<'a> Graphics2D<'a> {
 
     /// Draws a string; `y` is the baseline (like `Graphics.drawString`).
     pub fn draw_string(&mut self, s: &str, x: f32, y: f32) {
+        self.draw_string_directed(s, x, y, None);
+    }
+
+    /// Draws a string with a base direction (`true` for right-to-left);
+    /// `None` uses the direction of the first char with a strong direction.
+    pub fn draw_string_directed(&mut self, s: &str, x: f32, y: f32, rtl: Option<bool>) {
         let color = apply_alpha(self.color(), self.state.alpha);
         let font = self.state.font.clone();
         let t = self.state.transform;
@@ -725,7 +731,7 @@ impl<'a> Graphics2D<'a> {
             return;
         }
         if t.kx.abs() > 0.001 || t.ky.abs() > 0.001 {
-            self.draw_rotated_string(&font, s, x, y, color);
+            self.draw_rotated_string(&font, s, x, y, color, rtl);
             return;
         }
         let r = self.state.clip_rect;
@@ -733,11 +739,11 @@ impl<'a> Graphics2D<'a> {
             return;
         }
         let mask = self.state.clip_shape.clone();
-        text::draw_string(self.pixmap, &font, s, x, y, color, t, r, mask.as_deref(), self.state.text_antialias);
+        text::draw_string(self.pixmap, &font, s, x, y, color, t, r, mask.as_deref(), self.state.text_antialias, rtl);
     }
 
     /// Draws text with a rotated transform: the text is rendered horizontally and then rotated.
-    fn draw_rotated_string(&mut self, font: &Font, s: &str, x: f32, y: f32, color: Color) {
+    fn draw_rotated_string(&mut self, font: &Font, s: &str, x: f32, y: f32, color: Color, rtl: Option<bool>) {
         let fm = FontMetrics::new(font);
         let sf = self.scale_factor().max(0.01);
         let pad = 2;
@@ -745,7 +751,7 @@ impl<'a> Graphics2D<'a> {
         let (pw, ph) = ((w as f32 * sf).ceil() as u32, (h as f32 * sf).ceil() as u32);
         let Some(mut p) = Pixmap::new(pw.max(1), ph.max(1)) else { return };
         let base = pad as f32 + fm.ascent() as f32;
-        text::draw_string(&mut p, font, s, pad as f32, base, color, Transform::from_scale(sf, sf), None, None, self.state.text_antialias);
+        text::draw_string(&mut p, font, s, pad as f32, base, color, Transform::from_scale(sf, sf), None, None, self.state.text_antialias, rtl);
         self.save();
         self.translate(x - pad as f32, y - base);
         self.scale(1.0 / sf, 1.0 / sf);

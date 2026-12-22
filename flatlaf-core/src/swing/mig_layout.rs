@@ -704,6 +704,8 @@ struct Grid<'a> {
     items: Vec<Item>,
     cells: Vec<Cell>,
     ltr: bool,
+    /// empty row or column
+    empty: [Option<i32>; 2],
     /// container size without insets of its border, used for percentages
     reference: [i32; 2],
 }
@@ -725,12 +727,15 @@ fn is_dock(i: i32) -> bool {
 
 /// Whether a component has a baseline that does not depend on its size.
 fn has_baseline(c: Component) -> bool {
+    if super::html::is_html(&c.text()) {
+        return false;
+    }
     let d = c.preferred_size();
     if c.kind() == Kind::ScrollPane {
         // baseline of a table header
         return c.scroll_part("COLUMN_HEADER").filter(|h| h.is_visible()).and_then(|h| h.child(0)).is_some_and(|v| v.baseline(d.width, d.height) >= 0);
     }
-    !matches!(c.kind(), Kind::Panel | Kind::Slider | Kind::TabbedPane | Kind::Table) && c.baseline(d.width, d.height) >= 0
+    !matches!(c.kind(), Kind::Panel | Kind::Slider | Kind::Table) && c.baseline(d.width, d.height) >= 0
 }
 
 /// Default gap between components in a cell.
@@ -744,7 +749,7 @@ impl<'a> Grid<'a> {
         let lc = Lc::parse(&l.layout.borrow());
         let dims = [parse_dims(&l.columns.borrow()), parse_dims(&l.rows.borrow())];
         let ltr = lc.ltr.unwrap_or_else(|| p.is_left_to_right());
-        let mut g = Grid { l, lc, dims, items: Vec::new(), cells: Vec::new(), ltr, reference };
+        let mut g = Grid { l, lc, dims, items: Vec::new(), cells: Vec::new(), ltr, empty: [None; 2], reference };
         g.place(p);
         g.compute_component_sizes();
         g
@@ -836,6 +841,10 @@ impl<'a> Grid<'a> {
             at[main] = at[main].saturating_add(cc.span[main]);
             split_left = cc.split - 1;
             wrap_pending = cc.wrap;
+        }
+        // "wrap" of last component adds an empty row
+        if wrap_pending {
+            self.empty[1 - main] = Some(at[1 - main] + 1);
         }
     }
 
@@ -1023,6 +1032,7 @@ impl<'a> Grid<'a> {
         let groups = self.groups(axis);
         // rows/columns with constraints exist even if they are empty
         let mut indexes: Vec<i32> = (0..self.dims[axis].len() as i32).collect();
+        indexes.extend(self.empty[axis].filter(|i| !indexes.contains(i)));
         for g in &groups {
             let end = g.index.saturating_add(g.span);
             if !indexes.contains(&g.index) {
@@ -1387,5 +1397,52 @@ impl LayoutManager for MigLayout {
                 it.size[1] + pad.height(),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::laf::themes::FlatLightLaf;
+    use crate::swing::tabbed_pane::Tab;
+
+    fn panel(layout: &str) -> Component {
+        FlatLightLaf::setup();
+        Component::panel(MigLayout::new(layout, "[]", "[]"))
+    }
+
+    #[test]
+    fn wrap_of_last_component_adds_row() {
+        let height = |constraints: [&str; 2]| {
+            let p = panel("insets 0");
+            for c in constraints {
+                p.add_to(Component::label("x"), c);
+            }
+            p.preferred_size().height
+        };
+        let h = Component::label("x").preferred_size().height;
+        assert_eq!(height(["wrap", ""]), 2 * h + 6);
+        assert_eq!(height(["wrap", "wrap"]), 2 * h + 12);
+    }
+
+    #[test]
+    fn tabbed_pane_has_baseline() {
+        let p = panel("insets 0");
+        let (label, tabs) = (Component::label("x"), Component::tabbed_pane());
+        tabs.insert_tab(0, Tab::without_component("tab"));
+        p.add_to(label, "");
+        p.add_to(tabs, "");
+        let d = p.preferred_size();
+        p.set_size(d.width, d.height);
+        p.validate();
+        let baseline = |c: Component| c.y() + c.baseline(c.width(), c.height());
+        assert_eq!(baseline(label), baseline(tabs));
+    }
+
+    #[test]
+    fn html_has_no_baseline() {
+        FlatLightLaf::setup();
+        assert!(has_baseline(Component::label("text")));
+        assert!(!has_baseline(Component::label("<html>text")));
     }
 }

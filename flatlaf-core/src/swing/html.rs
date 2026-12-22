@@ -10,6 +10,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::graphics::text::{is_complex_char, Bidi};
 use crate::graphics::{FontMetrics, Graphics2D, Image};
 use crate::ui::component::Component;
 use crate::ui_manager;
@@ -292,6 +293,9 @@ struct Rule {
 }
 
 /// Default styles used by Swing for HTML text in components.
+/// Additional style of editor panes (removed for HTML text in labels, etc).
+const DOCUMENT_CSS: &str = "p { margin-top: 15 }";
+
 const DEFAULT_CSS: &str = "
     b, strong, th { font-weight: bold }
     i, em, cite, dfn, address { font-style: italic }
@@ -1084,12 +1088,12 @@ fn load_image(src: &str) -> Option<Image> {
 
 #[derive(Clone, Debug)]
 enum Item {
-    Text { x: i32, y: i32, width: i32, height: i32, baseline: i32, text: String, style: Rc<Style>, font: Font },
+    Text { x: i32, y: i32, width: i32, height: i32, baseline: i32, text: String, style: Rc<Style>, font: Font, rtl: Option<bool> },
     Fill(Rectangle, Color),
     /// border with width of sides; `None` color for an outset (`true`) or inset border
     Border(Rectangle, [f32; 4], Option<Color>, bool),
     Rule(Rectangle, bool),
-    Marker(ListStyle, i32, i32),
+    Marker(ListStyle, Rectangle),
     Image(Option<Image>, Rectangle),
 }
 
@@ -1100,6 +1104,8 @@ struct Layout {
     /// baseline of first line
     baseline: Option<i32>,
     items: Vec<Item>,
+    /// whether the text contains chars that need shaping
+    complex: bool,
 }
 
 fn style_font(s: &Style) -> Font {
@@ -1113,6 +1119,34 @@ struct Fragment {
     run: usize,
     text: String,
     width: i32,
+    /// direction in bidirectional text
+    rtl: Option<bool>,
+}
+
+/// Reorders a line with bidirectional text.
+fn reorder_line(line: Vec<Fragment>, fms: &[FontMetrics], ltr: bool) -> Vec<Fragment> {
+    let chars: Vec<char> = line.iter().flat_map(|f| if f.text.is_empty() { vec!['\u{fffc}'] } else { f.text.chars().collect() }).collect();
+    let Some(bidi) = Bidi::new(&chars, Some(!ltr)) else { return line };
+    let mut v = Vec::new();
+    for run in bidi.visual_runs(0..chars.len()) {
+        let mut parts = Vec::new();
+        let mut start = 0;
+        for f in &line {
+            let end = start + f.text.chars().count().max(1);
+            let (a, b) = (start.max(run.start), end.min(run.end));
+            if a < b {
+                let text: String = if f.text.is_empty() { String::new() } else { chars[a..b].iter().collect() };
+                let width = if (a, b) == (start, end) { f.width } else { fms[f.run].string_width_f(&text) as i32 };
+                parts.push(Fragment { run: f.run, text, width, rtl: Some(run.rtl) });
+            }
+            start = end;
+        }
+        if run.rtl {
+            parts.reverse();
+        }
+        v.extend(parts);
+    }
+    v
 }
 
 /// Splits text at positions where lines may be broken.
@@ -1144,7 +1178,7 @@ fn break_lines(runs: &[Run], fms: &[FontMetrics], width: f32) -> Vec<Vec<Fragmen
         let fm = &fms[ri];
         match run {
             Run::Break(_) => {
-                lines.last_mut().unwrap().push(Fragment { run: ri, text: String::new(), width: 0 });
+                lines.last_mut().unwrap().push(Fragment { run: ri, text: String::new(), width: 0, rtl: None });
                 lines.push(Vec::new());
                 x = 0;
             }
@@ -1153,14 +1187,14 @@ fn break_lines(runs: &[Run], fms: &[FontMetrics], width: f32) -> Vec<Vec<Fragmen
                     lines.push(Vec::new());
                     x = 0;
                 }
-                lines.last_mut().unwrap().push(Fragment { run: ri, text: String::new(), width: *w });
+                lines.last_mut().unwrap().push(Fragment { run: ri, text: String::new(), width: *w, rtl: None });
                 x += w;
             }
             Run::Text(t, _) => {
                 let w = |s: &str| fm.string_width_f(s) as i32;
                 if (x + w(t)) as f32 <= width {
                     let width = w(t);
-                    lines.last_mut().unwrap().push(Fragment { run: ri, text: t.clone(), width });
+                    lines.last_mut().unwrap().push(Fragment { run: ri, text: t.clone(), width, rtl: None });
                     x += width;
                     continue;
                 }
@@ -1173,7 +1207,7 @@ fn break_lines(runs: &[Run], fms: &[FontMetrics], width: f32) -> Vec<Vec<Fragmen
                     }
                     if !cur.is_empty() {
                         let width = w(&cur);
-                        lines.last_mut().unwrap().push(Fragment { run: ri, text: std::mem::take(&mut cur), width });
+                        lines.last_mut().unwrap().push(Fragment { run: ri, text: std::mem::take(&mut cur), width, rtl: None });
                     }
                     if !lines.last().unwrap().is_empty() {
                         lines.push(Vec::new());
@@ -1188,7 +1222,7 @@ fn break_lines(runs: &[Run], fms: &[FontMetrics], width: f32) -> Vec<Vec<Fragmen
                         let next = format!("{cur}{c}");
                         if !cur.is_empty() && c != ' ' && w(&next) as f32 > width {
                             let width = w(&cur);
-                            lines.last_mut().unwrap().push(Fragment { run: ri, text: std::mem::take(&mut cur), width });
+                            lines.last_mut().unwrap().push(Fragment { run: ri, text: std::mem::take(&mut cur), width, rtl: None });
                             lines.push(Vec::new());
                         }
                         cur.push(c);
@@ -1196,7 +1230,7 @@ fn break_lines(runs: &[Run], fms: &[FontMetrics], width: f32) -> Vec<Vec<Fragmen
                 }
                 if !cur.is_empty() {
                     let width = w(&cur);
-                    lines.last_mut().unwrap().push(Fragment { run: ri, text: cur, width });
+                    lines.last_mut().unwrap().push(Fragment { run: ri, text: cur, width, rtl: None });
                     x += width;
                 }
             }
@@ -1218,7 +1252,11 @@ fn run_metrics(runs: &[Run]) -> Vec<FontMetrics> {
 }
 
 /// Height and ascent (distance from top to baseline).
-fn run_height(r: &Run, fm: &FontMetrics) -> (i32, i32) {
+fn run_height(r: &Run, fm: &FontMetrics, complex: bool) -> (i32, i32) {
+    if complex && matches!(r, Run::Text(_, s) | Run::Break(s) if s.valign == VAlign::Baseline) {
+        // glyph metrics that are not rounded
+        return ((fm.ascent_f() + fm.descent_f()) as i32, fm.ascent_f() as i32);
+    }
     let h = fm.height();
     match r {
         Run::Image(_, _, h, _) => (*h, *h),
@@ -1234,6 +1272,16 @@ fn run_height(r: &Run, fm: &FontMetrics) -> (i32, i32) {
 }
 
 impl Block {
+    fn is_complex(&self) -> bool {
+        match &self.content {
+            Content::Paragraph(runs, ..) => runs.iter().any(|r| matches!(r, Run::Text(t, _) if t.chars().any(is_complex_char))),
+            Content::Blocks(b) => b.iter().any(Block::is_complex),
+            Content::List(b, _) => b.iter().any(|b| b.0.is_complex()),
+            Content::Table(t) => t.cells.iter().any(|c| c.block.is_complex()),
+            Content::Rule { .. } => false,
+        }
+    }
+
     fn insets_width(&self) -> f32 {
         self.b.inset(1) + self.b.inset(3)
     }
@@ -1257,16 +1305,21 @@ impl Block {
     fn minimum_width(&self) -> f32 {
         let inner = match &self.content {
             Content::Paragraph(_, _, true) => return self.preferred_width(),
-            Content::Paragraph(runs, ..) => runs
-                .iter()
-                .zip(run_metrics(runs))
-                .map(|(r, fm)| match r {
-                    Run::Text(t, _) => words(t).iter().map(|w| fm.string_width(w.trim_end_matches(' '))).max().unwrap_or(0),
-                    Run::Image(_, w, ..) => *w,
-                    Run::Break(_) => 0,
-                })
-                .max()
-                .unwrap_or(0) as f32,
+            Content::Paragraph(runs, ..) => {
+                let mut prev = 0;
+                let mut width = 0;
+                for (r, fm) in runs.iter().zip(run_metrics(runs)) {
+                    let w = match r {
+                        Run::Text(t, _) => words(t).iter().map(|w| fm.string_width(w.trim_end_matches(' '))).max().unwrap_or(0),
+                        Run::Image(_, w, ..) => *w,
+                        Run::Break(_) => 0,
+                    };
+                    // like Swing, no line break between text runs
+                    width = width.max(prev + w);
+                    prev = w;
+                }
+                width as f32
+            }
             Content::Blocks(b) => b.iter().map(Block::minimum_width).fold(0.0, f32::max),
             Content::List(b, _) => b.iter().map(|b| b.0.minimum_width()).fold(0.0, f32::max),
             Content::Table(t) => t.total_width(&t.widths(false)),
@@ -1357,7 +1410,8 @@ fn layout_paragraph(runs: &[Run], align: Align, wrap_width: f32, width: f32, x: 
     let fms = run_metrics(runs);
     let mut cy = y as i32;
     for line in break_lines(runs, &fms, wrap_width) {
-        let sizes: Vec<(i32, i32)> = line.iter().map(|f| run_height(&runs[f.run], &fms[f.run])).collect();
+        let line = if out.complex { reorder_line(line, &fms, ltr) } else { line };
+        let sizes: Vec<(i32, i32)> = line.iter().map(|f| run_height(&runs[f.run], &fms[f.run], out.complex)).collect();
         let ascent = sizes.iter().map(|s| s.1).max().unwrap_or(0);
         let descent = sizes.iter().map(|s| s.0 - s.1).max().unwrap_or(0);
         // spaces at end of wrapped lines are ignored
@@ -1383,6 +1437,7 @@ fn layout_paragraph(runs: &[Run], align: Align, wrap_width: f32, width: f32, x: 
                     height: h,
                     baseline: top + fm.height() - fm.descent(),
                     text: f.text,
+                    rtl: f.rtl,
                     style: s.clone(),
                     font: fm.font().clone(),
                 }),
@@ -1407,8 +1462,9 @@ fn layout_marker(ls: ListStyle, number: i32, style: &Rc<Style>, first: usize, x:
     let item = match ls {
         ListStyle::None => return,
         ListStyle::Disc | ListStyle::Circle | ListStyle::Square => {
-            let mx = if ltr { x - (GAP + 4) } else { x + width + GAP };
-            Item::Marker(ls, mx, baseline.map_or(y, |b| (b - 5).max(y)))
+            let size = style.size / 3;
+            let mx = if ltr { x - (GAP + size) } else { x + width + GAP };
+            Item::Marker(ls, Rectangle::new(mx, baseline.map_or(y, |b| (b - 1 - size).max(y)), size, size))
         }
         _ => {
             let n = format_number(number, ls);
@@ -1417,7 +1473,7 @@ fn layout_marker(ls: ListStyle, number: i32, style: &Rc<Style>, first: usize, x:
             let fm = FontMetrics::new(&font);
             let w = fm.string_width(&text);
             let mx = if ltr { x - (w + GAP) } else { x + width + GAP };
-            Item::Text { x: mx, y, width: w, height: fm.height(), baseline: baseline.unwrap_or(0).max(y + fm.ascent()), text, style: style.clone(), font }
+            Item::Text { x: mx, y, width: w, height: fm.height(), baseline: baseline.unwrap_or(0).max(y + fm.ascent()), text, style: style.clone(), font, rtl: None }
         }
     };
     out.items.push(item);
@@ -1505,7 +1561,7 @@ impl Table {
         };
 
         // heights of rows
-        let cell_heights: Vec<f32> = self.cells.iter().map(|c| c.block.layout(0.0, 0.0, cell_rect(c).1, ltr, &mut Layout::default())).collect();
+        let cell_heights: Vec<f32> = self.cells.iter().map(|c| c.block.layout(0.0, 0.0, cell_rect(c).1, ltr, &mut Layout { complex: out.complex, ..Default::default() })).collect();
         let mut h = vec![0f32; self.rows];
         for (c, ch) in self.cells.iter().zip(&cell_heights).filter(|(c, _)| c.rows == 1) {
             h[c.row] = h[c.row].max(*ch);
@@ -1552,13 +1608,9 @@ impl Item {
                 *y += dy;
                 *baseline += dy;
             }
-            Item::Fill(r, _) | Item::Border(r, ..) | Item::Rule(r, _) | Item::Image(_, r) => {
+            Item::Fill(r, _) | Item::Border(r, ..) | Item::Rule(r, _) | Item::Image(_, r) | Item::Marker(_, r) => {
                 r.x += dx;
                 r.y += dy;
-            }
-            Item::Marker(_, x, y) => {
-                *x += dx;
-                *y += dy;
             }
         }
     }
@@ -1571,12 +1623,14 @@ struct Key {
     text: String,
     font: Font,
     link: Option<Color>,
+    document: bool,
 }
 
 /// Parsed HTML text that can be laid out and painted (`javax.swing.text.View`).
 pub struct HtmlView {
     root: Block,
     ltr: bool,
+    complex: bool,
     /// size without line wrapping
     pub width: i32,
     pub height: i32,
@@ -1588,17 +1642,22 @@ pub struct HtmlView {
 impl HtmlView {
     /// Parses HTML text. `font` is the font of the component.
     pub fn new(html: &str, font: &Font, ltr: bool) -> HtmlView {
+        HtmlView::with_css(html, font, ltr, "")
+    }
+
+    fn with_css(html: &str, font: &Font, ltr: bool, css: &str) -> HtmlView {
         let doc = parse(html);
-        let mut css = String::new();
+        let mut styles = String::new();
         let mut keywords = false;
-        collect_styles(&doc, &mut css, &mut keywords);
-        keywords |= SIZE_KEYWORDS.iter().any(|k| css.contains(k));
+        collect_styles(&doc, &mut styles, &mut keywords);
+        keywords |= SIZE_KEYWORDS.iter().any(|k| styles.contains(k));
         let mut rules = Vec::new();
         parse_css(DEFAULT_CSS, &mut rules);
+        parse_css(css, &mut rules);
         for r in &mut rules {
             r.specificity += 1000;
         }
-        parse_css(&css, &mut rules);
+        parse_css(&styles, &mut rules);
         // font sizes relative to component font (FlatHTML.updateRendererCSSFontBaseSize())
         let size = font.size();
         let sizes = if keywords { SIZES.map(|s| (size * s / SIZES[3]).max(4)) } else { SIZES };
@@ -1621,7 +1680,7 @@ impl HtmlView {
         let root = Builder { ctx: &ctx }.build(&doc, &mut Vec::new(), &style, BoxStyle::default());
         let width = root.preferred_width().ceil() as i32;
         let minimum_width = (root.minimum_width().ceil() as i32).min(width);
-        let mut v = HtmlView { root, ltr, width, height: 0, minimum_width, layout: RefCell::default() };
+        let mut v = HtmlView { complex: root.is_complex(), root, ltr, width, height: 0, minimum_width, layout: RefCell::default() };
         v.height = v.layout(width).height;
         v
     }
@@ -1634,7 +1693,16 @@ impl HtmlView {
 
     /// Returns the (cached) view for HTML text, which does not need to start with `<html>`.
     pub fn of(text: &str, font: &Font) -> Rc<HtmlView> {
-        let key = Key { text: text.to_string(), font: font.clone(), link: ui_manager::get_color("Component.linkColor") };
+        HtmlView::cached(text, font, false)
+    }
+
+    /// Same as [`HtmlView::of`] for the text of an editor pane.
+    pub fn of_document(text: &str, font: &Font) -> Rc<HtmlView> {
+        HtmlView::cached(text, font, true)
+    }
+
+    fn cached(text: &str, font: &Font, document: bool) -> Rc<HtmlView> {
+        let key = Key { text: text.to_string(), font: font.clone(), link: ui_manager::get_color("Component.linkColor"), document };
         let cached = VIEWS.with(|v| {
             let mut v = v.borrow_mut();
             // move to end
@@ -1646,7 +1714,7 @@ impl HtmlView {
         if let Some(view) = cached {
             return view;
         }
-        let view = Rc::new(HtmlView::new(text, font, true));
+        let view = Rc::new(HtmlView::with_css(text, font, true, if document { DOCUMENT_CSS } else { "" }));
         VIEWS.with(|v| {
             let mut v = v.borrow_mut();
             if v.len() >= 200 {
@@ -1685,7 +1753,7 @@ impl HtmlView {
                 return l.1.clone();
             }
         }
-        let mut l = Layout::default();
+        let mut l = Layout { complex: self.complex, ..Default::default() };
         l.height = self.root.layout(0.0, 0.0, width as f32, self.ltr, &mut l).ceil() as i32;
         let l = Rc::new(l);
         *self.layout.borrow_mut() = (width, l.clone());
@@ -1711,14 +1779,14 @@ impl HtmlView {
             g.translate_i(r.x, r.y);
             for i in &layout.items {
                 match i {
-                    Item::Text { x, y, width, height, baseline, text, style, font } => {
+                    Item::Text { x, y, width, height, baseline, text, style, font, rtl } => {
                         if let Some(bg) = style.background {
                             g.set_color(bg);
                             g.fill_rect(*x, *y, *width, *height);
                         }
                         g.set_color(color(style));
                         g.set_font(font);
-                        g.draw_string(text, *x as f32, *baseline as f32);
+                        g.draw_string_directed(text, *x as f32, *baseline as f32, *rtl);
                         let fm = FontMetrics::new(font);
                         // not below trailing spaces at end of line
                         if style.underline {
@@ -1745,13 +1813,13 @@ impl HtmlView {
                             g.fill_rect(r.x, r.y, r.width, r.height);
                         }
                     }
-                    Item::Marker(ls, x, y) => {
+                    Item::Marker(ls, r) => {
                         g.set_color(disabled.unwrap_or(foreground));
-                        let (x, y) = (*x as f32, *y as f32);
+                        let (x, y, size) = (r.x as f32, r.y as f32, r.width as f32);
                         match ls {
-                            ListStyle::Square => g.fill_rect(x as i32, y as i32, 4, 4),
-                            ListStyle::Circle => g.draw_oval(x, y, 4.0, 4.0),
-                            _ => g.fill_oval(x, y, 4.0, 4.0),
+                            ListStyle::Square => g.draw_rect(r.x, r.y, r.width, r.height),
+                            ListStyle::Circle => g.draw_oval(x, y, size, size),
+                            _ => g.fill_oval(x, y, size, size),
                         }
                     }
                     Item::Image(Some(i), r) => g.draw_image_scaled(i, r.x as f32, r.y as f32, r.width as f32, r.height as f32),

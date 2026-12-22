@@ -35,6 +35,7 @@ fn all_test_windows() {
     let prefs = std::env::temp_dir().join(format!("flatlaf-test-windows-{}", std::process::id()));
     system_properties::set("flatlaf.prefs.dir", &prefs.to_string_lossy());
     apps::init(&[FlatLightLaf::CLASS_NAME.to_string()]);
+    FlatTestLaf::install_addons();
     let only = std::env::var("FLATLAF_TEST_WINDOW").ok();
 
     for &(name, add_content) in apps::TESTS {

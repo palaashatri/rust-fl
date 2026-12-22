@@ -10,6 +10,7 @@ use super::html::HtmlView;
 use super::document::{Align, CharStyle, Document, DocumentEvent, ParagraphStyle};
 use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
+use crate::graphics::text::{is_complex_char, Bidi};
 use crate::graphics::{FontMetrics, Graphics2D};
 use crate::laf::client_properties::*;
 use crate::laf::input_maps::lookup_action;
@@ -130,10 +131,20 @@ enum Wrap {
 pub struct Span {
     pub start: usize,
     pub end: usize,
-    /// x position of each char boundary, relative to row
+    /// x position of each char boundary, relative to row; descending for right-to-left text
     pub positions: Vec<f32>,
     pub font: Font,
     pub style: Option<Rc<CharStyle>>,
+    /// whether the text runs from right to left
+    pub rtl: bool,
+}
+
+impl Span {
+    /// Left and right x position of a part of the text, relative to row.
+    fn x_range(&self, start: usize, end: usize) -> (f32, f32) {
+        let (a, b) = (self.positions[start - self.start], self.positions[end - self.start]);
+        (a.min(b), a.max(b))
+    }
 }
 
 /// A visual row of text.
@@ -146,7 +157,10 @@ pub struct Row {
     pub width: f32,
     pub height: i32,
     pub ascent: i32,
+    /// parts of the row in visual order
     pub spans: Vec<Span>,
+    /// base direction if the row contains bidirectional text (`true` for right-to-left)
+    pub bidi: Option<bool>,
     /// whether this is the last row of a line (paragraph)
     pub last: bool,
 }
@@ -161,6 +175,10 @@ pub struct TextLayout {
 impl Row {
     /// x position of an offset
     pub fn x_of(&self, offset: usize) -> f32 {
+        if let Some(rtl) = self.bidi {
+            let span = self.spans.iter().find(|s| (s.start..s.end).contains(&offset));
+            return self.x + span.map_or(if rtl { 0.0 } else { self.width }, |s| s.positions[offset - s.start]);
+        }
         for s in &self.spans {
             if offset < s.end || (offset == s.end && offset == self.end) {
                 return self.x + s.positions[offset.saturating_sub(s.start).min(s.positions.len() - 1)];
@@ -171,6 +189,17 @@ impl Row {
     /// Offset at a x position.
     pub fn offset_at(&self, x: f32) -> usize {
         let x = x - self.x;
+        if let Some(rtl) = self.bidi {
+            for s in &self.spans {
+                for i in s.start..s.end {
+                    let (x1, x2) = s.x_range(i, i + 1);
+                    if x >= x1 && x < x2 {
+                        return if (x < (x1 + x2) / 2.0) != s.rtl { i } else { i + 1 };
+                    }
+                }
+            }
+            return if (x < 0.0) != rtl { self.start } else { self.end };
+        }
         for s in &self.spans {
             for i in 0..s.end - s.start {
                 if x < (s.positions[i] + s.positions[i + 1]) / 2.0 {
@@ -180,6 +209,28 @@ impl Row {
         }
         self.end
     }
+}
+
+/// Reorders the spans of a row, which starts at `row` in the line that starts at `line`.
+fn reorder_spans(spans: Vec<Span>, bidi: &Bidi, line: usize, row: std::ops::Range<usize>) -> Vec<Span> {
+    let mut v = Vec::new();
+    let mut x = 0.0;
+    for run in bidi.visual_runs(row.start - line..row.end - line) {
+        let (start, end) = (line + run.start, line + run.end);
+        let mut parts: Vec<&Span> = spans.iter().filter(|s| s.start < end && s.end > start).collect();
+        if run.rtl {
+            parts.reverse();
+        }
+        for s in parts {
+            let (a, b) = (s.start.max(start), s.end.min(end));
+            let p = &s.positions[a - s.start..=b - s.start];
+            let (first, last) = (p[0], p[p.len() - 1]);
+            let positions = p.iter().map(|p| if run.rtl { x + last - p } else { x + p - first }).collect();
+            v.push(Span { start: a, end: b, positions, font: s.font.clone(), style: s.style.clone(), rtl: run.rtl });
+            x += last - first;
+        }
+    }
+    v
 }
 
 /// Appends char positions of `chars`, expanding tabs.
@@ -230,8 +281,8 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
         return layout_styled(c, doc, key);
     }
     let fm = FontMetrics::new(&key.font);
-    // right-to-left text uses glyph metrics that are not rounded
-    let (h, a) = if key.ltr { (fm.height(), fm.ascent()) } else { ((fm.ascent_f() + fm.descent_f()) as i32, fm.ascent_f() as i32) };
+    // complex text uses glyph metrics that are not rounded
+    let (h, a) = if key.ltr && !doc.with_chars(|t| t.iter().any(|c| is_complex_char(*c))) { (fm.height(), fm.ascent()) } else { ((fm.ascent_f() + fm.descent_f()) as i32, fm.ascent_f() as i32) };
     let tab = (key.tab_size.max(1) * fm.char_width('m')) as f32;
     let wrap_width = if key.wrap == Wrap::None { f32::MAX } else { key.width as f32 };
     let echo = char::from_u32(key.echo as u32).filter(|c| *c != '\0');
@@ -251,6 +302,7 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                 }
                 None => measure(&fm, line, 0.0, tab, &mut pos),
             }
+            let bidi = if echo.is_none() { Bidi::new(line, Some(!key.ltr)) } else { None };
             let mut from = 0;
             loop {
                 let to = if wrap_width == f32::MAX { line.len() } else { break_position(line, &pos, from, wrap_width, key.wrap == Wrap::Word) };
@@ -258,6 +310,10 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                 let positions: Vec<f32> = pos[from..=to].iter().map(|p| p - x0).collect();
                 let w = *positions.last().unwrap();
                 max_w = max_w.max(w);
+                let mut spans = vec![Span { start: start + from, end: start + to, positions, font: key.font.clone(), style: None, rtl: false }];
+                if let Some(b) = &bidi {
+                    spans = reorder_spans(spans, b, start, start + from..start + to);
+                }
                 rows.push(Row {
                     start: start + from,
                     end: start + to,
@@ -266,7 +322,8 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                     width: w,
                     height: h,
                     ascent: a,
-                    spans: vec![Span { start: start + from, end: start + to, positions, font: key.font.clone(), style: None }],
+                    spans,
+                    bidi: bidi.as_ref().map(|b| b.is_base_rtl()),
                     last: to >= line.len(),
                 });
                 y += h;
@@ -341,6 +398,7 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                 }
             }
         }
+        let bidi = Bidi::new(&chars, Some(!key.ltr));
         y += ps.space_above;
         let mut from = 0;
         let mut first = true;
@@ -371,7 +429,11 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                     positions: pos[sa - start..=sb - start].iter().map(|p| p - x0).collect(),
                     font: p.font.clone(),
                     style: Some(p.style.clone()),
+                    rtl: false,
                 });
+            }
+            if let Some(bi) = &bidi {
+                spans = reorder_spans(spans, bi, start, a..b);
             }
             if asc + desc == 0 {
                 asc = base_fm.height() - base_fm.descent();
@@ -395,7 +457,7 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                     }
                 };
             max_w = max_w.max(indent + w + ps.right_indent);
-            rows.push(Row { start: a, end: b, x, y: y as i32, width: w, height: asc + desc, ascent: asc, spans, last: to >= chars.len() });
+            rows.push(Row { start: a, end: b, x, y: y as i32, width: w, height: asc + desc, ascent: asc, spans, bidi: bidi.as_ref().map(|b| b.is_base_rtl()), last: to >= chars.len() });
             y += (asc + desc) as f32;
             from = to;
             first = false;
@@ -775,7 +837,7 @@ pub fn html_view(c: Component) -> Option<Rc<HtmlView>> {
     if !matches!(c.kind(), Kind::EditorPane | Kind::TextPane) || !c.prop_str("contentType").is_some_and(|t| t.starts_with("text/html")) {
         return None;
     }
-    c.font().map(|f| HtmlView::of(&c.text(), &f))
+    c.font().map(|f| HtmlView::of_document(&c.text(), &f))
 }
 
 /// Preferred size of HTML text, which depends on the width of the component.
@@ -831,7 +893,8 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
         // backgrounds of styled text
         for sp in &r.spans {
             if let Some(bg) = sp.style.as_ref().and_then(|s| s.background) {
-                let (x1, x2) = (o.x as f32 + r.x + sp.positions[0], o.x as f32 + r.x + sp.positions[sp.positions.len() - 1]);
+                let (x1, x2) = sp.x_range(sp.start, sp.end);
+                let (x1, x2) = (o.x as f32 + r.x + x1, o.x as f32 + r.x + x2);
                 g.set_color(bg);
                 let (a, d) = span_extent(&FontMetrics::new(&sp.font), sp.style.as_ref().unwrap());
                 g.fill_rect(x1 as i32, ry + r.ascent - a, (x2 - x1).ceil() as i32, a + d);
@@ -841,9 +904,19 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
         let (a, b) = (ss.max(r.start), se.min(r.end));
         if ss < se && a <= b && ss <= r.end && se > r.start || (ss < se && ss <= r.start && se > r.end) {
             if let Some(bg) = sel_bg {
-                let (x1, x2) = (r.x_of(a) as i32, r.x_of(b) as i32);
                 g.set_color(bg);
-                g.fill_rect(o.x + x1, ry, (x2 - x1).max(1), r.height);
+                if r.bidi.is_some() {
+                    for sp in &r.spans {
+                        if sp.start < b && sp.end > a {
+                            let (x1, x2) = sp.x_range(sp.start.max(a), sp.end.min(b));
+                            let (x1, x2) = ((r.x + x1) as i32, (r.x + x2) as i32);
+                            g.fill_rect(o.x + x1, ry, x2 - x1, r.height);
+                        }
+                    }
+                } else {
+                    let (x1, x2) = (r.x_of(a) as i32, r.x_of(b) as i32);
+                    g.fill_rect(o.x + x1, ry, (x2 - x1).max(1), r.height);
+                }
             }
         }
         // text
@@ -866,14 +939,14 @@ fn paint_span(g: &mut Graphics2D, c: Component, doc: &Document, r: &Row, sp: &Sp
     if let Some(st) = st {
         if let Some(i) = &st.icon {
             for k in 0..sp.end - sp.start {
-                i.paint_icon(Some(c), g, (base_x + sp.positions[k]) as i32, by - i.icon_height());
+                i.paint_icon(Some(c), g, (base_x + sp.x_range(sp.start + k, sp.start + k + 1).0) as i32, by - i.icon_height());
             }
             return;
         }
         if let Some(cc) = st.component {
             // embedded components are children of the text pane
             let d = cc.preferred_size();
-            cc.set_bounds(Rectangle::new((base_x + sp.positions[0]) as i32, by - d.height, d.width, d.height));
+            cc.set_bounds(Rectangle::new((base_x + sp.x_range(sp.start, sp.end).0) as i32, by - d.height, d.width, d.height));
             return;
         }
         if st.superscript {
@@ -915,12 +988,28 @@ fn paint_span(g: &mut Graphics2D, c: Component, doc: &Document, r: &Row, sp: &Sp
                 continue;
             }
             let e = chars[i..].iter().position(|c| *c == '\t').map(|p| p + i).unwrap_or(chars.len());
-            let s: String = chars[i..e].iter().collect();
-            g.draw_string(&s, (base_x + sp.positions[a + i - sp.start]).floor(), by as f32);
+            let direction = r.bidi.map(|_| sp.rtl);
+            if (a > sp.start || b < sp.end) && chars[i..e].iter().any(|c| is_complex_char(*c)) {
+                // do not break ligatures at the selection
+                let all: Vec<char> = doc.with_chars(|t| t[sp.start..sp.end].to_vec());
+                let k = a + i - sp.start;
+                let from = all[..k].iter().rposition(|c| *c == '\t').map_or(0, |p| p + 1);
+                let to = all[k..].iter().position(|c| *c == '\t').map_or(all.len(), |p| p + k);
+                let s: String = all[from..to].iter().collect();
+                let (x1, x2) = sp.x_range(a + i, a + e);
+                g.save();
+                g.clip_rect((base_x + x1).floor(), ry as f32, (base_x + x2).floor() - (base_x + x1).floor(), r.height as f32);
+                g.draw_string_directed(&s, (base_x + sp.x_range(sp.start + from, sp.start + to).0).floor(), by as f32, direction);
+                g.restore();
+            } else {
+                let s: String = chars[i..e].iter().collect();
+                g.draw_string_directed(&s, (base_x + sp.x_range(a + i, a + e).0).floor(), by as f32, direction);
+            }
             i = e;
         }
         if let Some(st) = st {
-            let (x1, x2) = ((base_x + sp.positions[a - sp.start]) as i32, (base_x + sp.positions[b - sp.start]) as i32);
+            let (x1, x2) = sp.x_range(a, b);
+            let (x1, x2) = ((base_x + x1) as i32, (base_x + x2) as i32);
             if st.underline {
                 g.draw_line(x1, by + 1, x2 - 1, by + 1);
             }
@@ -1318,6 +1407,25 @@ impl Component {
 
 //---- actions ----
 
+/// Moves the caret to the left or right in bidirectional text.
+fn visual_move(c: Component, dot: usize, right: bool, extend: bool) -> bool {
+    let l = view(c).0;
+    let Some(r) = l.rows.get(row_index(&l, dot)) else { return false };
+    let Some(rtl) = r.bidi else { return false };
+    let x0 = r.x_of(dot);
+    let end = if r.last { r.end } else { r.end.saturating_sub(1) };
+    let xs = (r.start..=end).map(|i| (i, r.x_of(i)));
+    let next = if right { xs.filter(|p| p.1 > x0).min_by(|a, b| a.1.total_cmp(&b.1)) } else { xs.filter(|p| p.1 < x0).max_by(|a, b| a.1.total_cmp(&b.1)) };
+    let pos = match next {
+        Some((i, _)) => i,
+        // previous/next row
+        None if right != rtl => (end + 1).min(c.document().map_or(0, |d| d.len())),
+        None => r.start.saturating_sub(1),
+    };
+    move_caret(c, pos, extend);
+    true
+}
+
 fn vertical_move(c: Component, s: &TextState, delta_y: Option<i32>, down: bool, extend: bool) {
     let r = model_to_view(c, s.dot.get());
     let mx = s.magic_x.get().unwrap_or(r.x);
@@ -1373,6 +1481,7 @@ pub fn perform_action(c: Component, action: &str) -> bool {
     };
     let visible_height = || super::scroll::visible_rect(c).height.max(1);
     match name {
+        "backward" | "forward" if !(has_selection && !extend) && visual_move(c, dot, name == "forward", extend) => {}
         "backward" => move_caret(c, if has_selection && !extend { c.selection_start() } else { dot.saturating_sub(1) }, extend),
         "forward" => move_caret(c, if has_selection && !extend { c.selection_end() } else { (dot + 1).min(len) }, extend),
         "up" | "down" => vertical_move(c, &s, None, name == "down", extend),
