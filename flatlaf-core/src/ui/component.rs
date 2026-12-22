@@ -181,6 +181,8 @@ impl<T> Prop<T> {
 }
 
 /// Listener for property changes: (component, property name, old, new).
+/// Invokes a function in an environment (see [`Component::set_scope`]).
+pub type Scope = Rc<dyn Fn(&mut dyn FnMut())>;
 pub type PropertyListener = Rc<dyn Fn(Component, &str, &Value, &Value)>;
 
 /// Paints a component, see [`Component::set_painter`].
@@ -233,6 +235,7 @@ pub struct ComponentData {
     pub old_style_values: Option<StyleMap>,
     pub ui_factory: Option<UIFactoryFn>,
     pub size_filter: Option<SizeFilter>,
+    pub scope: Option<Scope>,
 }
 
 /// The size to compute in a [`SizeFilter`].
@@ -364,6 +367,7 @@ impl Component {
             old_style_values: None,
             ui_factory: None,
             size_filter: None,
+            scope: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
         ARENA.with(|a| {
@@ -1229,6 +1233,41 @@ impl Component {
     pub fn set_size_filter(self, f: impl Fn(Component, SizeKind, Dimension) -> Dimension + 'static) {
         self.with_mut(|d| d.size_filter = Some(Rc::new(f)));
     }
+    /// Sets a function that is used to lay out and to paint this component and its children, and to calculate
+    /// its size. This allows using other UI defaults in a part of a window
+    /// (see [`run_with_ui_defaults_getter`](crate::defaults::ui_manager::run_with_ui_defaults_getter)).
+    pub fn set_scope(self, f: impl Fn(&mut dyn FnMut()) + 'static) {
+        self.with_mut(|d| d.scope = Some(Rc::new(f)));
+        self.revalidate();
+    }
+    /// Invokes a function in the scope of this component.
+    pub fn run_in_scope<R>(self, f: impl FnOnce() -> R) -> R {
+        let Some(scope) = self.with(|d| d.scope.clone()) else { return f() };
+        let (mut f, mut result) = (Some(f), None);
+        scope(&mut || {
+            if let Some(f) = f.take() {
+                result = Some(f());
+            }
+        });
+        // run it anyway if the scope function has not invoked it
+        result.unwrap_or_else(|| (f.take().expect("invoked once"))())
+    }
+    /// Invokes a function in the scopes of this component and of its ancestors.
+    pub fn run_in_inherited_scope<R>(self, f: impl FnOnce() -> R) -> R {
+        let (mut f, mut result) = (Some(f), None);
+        self.run_in_scopes(&mut || {
+            if let Some(f) = f.take() {
+                result = Some(f());
+            }
+        });
+        result.expect("invoked by scope")
+    }
+    fn run_in_scopes(self, f: &mut dyn FnMut()) {
+        match self.parent() {
+            Some(p) => p.run_in_scopes(&mut || self.run_in_scope(&mut *f)),
+            None => self.run_in_scope(f),
+        }
+    }
     fn filter_size(self, kind: SizeKind, d: Dimension) -> Dimension {
         match self.with(|x| x.size_filter.clone()) {
             Some(f) => f(self, kind, d),
@@ -1251,7 +1290,7 @@ impl Component {
     }
 
     pub fn preferred_size(self) -> Dimension {
-        self.filter_size(SizeKind::Preferred, self.unfiltered_preferred_size())
+        self.run_in_scope(|| self.filter_size(SizeKind::Preferred, self.unfiltered_preferred_size()))
     }
     /// Size without applying the size filter.
     pub fn unfiltered_preferred_size(self) -> Dimension {
@@ -1271,7 +1310,7 @@ impl Component {
     }
 
     pub fn minimum_size(self) -> Dimension {
-        self.filter_size(SizeKind::Minimum, self.unfiltered_minimum_size())
+        self.run_in_scope(|| self.filter_size(SizeKind::Minimum, self.unfiltered_minimum_size()))
     }
     /// Size without applying the size filter.
     pub fn unfiltered_minimum_size(self) -> Dimension {
@@ -1291,7 +1330,7 @@ impl Component {
     }
 
     pub fn maximum_size(self) -> Dimension {
-        self.filter_size(SizeKind::Maximum, self.unfiltered_maximum_size())
+        self.run_in_scope(|| self.filter_size(SizeKind::Maximum, self.unfiltered_maximum_size()))
     }
     /// Size without applying the size filter.
     pub fn unfiltered_maximum_size(self) -> Dimension {
@@ -1381,13 +1420,15 @@ impl Component {
 
     /// Lays out this component and its descendants if invalid.
     pub fn validate(self) {
-        if !self.is_valid() {
-            self.do_layout();
-            self.with_mut(|d| d.valid = true);
-        }
-        for ch in self.children() {
-            ch.validate();
-        }
+        self.run_in_scope(|| {
+            if !self.is_valid() {
+                self.do_layout();
+                self.with_mut(|d| d.valid = true);
+            }
+            for ch in self.children() {
+                ch.validate();
+            }
+        });
     }
 
     pub fn do_layout(self) {

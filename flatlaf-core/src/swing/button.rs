@@ -171,7 +171,12 @@ impl Component {
     }
     /// `JButton.isDefaultButton()`
     pub fn is_default_button(self) -> bool {
-        self.kind() == Kind::Button && super::button::default_button_of(self) == Some(self)
+        self.kind() == Kind::Button && (self.client_property_bool(SHOWN_AS_DEFAULT, false) || super::button::default_button_of(self) == Some(self))
+    }
+    /// Lets a button always look like a default button.
+    pub fn set_shown_as_default(self, v: bool) {
+        self.put_client_property(SHOWN_AS_DEFAULT, v);
+        self.repaint();
     }
     /// Sets mnemonic (e.g. `'F'`).
     pub fn set_mnemonic(self, ch: char) {
@@ -249,6 +254,7 @@ pub struct ButtonGroup {
     selection: Rc<RefCell<Option<Component>>>,
 }
 
+const SHOWN_AS_DEFAULT: &str = "__flatlaf.shownAsDefault";
 const BUTTON_GROUP: &str = "__flatlaf.buttonGroup";
 
 impl ButtonGroup {

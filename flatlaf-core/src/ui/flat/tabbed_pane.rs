@@ -1906,7 +1906,7 @@ impl FlatTabbedPaneUI {
         });
         b.set_tooltip_text(self.s.more_tabs_button_tool_tip_text.get().as_deref());
         b.on_action(move |b| {
-            with_ui::<Self, _>(c, |ui| ui.show_more_tabs_popup(c, b));
+            with_ui::<Self, _>(c, |ui| c.run_in_inherited_scope(|| ui.show_more_tabs_popup(c, b)));
         })
     }
 

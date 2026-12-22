@@ -16,10 +16,10 @@ use std::time::SystemTime;
 
 use flatlaf::defaults::{loader, ui_manager};
 use flatlaf::graphics::Graphics2D;
-use flatlaf::laf::input_maps::{lookup_action, KeyStroke};
+use flatlaf::laf::input_maps::lookup_action;
+use flatlaf::swing::scroll::{self, visible_rect};
 use flatlaf::swing::text::{self, TextLayout};
-use flatlaf::ui::component::Kind;
-use flatlaf::ui::event::{modifiers, Event, KeyEventKind, MouseEventKind};
+use flatlaf::ui::event::{modifiers, Event, KeyEventKind, MouseButton, MouseEventKind};
 use flatlaf::ui::flat::text::FlatTextAreaUI;
 use flatlaf::ui::styling::StyleFields;
 use flatlaf::ui::timer::Timer;
@@ -83,6 +83,8 @@ pub struct TextAreaData {
     occurrences_timer: Timer,
     notices: RefCell<Vec<ParserNotice>>,
     parser_timer: Timer,
+    /// parameters of a function that was inserted by code completion
+    parameter_ranges: RefCell<Vec<Range<usize>>>,
     /// invoked if highlighted ranges or notices have changed
     marks_listeners: RefCell<Vec<Listener>>,
 
@@ -125,6 +127,7 @@ impl FlatSyntaxTextArea {
                 occurrences_timer: Timer::new(),
                 notices: RefCell::default(),
                 parser_timer: Timer::new(),
+                parameter_ranges: RefCell::default(),
                 marks_listeners: RefCell::default(),
                 overwrite: Cell::new(false),
                 dirty: Cell::new(false),
@@ -156,6 +159,10 @@ impl FlatSyntaxTextArea {
             adjust_all(&t.data.occurrences);
             for n in t.data.notices.borrow_mut().iter_mut() {
                 n.range = adjust(n.range.start, true)..adjust(n.range.end, false);
+            }
+            // text inserted at start or end of a parameter belongs to it
+            for r in t.data.parameter_ranges.borrow_mut().iter_mut() {
+                *r = adjust(r.start, false)..adjust(r.end, true);
             }
             if !t.data.loading.get() {
                 t.set_dirty(true);
@@ -289,6 +296,21 @@ impl FlatSyntaxTextArea {
         }
     }
 
+    /// Selects a range. If it is not visible, the text area is scrolled so that the range is in the center.
+    pub fn select_and_possibly_center(&self, range: Range<usize>) {
+        let c = self.component;
+        text::move_caret(c, range.start, false);
+        // moving the caret scrolls the view only as much as necessary
+        let visible = visible_rect(c);
+        let (r, r2) = (text::model_to_view(c, range.start), text::model_to_view(c, range.end));
+        text::move_caret(c, range.end, true);
+        if r.y < visible.y || r2.y + r2.height > visible.y + visible.height {
+            let y = (r.y - (visible.height - r.height) / 2).max(0);
+            let width = (r2.x - r.x).clamp(1, visible.width.max(1));
+            scroll::scroll_rect_to_visible(c, Rectangle::new(r.x, y, width, visible.height));
+        }
+    }
+
     /// Tokens of all lines.
     pub fn tokens(&self) -> Rc<Vec<Vec<Token>>> {
         let doc = self.doc();
@@ -347,6 +369,14 @@ impl FlatSyntaxTextArea {
     }
 
     /// Other places where the token at the caret is used.
+    /// Ranges that are outlined while the user enters the parameters of a function.
+    pub fn parameter_ranges(&self) -> Vec<Range<usize>> {
+        self.data.parameter_ranges.borrow().clone()
+    }
+    pub fn set_parameter_ranges(&self, ranges: Vec<Range<usize>>) {
+        *self.data.parameter_ranges.borrow_mut() = ranges;
+        self.repaint();
+    }
     pub fn occurrences(&self) -> Vec<Range<usize>> {
         self.data.occurrences.borrow().clone()
     }
@@ -626,6 +656,16 @@ impl FlatSyntaxTextArea {
             }
         }
 
+        // outline parameters
+        g.set_color(ui_manager::get_color("Component.borderColor").unwrap_or(Color::GRAY));
+        for range in self.data.parameter_ranges.borrow().iter() {
+            let r = &layout.rows[row_of(range.start)];
+            if range.end <= r.end && visible(o.y + r.y, r.height) {
+                let (x1, x2) = (r.x_of(range.start) as i32, r.x_of(range.end) as i32);
+                g.draw_rect(o.x + x1 - 1, o.y + r.y, x2 - x1 + 1, r.height - 1);
+            }
+        }
+
         // underline problems
         g.set_color(ParserNotice::COLOR);
         for n in self.data.notices.borrow().iter() {
@@ -714,10 +754,19 @@ impl ComponentUI for SyntaxTextAreaUI {
                 actions::show_popup_menu(&t, m.x, m.y);
                 true
             }
-            Event::Mouse(m) if m.kind == MouseEventKind::Clicked => false,
             _ => false,
         };
-        handled || self.base.handle_event(c, e)
+        if handled || self.base.handle_event(c, e) {
+            if let Event::Mouse(m) = e {
+                // words are different from normal text areas
+                if m.kind == MouseEventKind::Pressed && m.button == MouseButton::Left && m.click_count == 2 {
+                    t.set_caret_position(text::view_to_model(c, m.x, m.y));
+                    t.perform_action("select-word");
+                }
+            }
+            return true;
+        }
+        false
     }
     fn tooltip_text(&self, c: Component, x: i32, y: i32) -> Option<String> {
         let t = FlatSyntaxTextArea::of(c)?;
@@ -739,18 +788,4 @@ impl ComponentUI for SyntaxTextAreaUI {
 /// Height of a line of a text area.
 pub fn line_height(c: Component) -> i32 {
     text::text_layout(c, 0).rows.first().map_or(1, |r| r.height.max(1))
-}
-
-/// Creates the default editor font.
-pub fn is_text_area(c: Component) -> bool {
-    c.kind() == Kind::TextArea && FlatSyntaxTextArea::of(c).is_some()
-}
-
-pub fn key(s: &str) -> KeyStroke {
-    KeyStroke::parse(s).unwrap_or_else(|| panic!("invalid key stroke '{s}'"))
-}
-
-/// Area of the component that is visible.
-pub fn visible_rect(c: Component) -> Rectangle {
-    flatlaf::swing::scroll::visible_rect(c)
 }
