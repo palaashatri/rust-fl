@@ -16,6 +16,7 @@ pub use intellij_theme::IntelliJTheme;
 pub use properties_laf::FlatPropertiesLaf;
 pub use themes::*;
 
+use crate::swing::window;
 use crate::defaults::loader::{self, LoadRequest};
 use crate::defaults::properties::Properties;
 use crate::defaults::ui_manager::{self, LookAndFeelInfo};
@@ -282,9 +283,6 @@ impl LookAndFeel for FlatLaf {
         // update user scale factor from default font
         if let Some(font) = ui_manager::get_font("defaultFont") {
             ui_scale::update_scale_factor_from_font(font.size(), font.family(), true);
-        }
-        if let Some(hook) = *UPDATE_HOOKS.read().unwrap() {
-            (hook.laf_changed)();
         }
     }
     fn as_any(&self) -> &dyn Any {
@@ -716,45 +714,34 @@ pub fn custom_defaults_sources() -> Vec<std::sync::Arc<dyn CustomDefaultsSource>
     CUSTOM_SOURCES.read().unwrap().clone()
 }
 
-//---- updates (hooks provided by the component toolkit) ----
-
-/// Hooks implemented by the component toolkit to update existing components.
-#[derive(Clone, Copy)]
-pub struct UpdateHooks {
-    pub update_ui: fn(),
-    pub revalidate_and_repaint_all: fn(),
-    pub repaint_all: fn(),
-    pub laf_changed: fn(),
-}
-
-static UPDATE_HOOKS: RwLock<Option<UpdateHooks>> = RwLock::new(None);
-
-/// Installs update hooks (done by the component toolkit).
-pub fn set_update_hooks(hooks: UpdateHooks) {
-    *UPDATE_HOOKS.write().unwrap() = Some(hooks);
-}
+//---- updates ----
 
 /// Updates the UI of all components of all windows (port of `FlatLaf.updateUI()`).
 pub fn update_ui() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.update_ui)();
+    for w in window::all_windows() {
+        w.update_component_tree_ui();
     }
+    for p in crate::ui::popup::all_popups() {
+        p.container().update_component_tree_ui();
+    }
+    revalidate_and_repaint_all_frames_and_dialogs();
 }
 
-/// Same as [`update_ui`] (the Rust toolkit runs updates on the UI thread anyway).
+/// Same as [`update_ui`], but runs later on the UI thread.
 pub fn update_ui_later() {
-    update_ui();
+    crate::ui::timer::invoke_later(update_ui);
 }
 
 pub fn revalidate_and_repaint_all_frames_and_dialogs() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.revalidate_and_repaint_all)();
+    for w in window::all_windows() {
+        w.revalidate();
+        w.repaint();
     }
 }
 
 pub fn repaint_all_frames_and_dialogs() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.repaint_all)();
+    for w in window::all_windows() {
+        w.repaint();
     }
 }
 

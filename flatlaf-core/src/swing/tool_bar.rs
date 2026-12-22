@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use super::constants::*;
 use super::layout::{BorderLayout, BoxLayout, EAST, NORTH, SOUTH, WEST};
+use super::window;
 use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
 use crate::laf::client_properties::{WINDOW_STYLE, WINDOW_STYLE_SMALL};
@@ -231,17 +232,21 @@ fn float(c: Component, e: &MouseEvent) {
     source.revalidate();
     source.repaint();
     set_orientation(c, HORIZONTAL);
-    let w = Component::new(Kind::Dialog);
+    let w = window::dialog(Some(owner), &c.name().unwrap_or_default(), false);
     w.set_prop("resizable", false);
-    w.set_prop("title", c.name().map_or(Value::Null, |n| Value::str(&n)));
-    w.put_client_property(WINDOW_STYLE, Value::str(WINDOW_STYLE_SMALL));
-    w.set_visible(false);
-    w.set_layout(Some(BorderLayout::new(0, 0)));
-    w.add(c);
+    if let Some(rp) = window::root_pane(w) {
+        rp.put_client_property(WINDOW_STYLE, Value::str(WINDOW_STYLE_SMALL));
+    }
+    window::content_pane(w).add(c);
     d.window.set(Some(w));
-    let s = w.preferred_size();
-    w.set_bounds_xywh(location.x, location.y, s.width, s.height);
-    w.set_visible(true);
+    window::pack(w);
+    w.set_location(location.x, location.y);
+    // closing the window docks the tool bar
+    window::on_closing(w, move |_| {
+        dock(c, None);
+        false
+    });
+    window::show(w);
 }
 
 /// Changes the orientation and rotates the margin.

@@ -341,8 +341,8 @@ impl FlatTextFieldUI {
         }
         let b = Component::new(Kind::Button);
         b.set_name(Some("TextField.clearButton"));
-        b.put_client_property(STYLE_CLASS, "clearButton".into());
-        b.put_client_property(BUTTON_TYPE, BUTTON_TYPE_TOOLBAR_BUTTON.into());
+        b.put_client_property(STYLE_CLASS, "clearButton");
+        b.put_client_property(BUTTON_TYPE, BUTTON_TYPE_TOOLBAR_BUTTON);
         b.on_action(move |_| clear_button_clicked(c));
         self.clear_button.set(Some(b));
         self.update_clear_button(c);
@@ -374,7 +374,7 @@ impl FlatTextFieldUI {
         b.set_icon(ui_manager::get_icon("PasswordField.revealIcon"));
         b.set_name(Some("PasswordField.revealButton"));
         prepare_component(b);
-        b.put_client_property(STYLE_CLASS, "inTextField revealButton".into());
+        b.put_client_property(STYLE_CLASS, "inTextField revealButton");
         if c.client_property_bool(KEY_REVEAL_SELECTED, false) {
             b.set_selected(true);
             self.update_echo_char(c, true);
@@ -382,7 +382,7 @@ impl FlatTextFieldUI {
         b.on_action(move |b| {
             let selected = b.is_selected();
             crate::ui::with_ui::<FlatTextFieldUI, _>(c, |ui| ui.update_echo_char(c, selected));
-            c.put_client_property(KEY_REVEAL_SELECTED, selected.into());
+            c.put_client_property(KEY_REVEAL_SELECTED, selected);
         });
         p.reveal_button.set(Some(b));
         self.update_reveal_button(c);
@@ -439,12 +439,12 @@ fn clear_button_clicked(c: Component) {
 
 /// `FlatTextFieldUI.prepareLeadingOrTrailingComponent()`
 fn prepare_component(c: Component) {
-    c.put_client_property(STYLE_CLASS, "inTextField".into());
+    c.put_client_property(STYLE_CLASS, "inTextField");
     match c.kind() {
-        Kind::Button | Kind::ToggleButton => c.put_client_property(BUTTON_TYPE, BUTTON_TYPE_TOOLBAR_BUTTON.into()),
+        Kind::Button | Kind::ToggleButton => c.put_client_property(BUTTON_TYPE, BUTTON_TYPE_TOOLBAR_BUTTON),
         Kind::ToolBar => {
             for ch in c.children() {
-                ch.put_client_property(STYLE_CLASS, "inTextField".into());
+                ch.put_client_property(STYLE_CLASS, "inTextField");
             }
         }
         _ => {}

@@ -5,6 +5,7 @@ members = [
     "flatlaf-swingx",
     "flatlaf-jide-oss",
     "flatlaf-testing",
+    "flatlaf-winit",
 ]
 
 [workspace.package]
@@ -18,8 +19,12 @@ authors = ["rust-fl contributors"]
 flatlaf = { path = "flatlaf-core" }
 flatlaf-swingx = { path = "flatlaf-swingx" }
 flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
+flatlaf-winit = { path = "flatlaf-winit" }
 indexmap = "2"
 tiny-skia = "0.12"
 fontdue = "0.9"
 fontdb = "0.24"
 png = "0.18"
+winit = "0.30"
+softbuffer = "0.4"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }

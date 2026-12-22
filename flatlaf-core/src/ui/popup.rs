@@ -64,6 +64,7 @@ struct PopupData {
     border_color: Option<Color>,
     shadow: Option<FlatDropShadowBorder>,
     hidden: Cell<bool>,
+    native: Cell<bool>,
 }
 
 impl PartialEq for Popup {
@@ -149,6 +150,7 @@ pub fn show(owner: Option<Component>, contents: Component, x: i32, y: i32) -> Po
         border_color,
         shadow,
         hidden: Cell::new(false),
+        native: Cell::new(false),
     }));
     let s = contents.preferred_size();
     container.set_bounds_xywh(x, y, s.width, s.height);
@@ -188,6 +190,17 @@ impl Popup {
     }
     pub fn is_visible(&self) -> bool {
         !self.0.hidden.get()
+    }
+    /// Whether the popup is shown in its own native window (without shadow and rounded corners).
+    pub fn is_native(&self) -> bool {
+        self.0.native.get()
+    }
+    /// Invoked by the windowing layer if it shows the popup in a native window.
+    pub fn set_native(&self, v: bool) {
+        if self.0.native.replace(v) != v {
+            self.repaint();
+            self.0.container.repaint();
+        }
     }
     pub fn set_location(&self, x: i32, y: i32) {
         self.repaint();
@@ -240,12 +253,12 @@ impl Popup {
         let b = self.bounds();
         g.save();
         g.translate_i(b.x, b.y);
-        if let Some(s) = &d.shadow {
+        if let Some(s) = d.shadow.as_ref().filter(|_| !self.is_native()) {
             let i = self.shadow_insets();
             s.paint_border(d.container, g, -i.left, -i.top, b.width + i.left + i.right, b.height + i.top + i.bottom);
         }
         let (w, h) = (b.width as f32, b.height as f32);
-        let arc = scale_f(d.corner_radius.max(0) as f32) * 2.0;
+        let arc = if self.is_native() { 0.0 } else { scale_f(d.corner_radius.max(0) as f32) * 2.0 };
         g.save();
         if arc > 0.0 {
             let old = fuu::set_rendering_hints(g);
@@ -260,7 +273,7 @@ impl Popup {
         }
         d.container.paint(g);
         g.restore();
-        if let (true, Some(bc)) = (arc > 0.0, d.border_color) {
+        if let (true, Some(bc)) = (d.corner_radius > 0, d.border_color) {
             let old = fuu::set_rendering_hints(g);
             g.set_color(bc);
             fuu::paint_outline(g, 0.0, 0.0, w, h, scale_f(d.border_width), arc);
@@ -307,9 +320,9 @@ pub fn component_at(window: Component, x: i32, y: i32) -> Option<Component> {
     window.component_at(x, y)
 }
 
-/// Paints all popups of a window.
+/// Paints all popups of a window that are not shown in native windows.
 pub fn paint_popups(window: Component, g: &mut Graphics2D) {
-    for p in popups(window) {
+    for p in popups(window).iter().filter(|p| !p.is_native()) {
         p.paint(g);
     }
 }

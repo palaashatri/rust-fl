@@ -99,6 +99,25 @@ impl Component {
         c.set_text(text);
         c
     }
+    pub fn check_box_menu_item(text: &str, selected: bool) -> Component {
+        let c = Component::new(Kind::CheckBoxMenuItem);
+        c.set_text(text);
+        c.set_selected(selected);
+        c
+    }
+    pub fn radio_button_menu_item(text: &str, selected: bool) -> Component {
+        let c = Component::new(Kind::RadioButtonMenuItem);
+        c.set_text(text);
+        c.set_selected(selected);
+        c
+    }
+    pub fn menu_bar() -> Component {
+        Component::new(Kind::MenuBar)
+    }
+    /// Creates a popup menu (`new JPopupMenu()`).
+    pub fn new_popup_menu() -> Component {
+        Component::new(Kind::PopupMenu)
+    }
     pub fn set_accelerator(self, key_stroke: &str) {
         self.set_prop("accelerator", key_stroke);
     }

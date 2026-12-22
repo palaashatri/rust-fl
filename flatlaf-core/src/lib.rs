@@ -30,6 +30,7 @@ pub use defaults::ui_manager as ui_manager;
 pub use defaults::value::Value;
 pub use defaults::UIDefaults;
 pub use laf::{FlatLaf, LookAndFeel};
+pub use ui::component::Component;
 pub use util::color::Color;
 pub use util::font::Font;
 pub use util::geom::{Dimension, Insets, Point, Rectangle};

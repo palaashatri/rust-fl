@@ -475,6 +475,13 @@ pub fn window_activated(w: Option<Component>) {
     window::set_active(w);
 }
 
+/// The window was moved or resized by the window system; closes menus.
+pub fn window_moved(w: Component) {
+    if !popup::popups(w).is_empty() {
+        menu::window_deactivated();
+    }
+}
+
 /// Forgets pressed buttons, for example after the window system has taken over a drag operation.
 pub fn cancel_drag() {
     STATE.with(|s| {

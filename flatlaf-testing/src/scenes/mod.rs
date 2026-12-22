@@ -76,7 +76,7 @@ pub fn style_class(c: Component, s: &str) {
     c.put_client_property(STYLE_CLASS, Value::str(s));
 }
 pub fn prop(c: Component, k: &str, v: impl Into<Value>) {
-    c.put_client_property(k, v.into());
+    c.put_client_property(k, v);
 }
 /// Lets the component paint as if it is focused.
 pub fn focus(c: Component) {

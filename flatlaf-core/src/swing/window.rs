@@ -137,6 +137,8 @@ thread_local! {
     static HOST: RefCell<Option<Rc<dyn WindowHost>>> = const { RefCell::new(None) };
     /// visible windows in the order in which they were shown
     static WINDOWS: RefCell<Vec<Component>> = const { RefCell::new(Vec::new()) };
+    /// all windows, including hidden windows
+    static ALL_WINDOWS: RefCell<Vec<Component>> = const { RefCell::new(Vec::new()) };
     static FRAME_DECORATED: Cell<bool> = const { Cell::new(false) };
     static DIALOG_DECORATED: Cell<bool> = const { Cell::new(false) };
 }
@@ -150,6 +152,14 @@ pub(crate) fn host() -> Option<Rc<dyn WindowHost>> {
 /// Visible windows.
 pub fn windows() -> Vec<Component> {
     WINDOWS.with(|w| {
+        w.borrow_mut().retain(|c| c.is_alive());
+        w.borrow().clone()
+    })
+}
+
+/// All existing windows, including hidden windows (`Window.getWindows()`).
+pub fn all_windows() -> Vec<Component> {
+    ALL_WINDOWS.with(|w| {
         w.borrow_mut().retain(|c| c.is_alive());
         w.borrow().clone()
     })
@@ -174,6 +184,10 @@ pub fn is_default_dialog_decorated() -> bool {
 
 pub(crate) fn init_window(c: Component) {
     c.set_model(Rc::new(WindowModel::default()));
+    ALL_WINDOWS.with(|w| {
+        w.borrow_mut().retain(|c| c.is_alive());
+        w.borrow_mut().push(c);
+    });
 }
 fn model(w: Component) -> Rc<WindowModel> {
     w.model::<WindowModel>().expect("window")
@@ -474,6 +488,21 @@ pub fn set_full_screen(w: Component, v: bool) {
         }
         w.invalidate_tree();
         w.revalidate();
+        w.repaint();
+    }
+}
+/// Updates the properties of a window after its state was changed by the window system.
+/// Unlike the `set_*()` functions, this does not invoke the [`WindowHost`].
+pub fn state_changed_by_host(w: Component, maximized: bool, iconified: bool, full_screen: bool) {
+    let mut changed = false;
+    for (name, v) in [("maximized", maximized), ("iconified", iconified), ("fullScreen", full_screen)] {
+        if w.prop_bool(name) != v {
+            w.set_prop(name, v);
+            changed = true;
+        }
+    }
+    if changed {
+        w.invalidate_tree();
         w.repaint();
     }
 }

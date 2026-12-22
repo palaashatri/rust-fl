@@ -1,0 +1,862 @@
+//! The event loop: keeps native windows in sync with frames, dialogs and popups.
+
+use std::num::NonZeroU32;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use flatlaf::graphics::Graphics2D;
+use flatlaf::swing::{input, text, window};
+use flatlaf::ui::component::{Cursor, Kind};
+use flatlaf::ui::event::{modifiers, KeyEvent, KeyEventKind, MouseButton};
+use flatlaf::ui::popup::{self, Popup};
+use flatlaf::ui::{focus, timer};
+use flatlaf::util::geom::{Point, Rectangle};
+use flatlaf::Component;
+use tiny_skia::{IntRect, Pixmap};
+use winit::application::ApplicationHandler;
+use winit::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::event::{ElementState, Ime, MouseButton as WinitButton, MouseScrollDelta, StartCause, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+use winit::window::{CursorIcon, Icon, Window, WindowAttributes, WindowId, WindowLevel};
+
+use crate::host::{self, add_dirty, STATE};
+use crate::keys::{key_name, modifier_mask};
+use crate::Task;
+
+type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
+
+/// How long the window system may take to maximize or restore a window.
+const STATE_CHANGE_TIMEOUT: Duration = Duration::from_millis(700);
+/// Mouse wheel rotation of one "click" in pixels (for touchpads).
+const PIXELS_PER_WHEEL_CLICK: f64 = 48.0;
+
+/// What a native window shows.
+#[derive(Clone, PartialEq)]
+enum Content {
+    Window(Component),
+    Popup(Popup),
+}
+
+/// Properties that were last applied to (or received from) the native window.
+#[derive(Clone, PartialEq, Default)]
+struct Properties {
+    title: String,
+    resizable: bool,
+    undecorated: bool,
+    maximized: bool,
+    iconified: bool,
+    full_screen: bool,
+    always_on_top: bool,
+}
+
+impl Properties {
+    fn of(w: Component) -> Properties {
+        let b = |n: &str| w.prop_bool(n);
+        Properties {
+            title: w.prop_str("title").unwrap_or_default().to_string(),
+            resizable: b("resizable"),
+            undecorated: b("undecorated"),
+            maximized: b("maximized"),
+            iconified: b("iconified"),
+            full_screen: b("fullScreen"),
+            always_on_top: b("alwaysOnTop"),
+        }
+    }
+}
+
+struct Native {
+    content: Content,
+    window: Rc<Window>,
+    surface: Surface,
+    /// size of the surface
+    surface_size: (u32, u32),
+    pixmap: Option<Pixmap>,
+    /// area of the pixmap that needs to be painted (in pixels)
+    dirty: Option<Rectangle>,
+    props: Properties,
+    /// bounds of the component that were last sent to or received from the native window
+    bounds: Rectangle,
+    icon_images: usize,
+    state_changed_at: Option<Instant>,
+    cursor: Cursor,
+    ime_allowed: bool,
+}
+
+impl Native {
+    fn scale(&self) -> f64 {
+        self.window.scale_factor()
+    }
+    fn to_logical(&self, x: f64, y: f64) -> Point {
+        let s = self.scale();
+        Point::new((x / s).floor() as i32, (y / s).floor() as i32)
+    }
+    /// The frame or dialog that receives input.
+    fn target(&self) -> Option<Component> {
+        match &self.content {
+            Content::Window(w) => Some(*w),
+            Content::Popup(p) => p.window(),
+        }
+        .filter(|w| w.is_alive())
+    }
+    fn add_dirty(&mut self, r: Rectangle) {
+        let s = self.scale();
+        let size = self.window.inner_size();
+        let (x1, y1) = ((r.x as f64 * s).floor() as i32, (r.y as f64 * s).floor() as i32);
+        let (x2, y2) = (((r.x + r.width) as f64 * s).ceil() as i32, ((r.y + r.height) as f64 * s).ceil() as i32);
+        // one more pixel for antialiasing at fractional scale factors
+        let r = Rectangle::new(x1 - 1, y1 - 1, x2 - x1 + 2, y2 - y1 + 2).intersection(&Rectangle::new(0, 0, size.width as i32, size.height as i32));
+        if r.width > 0 && r.height > 0 {
+            self.dirty = Some(self.dirty.map_or(r, |d| d.union(&r)));
+        }
+    }
+
+    /// Paints the components and shows the result.
+    fn paint(&mut self) {
+        // popup may be hidden, but the native window still exists until the next call of App::sync()
+        if matches!(&self.content, Content::Popup(p) if !p.is_visible()) {
+            return;
+        }
+        let PhysicalSize { width, height } = self.window.inner_size();
+        let (Some(nw), Some(nh)) = (NonZeroU32::new(width), NonZeroU32::new(height)) else { return };
+        let full = Rectangle::new(0, 0, width as i32, height as i32);
+        if self.pixmap.as_ref().is_none_or(|p| (p.width(), p.height()) != (width, height)) {
+            self.pixmap = Pixmap::new(width, height);
+            self.dirty = Some(full);
+        }
+        if self.surface_size != (width, height) {
+            if self.surface.resize(nw, nh).is_err() {
+                return;
+            }
+            self.surface_size = (width, height);
+        }
+        let dirty = self.dirty.take().map(|d| d.intersection(&full));
+        let scale = self.scale() as f32;
+        let Some(pixmap) = self.pixmap.as_mut() else { return };
+        if let Some(d) = dirty.filter(|d| d.width > 0 && d.height > 0) {
+            let mut g = Graphics2D::new(pixmap);
+            g.clip_rect_i(d.x, d.y, d.width, d.height);
+            g.scale(scale, scale);
+            match &self.content {
+                Content::Window(w) => {
+                    let w = *w;
+                    if let Some(bg) = w.background() {
+                        g.set_color(bg);
+                        g.fill_rect(0, 0, (width as f32 / scale).ceil() as i32, (height as f32 / scale).ceil() as i32);
+                    }
+                    w.paint(&mut g);
+                    popup::paint_popups(w, &mut g);
+                }
+                Content::Popup(p) => {
+                    let b = p.bounds();
+                    if let Some(bg) = p.contents().background() {
+                        g.set_color(bg);
+                        g.fill_rect(0, 0, b.width + 1, b.height + 1);
+                    }
+                    g.translate(-b.x as f32, -b.y as f32);
+                    p.paint(&mut g);
+                }
+            }
+        }
+
+        // copy to the screen
+        let pixmap = self.pixmap.as_ref().unwrap();
+        let Ok(mut buffer) = self.surface.buffer_mut() else { return };
+        let area = if buffer.age() == 1 { dirty.unwrap_or(full) } else { full };
+        let src = pixmap.pixels();
+        for y in area.y as usize..(area.y + area.height) as usize {
+            let row = y * width as usize + area.x as usize..y * width as usize + (area.x + area.width) as usize;
+            for (d, s) in buffer[row.clone()].iter_mut().zip(&src[row]) {
+                *d = (s.red() as u32) << 16 | (s.green() as u32) << 8 | s.blue() as u32;
+            }
+        }
+        self.window.pre_present_notify();
+        let damage = IntRect::from_xywh(area.x, area.y, area.width as u32, area.height as u32).and_then(|r| {
+            Some(softbuffer::Rect { x: r.x() as u32, y: r.y() as u32, width: NonZeroU32::new(r.width())?, height: NonZeroU32::new(r.height())? })
+        });
+        let _ = match damage {
+            Some(r) => buffer.present_with_damage(&[r]),
+            None => buffer.present(),
+        };
+    }
+}
+
+pub struct App {
+    init: Option<Box<dyn FnOnce()>>,
+    context: Option<softbuffer::Context<Rc<Window>>>,
+    natives: Vec<Native>,
+    modifiers: ModifiersState,
+    /// native window that has the focus
+    focused: Option<WindowId>,
+    /// window for which the last activation was sent
+    active: Option<Component>,
+    mouse: Point,
+    /// key whose "pressed" event was consumed
+    skip_typed: bool,
+}
+
+impl App {
+    pub fn new(init: Box<dyn FnOnce()>) -> App {
+        App { init: Some(init), context: None, natives: Vec::new(), modifiers: ModifiersState::empty(), focused: None, active: None, mouse: Point::new(0, 0), skip_typed: false }
+    }
+
+    fn index(&self, id: WindowId) -> Option<usize> {
+        self.natives.iter().position(|n| n.window.id() == id)
+    }
+    fn index_of(&self, w: Component) -> Option<usize> {
+        self.natives.iter().position(|n| n.content == Content::Window(w))
+    }
+
+    //---- creating and updating native windows ----
+
+    fn open(&mut self, el: &ActiveEventLoop, attrs: WindowAttributes, content: Content, bounds: Rectangle, props: Properties) {
+        let window = match el.create_window(attrs) {
+            Ok(w) => Rc::new(w),
+            Err(e) => {
+                flatlaf::util::logging::severe(&format!("Failed to create window: {e}"));
+                return;
+            }
+        };
+        let context = match &self.context {
+            Some(c) => c,
+            None => match softbuffer::Context::new(window.clone()) {
+                Ok(c) => self.context.insert(c),
+                Err(e) => {
+                    flatlaf::util::logging::severe(&format!("Failed to access display: {e}"));
+                    return;
+                }
+            },
+        };
+        let surface = match Surface::new(context, window.clone()) {
+            Ok(s) => s,
+            Err(e) => {
+                flatlaf::util::logging::severe(&format!("Failed to paint window: {e}"));
+                return;
+            }
+        };
+        if let Content::Window(w) = &content {
+            STATE.with(|s| {
+                s.windows.borrow_mut().push((*w, window.clone()));
+                if let Some(t) = window.theme() {
+                    s.system_theme.set(Some(t));
+                }
+            });
+        }
+        window.request_redraw();
+        self.natives.push(Native {
+            content,
+            window,
+            surface,
+            surface_size: (0, 0),
+            pixmap: None,
+            dirty: None,
+            props,
+            bounds,
+            icon_images: 0,
+            state_changed_at: None,
+            cursor: Cursor::Default,
+            ime_allowed: false,
+        });
+    }
+
+    fn open_window(&mut self, el: &ActiveEventLoop, w: Component) {
+        // on Windows, title bars are always painted by the look and feel
+        #[cfg(windows)]
+        if let Some(rp) = window::root_pane(w).filter(|rp| {
+            !w.prop_bool("undecorated") && !window::has_window_decorations(*rp) && window::use_window_decorations(w) && flatlaf::laf::current_flatlaf().is_some_and(|l| l.supports_window_decorations())
+        }) {
+            let style = if w.kind() == Kind::Frame { window::decoration::FRAME } else { window::decoration::PLAIN_DIALOG };
+            w.set_prop("undecorated", true);
+            rp.set_prop("windowDecorationStyle", style);
+            w.validate();
+        }
+
+        let props = Properties::of(w);
+        let b = w.bounds();
+        let mut attrs = Window::default_attributes()
+            .with_title(props.title.clone())
+            .with_inner_size(LogicalSize::new(b.width.max(1), b.height.max(1)))
+            .with_resizable(props.resizable)
+            .with_decorations(!props.undecorated)
+            .with_maximized(props.maximized)
+            .with_window_level(level(&props));
+        if props.full_screen {
+            attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
+        }
+        // window managers place windows better than we do, if no location was set
+        if b.x != 0 || b.y != 0 {
+            attrs = attrs.with_position(LogicalPosition::new(b.x, b.y));
+        }
+        attrs = platform::window(attrs, w, window::owner(w).and_then(host::native_window), props.undecorated);
+        self.open(el, attrs, Content::Window(w), b, props);
+        self.sync_minimum_size(w);
+    }
+
+    fn sync_minimum_size(&self, w: Component) {
+        if let Some(n) = self.index_of(w).map(|i| &self.natives[i]) {
+            let m = w.with(|d| d.minimum_size);
+            n.window.set_min_inner_size(m.map(|m| LogicalSize::new(m.width.max(1), m.height.max(1))));
+        }
+    }
+
+    /// Applies changes of frames, dialogs and popups to native windows.
+    fn sync(&mut self, el: &ActiveEventLoop) {
+        // close windows
+        let open = window::windows();
+        self.natives.retain(|n| match &n.content {
+            Content::Window(w) => open.contains(w),
+            Content::Popup(_) => true,
+        });
+        STATE.with(|s| s.windows.borrow_mut().retain(|w| open.contains(&w.0)));
+
+        // open new windows
+        for w in &open {
+            if self.index_of(*w).is_none() {
+                self.open_window(el, *w);
+            }
+        }
+
+        for n in &mut self.natives {
+            if let Content::Window(w) = n.content {
+                sync_window(n, w);
+            }
+        }
+        self.sync_popups(el, &open);
+
+        for w in STATE.with(|s| s.to_front.take()) {
+            if let Some(n) = host::native_window(w) {
+                n.focus_window();
+                n.request_user_attention(Some(winit::window::UserAttentionType::Informational));
+            }
+        }
+
+        // validate layout (may change bounds of components) and request painting
+        for w in open.iter().filter(|w| w.is_alive()) {
+            w.validate();
+        }
+        for (root, r) in STATE.with(|s| s.dirty.take()) {
+            for n in &mut self.natives {
+                match &n.content {
+                    Content::Window(w) if *w == root => n.add_dirty(r),
+                    Content::Popup(p) if p.is_visible() && p.container() == root => n.add_dirty(r),
+                    // popup that is painted into its owner window
+                    Content::Window(w) => {
+                        if let Some(p) = popup::popups(*w).into_iter().find(|p| p.container() == root && !p.is_native()) {
+                            let b = p.bounds();
+                            n.add_dirty(Rectangle::new(r.x + b.x, r.y + b.y, r.width, r.height));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        for n in &mut self.natives {
+            if n.dirty.is_some() {
+                n.window.request_redraw();
+            }
+        }
+        self.update_cursor();
+    }
+
+    /// Popups that do not fit into the window are shown in their own native windows.
+    fn sync_popups(&mut self, el: &ActiveEventLoop, open: &[Component]) {
+        let is_wayland = STATE.with(|s| s.is_wayland.get());
+        let mut wanted = Vec::new();
+        for w in open {
+            let Some(n) = host::native_window(*w) else { continue };
+            for p in popup::popups(*w) {
+                let b = p.outer_bounds();
+                let native = !is_wayland && n.inner_position().is_ok() && b.intersection(&w.local_bounds()) != b;
+                p.set_native(native);
+                if native {
+                    wanted.push((p, n.clone()));
+                }
+            }
+        }
+        // reuse native windows because creating windows is slow
+        let mut unused: Vec<usize> = (0..self.natives.len()).filter(|i| matches!(&self.natives[*i].content, Content::Popup(p) if !wanted.iter().any(|w| w.0 == *p))).collect();
+        for (p, owner) in wanted {
+            let Ok(origin) = owner.inner_position() else { continue };
+            let sf = owner.scale_factor();
+            let b = p.bounds();
+            let f = |v: i32| (v as f64 * sf).round() as i32;
+            let pos = PhysicalPosition::new(origin.x + f(b.x), origin.y + f(b.y));
+            let size = PhysicalSize::new(f(b.width).max(1) as u32, f(b.height).max(1) as u32);
+            // screen bounds in pixels
+            let screen = Rectangle::new(pos.x, pos.y, size.width as i32, size.height as i32);
+            let existing = self.natives.iter().position(|n| n.content == Content::Popup(p.clone())).or_else(|| {
+                let i = unused.pop()?;
+                self.natives[i].content = Content::Popup(p.clone());
+                self.natives[i].pixmap = None;
+                Some(i)
+            });
+            let Some(i) = existing else {
+                let attrs = Window::default_attributes()
+                    .with_title("popup")
+                    .with_inner_size(size)
+                    .with_position(pos)
+                    .with_resizable(false)
+                    .with_decorations(false)
+                    .with_active(false)
+                    .with_window_level(WindowLevel::AlwaysOnTop);
+                let attrs = platform::popup(attrs, &owner);
+                self.open(el, attrs, Content::Popup(p), screen, Properties::default());
+                continue;
+            };
+            let n = &mut self.natives[i];
+            if n.bounds != screen {
+                if (n.bounds.width, n.bounds.height) != (screen.width, screen.height) {
+                    let _ = n.window.request_inner_size(size);
+                }
+                n.window.set_outer_position(pos);
+                n.bounds = screen;
+            }
+            if n.pixmap.is_none() {
+                n.window.request_redraw();
+            }
+        }
+        unused.sort_unstable();
+        for i in unused.into_iter().rev() {
+            self.natives.remove(i);
+        }
+    }
+
+    fn update_cursor(&mut self) {
+        for n in &mut self.natives {
+            let Some(w) = n.target() else { continue };
+            let c = input::cursor(w);
+            if n.cursor != c {
+                n.cursor = c;
+                n.window.set_cursor(cursor_icon(c));
+            }
+        }
+    }
+
+    /// Informs the toolkit about the window that has the focus.
+    fn sync_activation(&mut self) {
+        let w = self.focused.and_then(|id| self.index(id)).and_then(|i| self.natives[i].target());
+        if self.active.filter(|a| a.is_alive()) != w || self.active.is_some_and(|a| !a.is_alive()) {
+            self.active = w;
+            input::window_activated(w);
+            // a modal dialog blocks the window
+            if let Some(d) = w.and_then(window::modal_blocker) {
+                STATE.with(|s| s.to_front.borrow_mut().push(d));
+            }
+        }
+        // input methods are used in text components only
+        let owner = focus::focus_owner().filter(|c| c.kind().is_text_component() && c.is_enabled() && c.prop("editable").as_bool() != Some(false) && c.kind() != Kind::PasswordField);
+        for n in &mut self.natives {
+            let Content::Window(w) = n.content else { continue };
+            let text = owner.filter(|c| w.is_alive() && c.window() == Some(w));
+            if n.ime_allowed != text.is_some() {
+                n.ime_allowed = text.is_some();
+                n.window.set_ime_allowed(n.ime_allowed);
+            }
+            if let Some(c) = text {
+                let l = c.location_in_root();
+                let r = text::model_to_view(c, c.caret_position());
+                n.window.set_ime_cursor_area(LogicalPosition::new(l.x + r.x, l.y + r.y), LogicalSize::new(r.width.max(1), r.height));
+            }
+        }
+    }
+
+    //---- input ----
+
+    /// Mouse location relative to the frame or dialog.
+    fn mouse_location(&self, i: usize, p: PhysicalPosition<f64>) -> Point {
+        let n = &self.natives[i];
+        let l = n.to_logical(p.x, p.y);
+        match &n.content {
+            Content::Popup(p) if p.is_visible() => {
+                let b = p.bounds();
+                Point::new(l.x + b.x, l.y + b.y)
+            }
+            _ => l,
+        }
+    }
+
+    fn key(&mut self, w: Component, e: winit::event::KeyEvent) {
+        let mods = modifier_mask(self.modifiers);
+        let pressed = e.state == ElementState::Pressed;
+        if pressed {
+            update_caps_lock(&e, self.modifiers);
+        }
+        let key = key_name(&e.key_without_modifiers(), e.location).or_else(|| key_name(&e.logical_key, e.location));
+        if let Some(key) = &key {
+            let kind = if pressed { KeyEventKind::Pressed } else { KeyEventKind::Released };
+            // modifiers of the event include the key itself when pressed, but not when released
+            let bit = match key.as_str() {
+                "SHIFT" => modifiers::SHIFT,
+                "CONTROL" => modifiers::CTRL,
+                "ALT" => modifiers::ALT,
+                "META" => modifiers::META,
+                _ => 0,
+            };
+            let mods = if pressed { mods | bit } else { mods & !bit };
+            let consumed = input::key_event(w, &KeyEvent { kind, key: key.clone(), ch: None, modifiers: mods, consumed: false });
+            if pressed {
+                self.skip_typed = consumed;
+            }
+        } else {
+            self.skip_typed = false;
+        }
+        if !pressed || self.skip_typed {
+            return;
+        }
+        if let Some(t) = &e.text {
+            // Ctrl+Alt is AltGr on Windows
+            let alt_gr = self.modifiers.control_key() && self.modifiers.alt_key();
+            type_text(t, if alt_gr { mods & modifiers::SHIFT } else { mods });
+        }
+    }
+
+    fn event(&mut self, el: &ActiveEventLoop, id: WindowId, e: WindowEvent) {
+        let Some(i) = self.index(id) else { return };
+        let is_popup = matches!(self.natives[i].content, Content::Popup(_));
+        let Some(w) = self.natives[i].target() else { return };
+        let mods = modifier_mask(self.modifiers);
+        match e {
+            WindowEvent::RedrawRequested => {
+                w.validate();
+                self.natives[i].paint();
+            }
+            WindowEvent::CloseRequested if !is_popup => {
+                if let Some(d) = window::modal_blocker(w) {
+                    STATE.with(|s| s.to_front.borrow_mut().push(d));
+                } else {
+                    window::request_close(w);
+                }
+            }
+            WindowEvent::Resized(size) => {
+                let n = &mut self.natives[i];
+                n.dirty = Some(Rectangle::new(0, 0, size.width as i32, size.height as i32));
+                if !is_popup && size.width > 0 && size.height > 0 {
+                    let s = n.scale();
+                    let (width, height) = ((size.width as f64 / s).round() as i32, (size.height as f64 / s).round() as i32);
+                    if (width, height) != (w.width(), w.height()) {
+                        input::window_moved(w);
+                    }
+                    n.bounds.width = width;
+                    n.bounds.height = height;
+                    w.set_size(width, height);
+                    update_state(n, w);
+                }
+                self.sync(el);
+                if let Some(i) = self.index(id) {
+                    // paint immediately to avoid flicker
+                    self.natives[i].paint();
+                }
+            }
+            WindowEvent::Moved(_) if !is_popup => {
+                let n = &mut self.natives[i];
+                if let Ok(p) = n.window.outer_position() {
+                    let s = n.scale();
+                    let (x, y) = ((p.x as f64 / s).round() as i32, (p.y as f64 / s).round() as i32);
+                    if (x, y) != (w.x(), w.y()) {
+                        input::window_moved(w);
+                        n.bounds.x = x;
+                        n.bounds.y = y;
+                        w.set_location(x, y);
+                    }
+                }
+                update_state(n, w);
+            }
+            WindowEvent::ScaleFactorChanged { .. } => {
+                self.natives[i].pixmap = None;
+                input::window_moved(w);
+                w.repaint();
+            }
+            WindowEvent::ThemeChanged(t) => {
+                let listeners = STATE.with(|s| {
+                    s.system_theme.set(Some(t));
+                    s.theme_listeners.borrow().clone()
+                });
+                for l in listeners {
+                    l(t);
+                }
+            }
+            WindowEvent::Focused(f) => {
+                if f {
+                    self.focused = Some(id);
+                } else if self.focused == Some(id) {
+                    // applied later because another window may get the focus
+                    self.focused = None;
+                }
+                update_state(&mut self.natives[i], w);
+            }
+            WindowEvent::ModifiersChanged(m) => self.modifiers = m.state(),
+            WindowEvent::CursorMoved { position, .. } => {
+                self.mouse = self.mouse_location(i, position);
+                input::mouse_moved(w, self.mouse, mods);
+            }
+            WindowEvent::CursorLeft { .. } => input::mouse_left(w),
+            WindowEvent::MouseInput { state, button, .. } => {
+                let b = match button {
+                    WinitButton::Left => MouseButton::Left,
+                    WinitButton::Right => MouseButton::Right,
+                    WinitButton::Middle => MouseButton::Middle,
+                    _ => return,
+                };
+                if state == ElementState::Pressed {
+                    input::mouse_pressed(w, self.mouse, b, mods);
+                } else {
+                    input::mouse_released(w, self.mouse, b, mods);
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (dx, dy, precise) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (x as f64, y as f64, false),
+                    MouseScrollDelta::PixelDelta(p) => {
+                        let s = self.natives[i].scale() * PIXELS_PER_WHEEL_CLICK;
+                        (p.x / s, p.y / s, true)
+                    }
+                };
+                input::mouse_wheel(w, self.mouse, -dx, -dy, precise, mods);
+            }
+            WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => self.key(w, event),
+            WindowEvent::Ime(Ime::Commit(t)) => type_text(&t, 0),
+            _ => {}
+        }
+    }
+}
+
+impl ApplicationHandler<Task> for App {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        let Some(init) = self.init.take() else { return };
+        host::install();
+        STATE.with(|s| {
+            s.is_wayland.set(platform::is_wayland(el));
+            *s.monitor.borrow_mut() = el.primary_monitor().or_else(|| el.available_monitors().next());
+            s.system_theme.set(el.system_theme());
+        });
+        init();
+        self.sync(el);
+    }
+    fn user_event(&mut self, _el: &ActiveEventLoop, f: Task) {
+        f();
+    }
+    fn new_events(&mut self, _el: &ActiveEventLoop, _cause: StartCause) {}
+    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, e: WindowEvent) {
+        self.event(el, id, e);
+    }
+    fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+        timer::run_due(Instant::now());
+        self.sync(el);
+        self.sync_activation();
+        self.sync(el);
+        let exit = STATE.with(|s| s.exit.get() || (s.exit_on_last_window_closed.get() && self.init.is_none() && window::windows().is_empty()));
+        if exit {
+            self.natives.clear();
+            self.context = None;
+            el.exit();
+            return;
+        }
+        el.set_control_flow(match timer::next_deadline() {
+            Some(t) => ControlFlow::WaitUntil(t),
+            None => ControlFlow::Wait,
+        });
+    }
+}
+
+/// Sends the characters typed by the user.
+fn type_text(t: &str, mods: u32) {
+    for ch in t.chars().filter(|c| !c.is_control()) {
+        // the active window may have changed after the first character
+        let Some(w) = flatlaf::ui::flat_ui_utils::active_window() else { return };
+        input::key_event(w, &KeyEvent { kind: KeyEventKind::Typed, key: String::new(), ch: Some(ch), modifiers: mods, consumed: false });
+    }
+}
+
+/// Winit does not provide the state of Caps Lock, but it can be derived from typed letters.
+fn update_caps_lock(e: &winit::event::KeyEvent, m: ModifiersState) {
+    if e.logical_key == Key::Named(NamedKey::CapsLock) && !e.repeat {
+        focus::set_caps_lock_on(!focus::is_caps_lock_on());
+    } else if let Key::Character(s) = &e.logical_key {
+        if let Some(ch) = s.chars().next().filter(|c| c.is_ascii_alphabetic()) {
+            focus::set_caps_lock_on(ch.is_uppercase() != m.shift_key());
+        }
+    }
+}
+
+fn level(p: &Properties) -> WindowLevel {
+    if p.always_on_top {
+        WindowLevel::AlwaysOnTop
+    } else {
+        WindowLevel::Normal
+    }
+}
+
+/// Applies changed properties to the native window.
+fn sync_window(n: &mut Native, w: Component) {
+    let new = Properties::of(w);
+    let old = std::mem::replace(&mut n.props, new.clone());
+    if old != new {
+        if old.title != new.title {
+            n.window.set_title(&new.title);
+        }
+        if old.resizable != new.resizable {
+            n.window.set_resizable(new.resizable);
+        }
+        if old.undecorated != new.undecorated {
+            n.window.set_decorations(!new.undecorated);
+        }
+        if old.always_on_top != new.always_on_top {
+            n.window.set_window_level(level(&new));
+        }
+        if old.maximized != new.maximized {
+            n.window.set_maximized(new.maximized);
+        }
+        if old.iconified != new.iconified {
+            n.window.set_minimized(new.iconified);
+        }
+        if old.full_screen != new.full_screen {
+            n.window.set_fullscreen(new.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
+        if (old.maximized, old.iconified, old.full_screen) != (new.maximized, new.iconified, new.full_screen) {
+            n.state_changed_at = Some(Instant::now());
+        }
+    }
+
+    let b = w.bounds();
+    if b != n.bounds {
+        if (b.width, b.height) != (n.bounds.width, n.bounds.height) && !new.maximized && !new.full_screen {
+            let _ = n.window.request_inner_size(LogicalSize::new(b.width.max(1), b.height.max(1)));
+        }
+        if (b.x, b.y) != (n.bounds.x, n.bounds.y) {
+            n.window.set_outer_position(LogicalPosition::new(b.x, b.y));
+        }
+        n.bounds = b;
+    }
+
+    // icon
+    let images = window::icon_images(w);
+    let count = images.iter().map(|i| i.width() as usize * i.height() as usize).sum::<usize>();
+    if count != n.icon_images {
+        n.icon_images = count;
+        let icon = images.iter().filter(|i| i.width() <= 256).max_by_key(|i| i.width()).or(images.first()).and_then(|i| {
+            let rgba = i.pixmap().pixels().iter().flat_map(|p| {
+                let p = p.demultiply();
+                [p.red(), p.green(), p.blue(), p.alpha()]
+            });
+            Icon::from_rgba(rgba.collect(), i.width(), i.height()).ok()
+        });
+        n.window.set_window_icon(icon);
+    }
+}
+
+/// Updates the properties of the window after the user has maximized or iconified it.
+fn update_state(n: &mut Native, w: Component) {
+    let p = Properties::of(w);
+    let (maximized, iconified, full_screen) = (n.window.is_maximized(), n.window.is_minimized().unwrap_or(p.iconified), n.window.fullscreen().is_some());
+    if (maximized, iconified, full_screen) == (p.maximized, p.iconified, p.full_screen) {
+        n.state_changed_at = None;
+        return;
+    }
+    // window system needs some time to maximize the window
+    if n.state_changed_at.is_some_and(|t| t.elapsed() < STATE_CHANGE_TIMEOUT) || p != n.props {
+        return;
+    }
+    n.state_changed_at = None;
+    n.props = Properties { maximized, iconified, full_screen, ..p };
+    window::state_changed_by_host(w, maximized, iconified, full_screen);
+    add_dirty(w, w.local_bounds());
+}
+
+fn cursor_icon(c: Cursor) -> CursorIcon {
+    match c {
+        Cursor::Default => CursorIcon::Default,
+        Cursor::Text => CursorIcon::Text,
+        Cursor::Hand => CursorIcon::Pointer,
+        Cursor::Wait => CursorIcon::Wait,
+        Cursor::Move => CursorIcon::Move,
+        Cursor::ResizeN => CursorIcon::NResize,
+        Cursor::ResizeS => CursorIcon::SResize,
+        Cursor::ResizeE => CursorIcon::EResize,
+        Cursor::ResizeW => CursorIcon::WResize,
+        Cursor::ResizeNE => CursorIcon::NeResize,
+        Cursor::ResizeNW => CursorIcon::NwResize,
+        Cursor::ResizeSE => CursorIcon::SeResize,
+        Cursor::ResizeSW => CursorIcon::SwResize,
+        Cursor::ResizeEW => CursorIcon::EwResize,
+        Cursor::ResizeNS => CursorIcon::NsResize,
+    }
+}
+
+/// Platform specific window attributes.
+mod platform {
+    use super::*;
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    mod imp {
+        use super::*;
+        use winit::platform::wayland::ActiveEventLoopExtWayland;
+        use winit::platform::x11::{WindowAttributesExtX11, WindowType};
+
+        pub fn is_wayland(el: &ActiveEventLoop) -> bool {
+            el.is_wayland()
+        }
+        pub fn window(a: WindowAttributes, w: Component, _owner: Option<Rc<Window>>, _undecorated: bool) -> WindowAttributes {
+            // window class used by desktop environments
+            let class = std::env::current_exe().ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned())).unwrap_or_default();
+            let a = a.with_name(class.clone(), class);
+            if w.kind() == Kind::Dialog {
+                a.with_x11_window_type(vec![WindowType::Dialog])
+            } else {
+                a
+            }
+        }
+        pub fn popup(a: WindowAttributes, _owner: &Window) -> WindowAttributes {
+            a.with_override_redirect(true).with_x11_window_type(vec![WindowType::PopupMenu])
+        }
+    }
+
+    #[cfg(windows)]
+    mod imp {
+        use super::*;
+        use winit::platform::windows::{CornerPreference, WindowAttributesExtWindows};
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+        fn hwnd(w: &Window) -> Option<isize> {
+            match w.window_handle().ok()?.as_raw() {
+                RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
+                _ => None,
+            }
+        }
+        pub fn is_wayland(_el: &ActiveEventLoop) -> bool {
+            false
+        }
+        pub fn window(a: WindowAttributes, _w: Component, owner: Option<Rc<Window>>, undecorated: bool) -> WindowAttributes {
+            let a = match owner.and_then(|o| hwnd(&o)) {
+                Some(h) => a.with_owner_window(h),
+                None => a,
+            };
+            // keep shadow and rounded corners if the title bar is painted by the look and feel
+            a.with_undecorated_shadow(undecorated).with_corner_preference(CornerPreference::Round)
+        }
+        pub fn popup(a: WindowAttributes, owner: &Window) -> WindowAttributes {
+            let a = match hwnd(owner) {
+                Some(h) => a.with_owner_window(h),
+                None => a,
+            };
+            a.with_skip_taskbar(true).with_undecorated_shadow(true).with_drag_and_drop(false).with_corner_preference(CornerPreference::DoNotRound)
+        }
+    }
+
+    #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
+    mod imp {
+        use super::*;
+
+        pub fn is_wayland(_el: &ActiveEventLoop) -> bool {
+            false
+        }
+        pub fn window(a: WindowAttributes, _w: Component, _owner: Option<Rc<Window>>, _undecorated: bool) -> WindowAttributes {
+            a
+        }
+        pub fn popup(a: WindowAttributes, _owner: &Window) -> WindowAttributes {
+            a
+        }
+    }
+
+    pub use imp::*;
+}

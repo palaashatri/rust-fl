@@ -531,8 +531,8 @@ impl Component {
     pub fn add(self, child: Component) {
         self.insert(child, usize::MAX, None);
     }
-    pub fn add_with(self, child: Component, constraints: Value) {
-        self.insert(child, usize::MAX, Some(constraints));
+    pub fn add_with(self, child: Component, constraints: impl Into<Value>) {
+        self.insert(child, usize::MAX, Some(constraints.into()));
     }
 
     pub fn insert(self, child: Component, index: usize, constraints: Option<Value>) {
@@ -993,7 +993,8 @@ impl Component {
     pub fn client_property(self, key: &str) -> Value {
         self.with(|d| d.client_properties.get(key).cloned().unwrap_or(Value::Null))
     }
-    pub fn put_client_property(self, key: &str, value: Value) {
+    pub fn put_client_property(self, key: &str, value: impl Into<Value>) {
+        let value = value.into();
         let old = self.with_mut(|d| {
             if value.is_null() {
                 d.client_properties.shift_remove(key).unwrap_or(Value::Null)
