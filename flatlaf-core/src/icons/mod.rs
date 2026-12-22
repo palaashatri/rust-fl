@@ -19,6 +19,10 @@ use crate::ui::styling::{self, StyleResult};
 
 /// An icon (port of `javax.swing.Icon`).
 pub trait Icon: Any + fmt::Debug {
+    /// Path of the type, for tools that show information about components.
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     fn icon_width(&self) -> i32;
     fn icon_height(&self) -> i32;
     /// Paints the icon at `(x, y)`. `c` is the component that paints the icon (may be `None`).

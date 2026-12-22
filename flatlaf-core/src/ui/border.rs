@@ -18,6 +18,10 @@ use crate::util::ui_scale;
 
 /// A border (port of `javax.swing.border.Border`).
 pub trait Border: Any + fmt::Debug {
+    /// Path of the type, for tools that show information about components.
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     /// Scaled border insets for the component.
     fn border_insets(&self, c: Component) -> Insets;
     fn paint_border(&self, _c: Component, _g: &mut Graphics2D, _x: i32, _y: i32, _width: i32, _height: i32) {}

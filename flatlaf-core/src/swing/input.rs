@@ -5,6 +5,7 @@
 //! in this module. All locations are relative to the window (in user space units).
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use super::{button, internal_frame, menu, tabbed_pane, tooltip, window};
@@ -60,6 +61,44 @@ fn button_mask(b: MouseButton) -> u32 {
         MouseButton::Right => modifiers::BUTTON3,
         _ => 0,
     }
+}
+
+//---- global event listeners ----
+
+/// Listener for events of all windows, see [`add_event_listener`].
+pub type EventListener = Rc<dyn Fn(Component, &Event) -> bool>;
+
+thread_local! {
+    static LISTENERS: RefCell<Vec<(u64, EventListener)>> = const { RefCell::new(Vec::new()) };
+    static LISTENER_ID: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Adds a listener that receives all mouse, mouse wheel and key events of all windows before they
+/// are dispatched to components (like `Toolkit.addAWTEventListener()`).
+///
+/// It is invoked with the window and the event, where the location of the mouse
+/// is relative to the window. Events are not dispatched if the listener returns `true`.
+/// Returns an ID for [`remove_event_listener`].
+pub fn add_event_listener(l: impl Fn(Component, &Event) -> bool + 'static) -> u64 {
+    let id = LISTENER_ID.get() + 1;
+    LISTENER_ID.set(id);
+    LISTENERS.with(|v| v.borrow_mut().push((id, Rc::new(l))));
+    id
+}
+pub fn remove_event_listener(id: u64) {
+    LISTENERS.with(|v| v.borrow_mut().retain(|l| l.0 != id));
+}
+/// Returns `true` if a listener has consumed the event.
+fn notify_listeners(w: Component, e: impl FnOnce() -> Event) -> bool {
+    let listeners = LISTENERS.with(|v| v.borrow().clone());
+    if listeners.is_empty() {
+        return false;
+    }
+    let e = e();
+    listeners.iter().fold(false, |consumed, (_, l)| l(w, &e) || consumed)
+}
+fn window_mouse_event(kind: MouseEventKind, button: MouseButton, p: Point, mods: u32) -> Event {
+    Event::Mouse(MouseEvent { kind, x: p.x, y: p.y, window_x: p.x, window_y: p.y, button, modifiers: mods, click_count: 0, popup_trigger: false })
 }
 
 /// The component that receives mouse events at a location of the window.
@@ -129,6 +168,11 @@ pub fn mouse_moved(w: Component, p: Point, mods: u32) {
             return;
         }
         let mods = mods | s.buttons.get();
+        let kind = if s.buttons.get() != 0 { MouseEventKind::Dragged } else { MouseEventKind::Moved };
+        if notify_listeners(w, || window_mouse_event(kind, MouseButton::None, p, mods)) {
+            update_over(s, None, p, mods);
+            return;
+        }
         if menu::filter_mouse_move(w, p, repost_ignored_move) {
             *s.ignored_move.borrow_mut() = Some((w, p, mods));
             return;
@@ -195,6 +239,9 @@ pub fn mouse_pressed_at(w: Component, p: Point, b: MouseButton, mods: u32, time:
             return;
         }
         tooltip::cancel();
+        if notify_listeners(w, || window_mouse_event(MouseEventKind::Pressed, b, p, mods)) {
+            return;
+        }
         let target = mouse_target(w, p);
 
         let count = match s.last_click.get() {
@@ -246,6 +293,7 @@ pub fn mouse_released(w: Component, p: Point, b: MouseButton, mods: u32) {
         event::set_mouse_location(Some((w, p)));
         s.buttons.set(s.buttons.get() & !button_mask(b));
         let mods = mods | s.buttons.get();
+        notify_listeners(w, || window_mouse_event(MouseEventKind::Released, b, p, mods));
         let Some((c, first)) = s.pressed.get() else { return };
         if first == b || s.buttons.get() == 0 {
             s.pressed.set(None);
@@ -273,6 +321,9 @@ pub fn mouse_released(w: Component, p: Point, b: MouseButton, mods: u32) {
 pub fn mouse_wheel(w: Component, p: Point, delta_x: f64, delta_y: f64, precise: bool, mods: u32) -> bool {
     if blocked(w) {
         return false;
+    }
+    if notify_listeners(w, || Event::Wheel(MouseWheelEvent { x: p.x, y: p.y, modifiers: mods, delta_x, delta_y, precise })) {
+        return true;
     }
     let mut c = popup::component_at(w, p.x, p.y);
     tooltip::cancel();
@@ -318,6 +369,12 @@ pub fn cursor(w: Component) -> Cursor {
 /// the window. Returns `true` if the event was consumed.
 pub fn key_event(w: Component, e: &KeyEvent) -> bool {
     if blocked(w) {
+        return false;
+    }
+    if notify_listeners(w, || Event::Key(e.clone())) {
+        return true;
+    }
+    if !w.is_alive() {
         return false;
     }
     if e.kind == KeyEventKind::Pressed {

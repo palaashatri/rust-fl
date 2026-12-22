@@ -29,6 +29,10 @@ pub use event::Event;
 
 /// UI delegate (port of `javax.swing.plaf.ComponentUI`).
 pub trait ComponentUI: Any {
+    /// Path of the type, for tools that show information about components.
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     fn install_ui(&self, _c: Component) {}
     fn uninstall_ui(&self, _c: Component) {}
 
@@ -165,6 +169,10 @@ pub fn install_opaque(c: Component, opaque: bool) {
 
 /// Layout manager (port of `java.awt.LayoutManager2`).
 pub trait LayoutManager: Any {
+    /// Path of the type, for tools that show information about components.
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     fn add_layout_component(&self, _parent: Component, _c: Component, _constraints: Option<&Value>) {}
     fn remove_layout_component(&self, _parent: Component, _c: Component) {}
     fn preferred_layout_size(&self, parent: Component) -> Dimension;

@@ -42,6 +42,7 @@ struct DragBorder {
 impl DragBorder {
     fn new(directions: [ResizeDirection; 3]) -> DragBorder {
         let component = Component::new_raw(Kind::Custom(""));
+        component.set_name(Some("FlatWindowResizer"));
         component.with_mut(|d| {
             d.opaque = false;
             d.visible = false;
@@ -124,6 +125,7 @@ impl FlatWindowResizer {
                 ],
                 center: is_window.then(|| {
                     let c = Component::new_raw(Kind::Custom(""));
+                    c.set_name(Some("FlatWindowResizer"));
                     c.with_mut(|d| {
                         d.opaque = false;
                         d.visible = false;

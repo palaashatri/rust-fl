@@ -201,3 +201,61 @@ fn tri_state_check_box() {
     c.do_click();
     assert_eq!(c.state(), State::Unselected);
 }
+
+#[test]
+fn inspector() {
+    use flatlaf::swing::input;
+    use flatlaf::ui::event::{modifiers, KeyEvent, KeyEventKind};
+    use flatlaf::ui::popup;
+    use flatlaf_extras::inspector::{self, FlatInspector};
+
+    FlatLightLaf::setup();
+    let w = window::frame("test");
+    let panel = Component::panel(flatlaf::swing::layout::FlowLayout::new(flatlaf::swing::layout::FlowAlign::Center, 5, 5));
+    let button = Component::button("Button");
+    panel.add(button);
+    panel.add(Component::text_field("text", 20));
+    window::content_pane(w).add(panel);
+    window::pack(w);
+    window::show(w);
+    window::set_active(Some(w));
+    inspector::install("ctrl shift alt X");
+    inspector::add_info_provider(|c, rows| {
+        if c.kind() == flatlaf::ui::Kind::Button {
+            let i = rows.index_of("Size").unwrap();
+            rows.insert(i, "Text", c.text());
+        }
+    });
+    let key = |kind, key: &str, modifiers| {
+        input::key_event(w, &KeyEvent { kind, key: key.into(), modifiers, ch: None, consumed: false });
+    };
+    let all = modifiers::CTRL | modifiers::SHIFT | modifiers::ALT;
+    let o = button.location_in_root();
+    input::mouse_moved(w, flatlaf::Point::new(o.x + 10, o.y + 10), 0);
+    assert!(button.is_rollover());
+    key(KeyEventKind::Released, "X", all);
+    let i = FlatInspector::installed(window::root_pane(w).unwrap()).unwrap();
+    assert!(i.is_enabled());
+    let tip = || popup::popups(w).last().map(|p| p.contents().prop_str("tipText").unwrap()).unwrap();
+    assert!(tip().contains("JButton") && tip().contains("<td>Button</td>"), "{}", tip());
+    input::mouse_moved(w, flatlaf::Point::new(o.x + 11, o.y + 10), 0);
+    assert!(!button.is_rollover(), "component does not receive mouse events");
+
+    key(KeyEventKind::Pressed, "CONTROL", modifiers::CTRL);
+    key(KeyEventKind::Released, "CONTROL", 0);
+    assert!(tip().contains("JPanel") && tip().contains("Parent level: 1"));
+    key(KeyEventKind::Pressed, "SHIFT", modifiers::SHIFT);
+    key(KeyEventKind::Released, "SHIFT", 0);
+    assert!(tip().contains("FlatButtonUI"));
+    key(KeyEventKind::Released, "ALT", 0);
+    assert!(tip().contains("AbstractButton"));
+    if let Ok(file) = std::env::var("FLATLAF_TEST_IMAGE") {
+        let image = Image::paint(1000, 700, |g| {
+            w.paint(g);
+            popup::paint_popups(w, g);
+        });
+        std::fs::write(file, image.unwrap().encode_png().unwrap()).unwrap();
+    }
+    key(KeyEventKind::Pressed, "ESCAPE", 0);
+    assert!(!i.is_enabled() && popup::popups(w).is_empty());
+}

@@ -4,11 +4,13 @@
 //! - [`svg_utils`]: window icons and images from SVG files
 //! - [`animated_laf_change`]: blends the old and the new theme when switching themes
 //! - [`components`]: components with typed access to client properties
+//! - [`inspector`]: shows information about components in the running application
 //! - [`desktop`]: handlers for items of the macOS application menu
 
 pub mod animated_laf_change;
 pub mod components;
 pub mod desktop;
+pub mod inspector;
 pub mod resources;
 mod svg_document;
 mod svg_icon;
