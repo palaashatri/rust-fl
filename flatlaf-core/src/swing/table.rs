@@ -275,6 +275,8 @@ pub struct TableColumn {
     pub max_width: Cell<i32>,
     pub resizable: Cell<bool>,
     pub header_value: RefCell<Value>,
+    /// Horizontal alignment used by the default header renderer.
+    pub header_alignment: Cell<Option<i32>>,
     pub renderer: RefCell<Option<TableCellRenderer>>,
     pub header_renderer: RefCell<Option<TableCellRenderer>>,
     pub editor: RefCell<Option<Rc<dyn TableCellEditor>>>,
@@ -290,6 +292,7 @@ impl TableColumn {
             max_width: Cell::new(i32::MAX),
             resizable: Cell::new(true),
             header_value: RefCell::new(Value::str(title)),
+            header_alignment: Cell::new(None),
             renderer: RefCell::new(None),
             header_renderer: RefCell::new(None),
             editor: RefCell::new(None),
@@ -330,6 +333,7 @@ pub struct RowSorter {
     comparators: RefCell<HashMap<usize, Comparator>>,
     not_sortable: RefCell<Vec<usize>>,
     filter: RefCell<Option<Rc<dyn Fn(usize) -> bool>>>,
+    group: RefCell<Option<Rc<dyn Fn(usize) -> i32>>>,
     /// view row to model row
     rows: RefCell<Vec<usize>>,
 }
@@ -344,6 +348,11 @@ impl RowSorter {
     }
     pub fn set_comparator(&self, column: usize, c: Comparator) {
         self.comparators.borrow_mut().insert(column, c);
+    }
+    /// Rows are first sorted by group (always ascending) and then by the sort columns.
+    /// The function gets the row in the model.
+    pub fn set_row_group(&self, f: Option<Rc<dyn Fn(usize) -> i32>>) {
+        *self.group.borrow_mut() = f;
     }
     pub fn set_sortable(&self, column: usize, sortable: bool) {
         let mut n = self.not_sortable.borrow_mut();
@@ -360,7 +369,14 @@ impl RowSorter {
         let keys = self.keys.borrow();
         if !keys.is_empty() {
             let comparators = self.comparators.borrow();
+            let group = self.group.borrow();
             rows.sort_by(|a, b| {
+                if let Some(g) = group.as_ref() {
+                    let r = g(*a).cmp(&g(*b));
+                    if r != Ordering::Equal {
+                        return r;
+                    }
+                }
                 for (c, o) in keys.iter() {
                     let (x, y) = (m.value_at(*a, *c), m.value_at(*b, *c));
                     let r = match comparators.get(c) {
@@ -1167,6 +1183,17 @@ pub fn configure_enclosing_scroll_pane(sp: Component, view: Option<Component>) {
         if let Some(b) = ui_manager::get_border("Table.scrollPaneBorder") {
             sp.set_border_ex(Some(b), true);
         }
+    }
+}
+
+/// `JTable.unconfigureEnclosingScrollPane()`: removes the header of a table that was removed.
+pub fn unconfigure_enclosing_scroll_pane(sp: Component, old_view: Component) {
+    if old_view.kind() != Kind::Table {
+        return;
+    }
+    let header = old_view.table_header();
+    if header.is_some() && sp.scroll_part("COLUMN_HEADER").and_then(|vp| vp.child(0)) == header {
+        sp.set_header_view("COLUMN_HEADER", None);
     }
 }
 

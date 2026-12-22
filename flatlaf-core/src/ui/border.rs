@@ -24,6 +24,10 @@ pub trait Border: Any + fmt::Debug {
     fn is_border_opaque(&self) -> bool {
         false
     }
+    /// Baseline of a title in the border; -1 if the border has no text.
+    fn baseline(&self, _c: Component, _width: i32, _height: i32) -> i32 {
+        -1
+    }
     /// Whether this border was installed by the look and feel (`UIResource`).
     fn is_ui_resource(&self) -> bool {
         true

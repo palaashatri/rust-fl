@@ -1106,6 +1106,7 @@ impl Component {
     pub fn select(self, mark: usize, dot: usize) {
         move_caret(self, mark, false);
         move_caret(self, dot, true);
+        self.caret_moved_by_application();
     }
     pub fn select_all(self) {
         self.select(0, usize::MAX);

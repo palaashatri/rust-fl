@@ -78,3 +78,30 @@ option|option-mac|3|1|Do you want to save the changes?||ui:OptionPane.isYesLast=
 option|option-left|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=2
 option|option-center|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=0
 option|option-samesize|1|1|Choose an option|One,Two,A longer option|ui:OptionPane.sameSizeButtons=false
+# chooser | name | F(ile), C(olor) | view: details, or tab index of color chooser | flags
+chooser|file-chooser|F||
+chooser|file-chooser-details|F|details|
+chooser|file-chooser-save|F||save
+chooser|file-chooser-dirs|F||dirs
+chooser|file-chooser-selected|F||select:a.txt
+chooser|file-chooser-details-selected|F|details|select:data.bin
+chooser|file-chooser-filter|F||filter
+chooser|file-chooser-nobuttons|F||nobuttons
+chooser|file-chooser-rtl|F||rtl
+chooser|file-chooser-details-rtl|F|details|rtl
+chooser|color-chooser|C|0|
+chooser|color-chooser-hsv|C|1|
+chooser|color-chooser-hsl|C|2|
+chooser|color-chooser-rgb|C|3|
+chooser|color-chooser-cmyk|C|4|
+chooser|color-chooser-rtl|C|0|rtl
+chooser|color-chooser-rgb-rtl|C|3|rtl
+# titled | name | title | justification | position | flags
+titled|titled|Title|0|0|
+titled|titled-above|Title|1|1|
+titled|titled-below|Title|2|3|
+titled|titled-above-bottom|Title|3|4|
+titled|titled-bottom|Title|4|5|
+titled|titled-below-bottom|Title|5|6|
+titled|titled-long|A long title that does not fit into the border|0|0|small
+titled|titled-rtl|Title|4|0|rtl

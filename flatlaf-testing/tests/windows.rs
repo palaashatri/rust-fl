@@ -10,7 +10,7 @@ use flatlaf::swing::{button, input, option_pane};
 use flatlaf::ui::component::Cursor;
 use flatlaf::ui::event::{KeyEvent, KeyEventKind, MouseButton::Left};
 use flatlaf::ui::flat::{internal_frame, root_pane, title_pane::FlatTitlePane};
-use flatlaf::ui::{focus, timer, Component, Kind};
+use flatlaf::ui::{focus, popup, timer, Component, Kind};
 use flatlaf::util::geom::{Point, Rectangle};
 use flatlaf::util::system_info::{set_platform_override, Platform};
 use std::cell::{Cell, RefCell};
@@ -432,4 +432,37 @@ fn look_and_feel_switch_keeps_windows() {
     assert_eq!(frames::all_frames(d).len(), 3);
     click(f, t.maximize_button);
     assert!(window::is_maximized(f));
+}
+
+#[test]
+fn open_menu_after_dialog() {
+    let (f, _) = frame();
+    let mb = Component::menu_bar();
+    let m = Component::menu("File");
+    let i = Component::menu_item("Open");
+    let n = Rc::new(Cell::new(0));
+    let (n2, dialog) = (n.clone(), Rc::new(Cell::new(None)));
+    let d2 = dialog.clone();
+    i.on_action(move |_| {
+        n2.set(n2.get() + 1);
+        let d = window::dialog(Some(f), "Dialog", true);
+        d.set_bounds_xywh(100, 100, 200, 200);
+        window::show(d);
+        d2.set(Some(d));
+    });
+    m.add(i);
+    mb.add(m);
+    window::set_menu_bar(f, Some(mb));
+    f.validate();
+    for k in 1..3 {
+        window::set_active(Some(f));
+        click(f, m);
+        assert!(m.popup_menu().is_showing(), "{k}");
+        click_at(f, popup::to_window(i, Point::new(10, 5)));
+        assert_eq!(n.get(), k);
+        let d = dialog.take().unwrap();
+        window::set_active(Some(d));
+        window::close(d);
+        d.dispose();
+    }
 }

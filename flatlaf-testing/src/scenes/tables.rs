@@ -31,7 +31,7 @@ fn grid(t: Component, h: bool, v: bool) {
 fn cells(t: Component) {
     t.set_prop("columnSelectionAllowed", true);
 }
-fn rtl(c: Component) {
+pub fn rtl(c: Component) {
     c.set_left_to_right(false);
 }
 

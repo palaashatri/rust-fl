@@ -25,6 +25,7 @@ tiny-skia = "0.12"
 fontdue = "0.9"
 fontdb = "0.24"
 png = "0.18"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 winit = "0.30"
 softbuffer = "0.4"
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }

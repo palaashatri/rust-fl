@@ -151,6 +151,7 @@ pub fn header_renderer(h: Component, column: usize) -> (Component, bool) {
     let focused = h.has_focus() && state(h).selected.get() == Some(column);
     let col = t.table_column(column);
     let value = col.as_ref().map(|c| c.header_value.borrow().clone()).unwrap_or(Value::Null);
+    let alignment = col.as_ref().and_then(|c| c.header_alignment.get());
     let custom = col.and_then(|c| c.header_renderer.borrow().clone());
     if let Some(f) = custom {
         let r = f(t, &value, TableCellState { row: None, column, selected: false, focused });
@@ -162,6 +163,7 @@ pub fn header_renderer(h: Component, column: usize) -> (Component, bool) {
     r.set_background(focused.then(|| ui_manager::get_color("TableHeader.focusCellBackground")).flatten().or(h.background()));
     r.set_font(h.font());
     r.set_text(&value_text(&value));
+    r.set_prop("horizontalAlignment", alignment.unwrap_or(CENTER));
     let icon = t.row_sorter().and_then(|_| {
         ui_manager::get_icon(match table::column_sort_order(t, column) {
             Some(SortOrder::Ascending) => "Table.ascendingSortIcon",

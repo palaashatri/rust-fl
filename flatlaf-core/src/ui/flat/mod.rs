@@ -2,8 +2,10 @@
 
 pub mod arrow_button;
 pub mod button;
+pub mod color_chooser;
 pub mod combo_box;
 pub mod desktop;
+pub mod file_chooser;
 pub mod internal_frame;
 pub mod label;
 pub mod list;
@@ -78,6 +80,8 @@ pub(crate) fn register_classes() {
         "FlatSeparatorUI" => |_| separator::FlatSeparatorUI::new("Separator"),
         "FlatPopupMenuSeparatorUI" => |_| separator::FlatSeparatorUI::new("PopupMenuSeparator"),
         "FlatOptionPaneUI" => |_| option_pane::FlatOptionPaneUI::new(),
+        "FlatColorChooserUI" => |_| color_chooser::FlatColorChooserUI::new(),
+        "FlatFileChooserUI" => |_| file_chooser::FlatFileChooserUI::new(),
         "FlatRootPaneUI" => |_| root_pane::FlatRootPaneUI::new(),
         "FlatInternalFrameUI" => |_| internal_frame::FlatInternalFrameUI::new(),
         "FlatDesktopPaneUI" => |_| desktop::FlatDesktopPaneUI::new(),

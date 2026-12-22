@@ -3,8 +3,10 @@
 
 pub mod button;
 pub mod clipboard;
+pub mod color_chooser;
 pub mod combo;
 pub mod document;
+pub mod file_chooser;
 pub mod input;
 pub mod internal_frame;
 pub mod layout;
@@ -141,6 +143,14 @@ pub(crate) fn init_component(c: Component) {
                 d.opaque = true;
             });
             split_pane::init(c);
+        }
+        Kind::ColorChooser => {
+            c.with_mut(|d| d.opaque = true);
+            color_chooser::init(c);
+        }
+        Kind::FileChooser => {
+            c.with_mut(|d| d.opaque = true);
+            file_chooser::init(c);
         }
         Kind::OptionPane => {
             set(c, option_pane::OptionPaneProps::new());

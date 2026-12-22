@@ -176,6 +176,9 @@ impl Component {
         let Some(vp) = vp else { return };
         for c in vp.children() {
             vp.remove(c);
+            if self.kind() == Kind::ScrollPane {
+                table::unconfigure_enclosing_scroll_pane(self, c);
+            }
         }
         if let Some(v) = view {
             vp.add(v);

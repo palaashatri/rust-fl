@@ -13,3 +13,4 @@ tiny-skia.workspace = true
 fontdue.workspace = true
 fontdb.workspace = true
 png.workspace = true
+chrono.workspace = true

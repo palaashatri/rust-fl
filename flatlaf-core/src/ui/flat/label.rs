@@ -148,6 +148,9 @@ impl ComponentUI for FlatPanelUI {
         install_border(c, "Panel.");
         install_opaque(c, c.client_property(FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER).is_null());
     }
+    fn baseline(&self, c: Component, w: i32, h: i32) -> i32 {
+        c.border().map_or(-1, |b| b.baseline(c, w, h))
+    }
     fn update(&self, g: &mut Graphics2D, c: Component) {
         fill_rounded_background(g, c, self.s.arc.get());
         self.paint(g, c);

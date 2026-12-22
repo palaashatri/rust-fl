@@ -1,13 +1,16 @@
 //! Windows with title pane, internal frames and option panes;
 //! the table is shared with the Java reference renderer.
 
+use super::tables::rtl;
 use super::tabs::value;
 use super::*;
 use flatlaf::defaults::value::UIColor;
+use flatlaf::swing::file_chooser::{FileDialogType, FileFilter, FileSelectionMode};
 use flatlaf::swing::internal_frame;
 use flatlaf::swing::layout::{BorderLayout, CENTER, LINE_END, NORTH};
 use flatlaf::swing::option_pane::Message;
 use flatlaf::swing::window;
+use flatlaf::ui::titled_border::{TitleJustification, TitlePosition, TitledBorder};
 use flatlaf::Color;
 
 /// Client property of windows that are painted as inactive window.
@@ -133,6 +136,67 @@ fn iframe(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
     d
 }
 
+/// Creates a folder with files.
+pub fn test_folder(dir: &std::path::Path) {
+    let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1709648400);
+    for d in ["Documents", "Music", "some folder"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
+        let _ = std::fs::File::open(dir.join(d)).and_then(|f| f.set_modified(time));
+    }
+    for (n, len) in [("a.txt", 6), ("data.bin", 5000), ("photo.png", 6), ("readme.md", 6), (".hidden", 0)] {
+        std::fs::write(dir.join(n), vec![b'x'; len]).unwrap();
+        std::fs::File::options().write(true).open(dir.join(n)).unwrap().set_modified(time).unwrap();
+    }
+}
+
+fn chooser(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
+    let c = if f[2] == "F" {
+        let dir = std::path::Path::new("/tmp/fctest");
+        test_folder(dir);
+        let c = Component::file_chooser(Some(dir));
+        if has("save") {
+            c.set_file_dialog_type(FileDialogType::Save);
+        }
+        if has("dirs") {
+            c.set_file_selection_mode(FileSelectionMode::DirectoriesOnly);
+        }
+        c.set_control_buttons_shown(!has("nobuttons"));
+        if has("filter") {
+            c.add_choosable_file_filter(FileFilter::extensions("Text files", &["txt", "md"]));
+        }
+        c.set_details_view(f[3] == "details");
+        if let Some(s) = f.last().unwrap().split(',').find_map(|x| x.strip_prefix("select:")) {
+            c.set_selected_file(Some(&dir.join(s)));
+        }
+        c
+    } else {
+        let c = Component::color_chooser(Color::from_rgb_u32(0x336699));
+        c.child(0).unwrap().set_selected_tab(Some(f[3].parse().unwrap()));
+        c
+    };
+    if has("rtl") {
+        rtl(c);
+    }
+    c
+}
+
+fn titled(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
+    use TitleJustification as J;
+    use TitlePosition as P;
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.add_with(Component::label("Content in a panel"), CENTER);
+    let j = [J::Leading, J::Left, J::Center, J::Right, J::Leading, J::Trailing][f[3].parse::<usize>().unwrap()];
+    let pos = [P::Top, P::AboveTop, P::Top, P::BelowTop, P::AboveBottom, P::Bottom, P::BelowBottom][f[4].parse::<usize>().unwrap()];
+    p.set_border(Some(std::rc::Rc::new(TitledBorder::new(f[2]).with_justification(j).with_position(pos))));
+    if has("small") {
+        p.set_preferred_size(Some(flatlaf::util::geom::Dimension::new(150, 60)));
+    }
+    if has("rtl") {
+        rtl(p);
+    }
+    p
+}
+
 fn option(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
     let msg = |s: &str| -> Message {
         match s.strip_prefix('@') {
@@ -181,6 +245,8 @@ pub fn add(s: &mut Scenes) {
         let c = match f[0] {
             "frame" => frame(&f, has),
             "iframe" => iframe(&f, has),
+            "chooser" => chooser(&f, has),
+            "titled" => titled(&f, has),
             _ => option(&f, has),
         };
         s.set_defaults(f[1], false);

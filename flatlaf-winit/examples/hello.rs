@@ -5,8 +5,8 @@
 use flatlaf::laf::themes::{FlatDarkLaf, FlatLightLaf};
 use flatlaf::laf::{self, client_properties};
 use flatlaf::swing::layout::{BorderLayout, FlowAlign, FlowLayout, CENTER, SOUTH};
-use flatlaf::swing::{button, option_pane, window};
-use flatlaf::Component;
+use flatlaf::swing::{button, color_chooser, option_pane, window};
+use flatlaf::{Color, Component};
 
 fn main() {
     flatlaf_winit::run(|| {
@@ -22,9 +22,31 @@ fn main() {
         let menu_bar = Component::menu_bar();
         let file = Component::menu("File");
         file.set_mnemonic('F');
-        for t in ["New", "Open", "Save"] {
-            file.add(Component::menu_item(t));
-        }
+        let open = Component::menu_item("Open...");
+        open.on_action(move |_| {
+            Component::file_chooser(None).show_open_dialog(Some(f), move |c, approved| {
+                if let Some(p) = c.selected_file().filter(|_| approved) {
+                    f.set_prop("title", p.to_string_lossy().as_ref());
+                }
+                c.dispose();
+            });
+        });
+        file.add(open);
+        let color = Component::menu_item("Accent color...");
+        color.on_action(move |_| {
+            color_chooser::show_dialog(Some(f), "Accent Color", Color::from_rgb_u32(0x2675bf), |c| {
+                if let Some(c) = c {
+                    laf::set_system_color_getter(Some(Box::new(move |name| (name == "accent").then_some(c))));
+                    if laf::is_laf_dark() {
+                        FlatDarkLaf::setup();
+                    } else {
+                        FlatLightLaf::setup();
+                    }
+                    laf::update_ui();
+                }
+            });
+        });
+        file.add(color);
         file.add_separator();
         let exit = Component::menu_item("Exit");
         exit.on_action(move |_| window::request_close(f));
