@@ -42,9 +42,14 @@ pub struct FileChooserParams {
 /// filter and the parent for [`show_message_dialog`]. If it returns `false`, the dialog stays open.
 pub type FileChooserCallback = Box<dyn FnMut(&[PathBuf], i32, isize) -> bool + Send>;
 
+/// Whether the functions are available and not disabled ([`super::library::is_used`]).
+pub fn is_loaded() -> bool {
+    cfg!(target_os = "linux") && super::library::is_used()
+}
+
 /// Whether GTK 3 is available.
 pub fn is_gtk3_available() -> bool {
-    imp::is_available()
+    is_loaded() && imp::is_available()
 }
 
 /// X11 window; `None` on Wayland.

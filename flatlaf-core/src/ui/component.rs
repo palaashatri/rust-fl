@@ -480,6 +480,10 @@ impl Component {
     pub fn set_name(self, name: Option<&str>) {
         self.with_mut(|d| d.name = name.map(|s| s.to_string()));
     }
+    /// Searches for a (grand) child component with the given name (port of `SwingUtils.getComponentByName()`).
+    pub fn component_by_name(self, name: &str) -> Option<Component> {
+        self.children().into_iter().find_map(|c| if c.name().as_deref() == Some(name) { Some(c) } else { c.component_by_name(name) })
+    }
 
     //---- UI delegate ----
 

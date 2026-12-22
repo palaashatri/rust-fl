@@ -18,6 +18,7 @@ use crate::ui::flat::arrow_button::FlatArrowButtonUI;
 use crate::ui::popup::{self, Popup};
 use crate::ui::timer::{self, Timer};
 use crate::util::geom::{Dimension, Insets, Point, Rectangle};
+use crate::util::system_info;
 
 style_fields! {
     /// Properties of menu bars.
@@ -1006,14 +1007,20 @@ pub fn perform_action(c: Component, action: &str) -> bool {
     true
 }
 
+/// Selection path of the first menu of a menu bar. The popup of the menu is not shown on Windows,
+/// unless a screen reader is running, because otherwise it would not announce the menu bar.
+fn first_menu_path(menu_bar: Component, menu: Component, windows: bool, screen_reader_active: bool) -> Vec<Component> {
+    let mut path = vec![menu_bar, menu];
+    if !windows || screen_reader_active {
+        path.push(menu.popup_menu());
+    }
+    path
+}
+
 /// Selects the first menu of a menu bar.
 pub fn take_focus(menu_bar: Component) -> bool {
     if let Some(m) = sub_elements(menu_bar).first().copied() {
-        let mut path = vec![menu_bar, m];
-        if !crate::util::system_info::is_windows() {
-            path.push(m.popup_menu());
-        }
-        set_selected_path(path);
+        set_selected_path(first_menu_path(menu_bar, m, system_info::is_windows(), system_info::is_screen_reader_active()));
         crate::laf::show_mnemonics();
     }
     true
@@ -1033,7 +1040,7 @@ pub fn process_menu_bar_key_event(menu_bar: Component, e: &KeyEvent) -> bool {
         return take_focus(menu_bar);
     }
     // Alt + mnemonic
-    let mask = if crate::util::system_info::is_macos() { KeyStroke::CTRL | KeyStroke::ALT } else { KeyStroke::ALT };
+    let mask = if system_info::is_macos() { KeyStroke::CTRL | KeyStroke::ALT } else { KeyStroke::ALT };
     if e.kind == KeyEventKind::Pressed && e.modifiers == mask && e.key.chars().count() == 1 {
         let k = e.key.chars().next().unwrap_or(' ').to_ascii_uppercase() as i32;
         if let Some(m) = sub_elements(menu_bar).into_iter().find(|m| m.is_enabled() && m.is_visible() && m.kind() == Kind::Menu && m.prop_int("mnemonic") == k) {
@@ -1069,7 +1076,6 @@ fn show_mnemonics(show: bool) {
 /// Invoked for all key events after they have been dispatched. `consumed` tells
 /// whether the event was consumed. Returns `true` if the event should be consumed.
 pub fn post_process_key_event(menu_bar: Option<Component>, e: &KeyEvent, consumed: bool) -> bool {
-    use crate::util::system_info;
     let pressed = e.kind == KeyEventKind::Pressed;
     let should_show = || pressed || !selected_path().is_empty();
     if system_info::is_macos() {
@@ -1107,7 +1113,7 @@ pub fn post_process_key_event(menu_bar: Option<Component>, e: &KeyEvent, consume
             let mut shown = false;
             if m.select_menu_on_alt_released.replace(false) && !consumed && selected_path().is_empty() {
                 if let Some((mb, first)) = menu_bar.and_then(|mb| sub_elements(mb).first().map(|f| (mb, *f))) {
-                    set_selected_path(vec![mb, first]);
+                    set_selected_path(first_menu_path(mb, first, true, system_info::is_screen_reader_active()));
                     show_mnemonics(true);
                     shown = true;
                 }
@@ -1265,4 +1271,20 @@ pub fn process_popup_trigger(c: Component, e: &MouseEvent) -> bool {
         x = y.parent();
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_menu_popup() {
+        crate::laf::themes::FlatLightLaf::setup();
+        let (menu_bar, menu) = (Component::new(Kind::MenuBar), Component::menu("File"));
+        menu_bar.add(menu);
+        let shows_popup = |windows, screen_reader| first_menu_path(menu_bar, menu, windows, screen_reader).len() == 3;
+        assert!(shows_popup(false, false));
+        assert!(!shows_popup(true, false));
+        assert!(shows_popup(true, true));
+    }
 }

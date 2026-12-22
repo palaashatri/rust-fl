@@ -764,6 +764,11 @@ pub fn register_custom_defaults_source(source: std::sync::Arc<dyn CustomDefaults
     }
 }
 
+/// Unregisters the source with the given ID ([`CustomDefaultsSource::id`]).
+pub fn unregister_custom_defaults_source(id: &str) {
+    CUSTOM_SOURCES.write().unwrap().retain(|s| s.id() != id);
+}
+
 pub fn custom_defaults_sources() -> Vec<std::sync::Arc<dyn CustomDefaultsSource>> {
     CUSTOM_SOURCES.read().unwrap().clone()
 }
@@ -858,6 +863,12 @@ pub fn show_mnemonics() {
 pub fn hide_mnemonics() {
     SHOW_MNEMONICS.store(false, std::sync::atomic::Ordering::Relaxed);
     repaint_all_frames_and_dialogs();
+}
+
+/// Whether title bars that are painted by the look and feel support the features of the operating system
+/// (e.g. moving and resizing windows, shadow and snapping on Windows).
+pub fn supports_native_window_decorations() -> bool {
+    system_info::is_windows_10_or_later() && system_properties::get_boolean(system_properties::USE_NATIVE_LIBRARY, true)
 }
 
 /// Whether native window decorations are used (`TitlePane.useWindowDecorations`).

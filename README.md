@@ -93,18 +93,19 @@ Each add-on crate has examples in its documentation or its folder `examples`.
 
 ## Differences to Java
 
-Not included, because there is no counterpart in Rust:
-
-- test programs for Java itself or for other Java libraries: class loaders, Java modules, plain AWT windows,
-  the NetBeans window system and Glazed Lists
-- the dump of Swing action maps, which lists Java classes
-- the loader for native libraries. The code for Windows, macOS and Linux is part of `flatlaf-winit`.
-
 Behaves differently:
 
+- The functions of the native libraries for Windows, macOS and Linux are part of `flatlaf-winit`, so no libraries
+  have to be deployed. `flatlaf.useNativeLibrary` disables them. `flatlaf_winit::native::library` loads
+  libraries of applications in the same way as FlatLaf does in Java (e.g. with `flatlaf.nativeLibraryPath`).
+- Test windows that check Java features use the closest Rust feature: `FlatAWTTest` uses the components of this toolkit,
+  `FlatClassLoaderTest` creates the look and feel by name, `FlatModularAppTest` brings its own themes and UI delegate.
+  `FlatNetBeansTest` and `FlatGlazedListsTest` contain their own versions of the color combo box and of the
+  multi-column sorting.
 - The theme editor and the SwingX and JIDE components are written from scratch where the original
   uses third-party Java libraries. They cover what FlatLaf and its applications use, not the whole library.
 - If no native file dialog is available, the system file chooser shows the file chooser of FlatLaf.
+- On Windows 10, the border of windows is painted by Windows, including the line at the top that FlatLaf paints itself in Java.
 - On macOS, the name in the menu bar is the name of the application bundle or of the executable.
   `apple.awt.application.name` only changes the items of the application menu.
 - The UI has to be created and used on one thread. Use `flatlaf_winit::ui_thread()` to run functions on it.
@@ -120,7 +121,7 @@ Behaves differently:
   that opens windows, dialogs and popups and searches for them in screenshots.
   Further examples check maximized and translucent windows and native file dialogs. On macOS, it also uses the screen menu bar.
   On Wayland, only a translucent window was tried, in a nested compositor.
-  Not tested on a screen: input methods and snap layouts of Windows 11.
+  Not tested on a screen: input methods, Windows 10, and snap layouts of Windows 11.
 
 ```sh
 cargo test --workspace

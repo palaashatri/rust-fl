@@ -49,9 +49,9 @@ impl AttributeColor {
     }
 }
 
-/// Whether the functions are available.
+/// Whether the functions are available and not disabled ([`super::library::is_used`]).
 pub fn is_loaded() -> bool {
-    cfg!(windows)
+    cfg!(windows) && super::library::is_used()
 }
 
 /// Native handle of a shown frame or dialog.
@@ -72,7 +72,7 @@ pub(crate) fn hwnd_of(w: &winit::window::Window) -> Option<isize> {
 ///
 /// This is not the case in remote sessions.
 pub fn is_dwm_rounded_corners_supported() -> bool {
-    flatlaf::util::system_info::is_windows_11_or_later() && !imp::is_remote_session()
+    is_loaded() && flatlaf::util::system_info::is_windows_11_or_later() && !imp::is_remote_session()
 }
 
 /// Returns `false` if the attribute could not be changed.

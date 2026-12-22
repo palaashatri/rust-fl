@@ -3,10 +3,12 @@
 //!
 //! The modules are available on all platforms; on other platforms `is_loaded()`
 //! returns `false` and the functions do nothing.
+//! The look and feel does not use them if the system property `flatlaf.useNativeLibrary` is `false`.
 
 use std::path::PathBuf;
 
 pub(crate) mod beep;
+pub mod library;
 pub mod linux;
 pub mod macos;
 pub(crate) mod macos_dialogs;

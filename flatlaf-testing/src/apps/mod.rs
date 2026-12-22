@@ -4,7 +4,9 @@
 
 mod animated_icon;
 mod animator;
+mod awt;
 mod baseline;
+mod class_loader;
 mod color_chooser;
 mod color_functions;
 mod component_state;
@@ -20,6 +22,7 @@ mod file_chooser;
 mod focus_lost;
 mod fonts;
 mod frame;
+mod glazed_lists;
 mod hidpi;
 mod html;
 mod html_wrapping_fix;
@@ -29,8 +32,10 @@ mod jide_oss_container;
 mod macos;
 mod menus;
 mod mnemonics;
+mod modular_app;
 mod native_dialogs;
 mod native_window_border;
+mod netbeans;
 mod option_pane;
 mod painting;
 mod painting_arrows;
@@ -85,6 +90,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatFileChooserTest", file_chooser::FlatFileChooserTest::show),
     ("FlatFocusLostTest", focus_lost::FlatFocusLostTest::show),
     ("FlatFontsTest", fonts::FlatFontsTest::show),
+    ("FlatGlazedListsTest", glazed_lists::FlatGlazedListsTest::show),
     ("FlatHtmlTest", html::FlatHtmlTest::show),
     ("FlatHtmlWrappingFixTest", html_wrapping_fix::show),
     ("FlatInternalFrameTest", internal_frame::FlatInternalFrameTest::show),
@@ -94,6 +100,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatMenusTest", menus::FlatMenusTest::show),
     ("FlatMnemonicsTest", mnemonics::FlatMnemonicsTest::show),
     ("FlatNativeWindowBorderTest", native_window_border::FlatNativeWindowBorderTest::show),
+    ("FlatNetBeansTest", netbeans::FlatNetBeansTest::show),
     ("FlatOptionPaneTest", option_pane::FlatOptionPaneTest::show),
     ("FlatPaintingArrowsTest", painting_arrows::FlatPaintingArrowsTest::show),
     ("FlatPaintingHiDPITest", painting_hidpi::FlatPaintingHiDPITest::show),
@@ -125,7 +132,10 @@ pub type OpenFn = fn(&[String]) -> flatlaf::Component;
 
 /// Names of the test windows that do not use [`FlatTestFrame`] and functions that open them.
 pub const STANDALONE_TESTS: &[(&str, OpenFn)] = &[
+    ("FlatAWTTest", awt::show),
+    ("FlatClassLoaderTest", class_loader::show),
     ("FlatHiDPITest", hidpi::show),
+    ("FlatModularAppTest", modular_app::show),
     ("FlatScreenshotsBackground", small::screenshots_background),
     ("FlatSingleComponentTest", single_component::show),
     ("FlatStressTest", small::stress),

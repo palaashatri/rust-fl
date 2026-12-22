@@ -270,3 +270,14 @@ fn text_width_on_scaled_screens() {
     }
     flatlaf::graphics::set_device_scale(1.0);
 }
+
+#[test]
+fn component_by_name() {
+    let (outer, inner, label) = (Component::new(flatlaf::ui::Kind::Panel), Component::new(flatlaf::ui::Kind::Panel), Component::label("text"));
+    outer.add(Component::label("other"));
+    outer.add(inner);
+    inner.add(label);
+    label.set_name(Some("label"));
+    assert_eq!(outer.component_by_name("label"), Some(label));
+    assert_eq!(outer.component_by_name("text"), None);
+}

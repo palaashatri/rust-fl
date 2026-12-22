@@ -433,6 +433,13 @@ impl SystemFileChooser {
         c
     }
 
+    pub fn dialog_type(&self) -> FileDialogType {
+        self.0.dialog_type.get()
+    }
+    /// Type of the dialog that is shown by [`show_dialog`](Self::show_dialog).
+    pub fn set_dialog_type(&self, dialog_type: FileDialogType) {
+        self.0.dialog_type.set(dialog_type);
+    }
     pub fn dialog_title(&self) -> Option<String> {
         self.0.title.borrow().clone()
     }
@@ -587,6 +594,9 @@ impl SystemFileChooser {
     pub fn set_approve_callback(&self, f: Option<Rc<dyn Fn(&[PathBuf], &ApproveContext) -> bool>>) {
         *self.0.approve_callback.borrow_mut() = f;
     }
+    pub fn approve_callback(&self) -> Option<Rc<dyn Fn(&[PathBuf], &ApproveContext) -> bool>> {
+        self.0.approve_callback.borrow().clone()
+    }
 
     /// Sets a property that is supported only by the dialog of one operating system.
     /// See the constants `WINDOWS_*`, `MAC_*` and `LINUX_*` in this module. `Value::Null` removes the property.
@@ -621,6 +631,14 @@ impl SystemFileChooser {
     /// Shows a "Save" dialog. `on_close` gets `true` if the user has chosen a file.
     pub fn show_save_dialog(&self, parent: Option<Component>, on_close: impl FnOnce(&SystemFileChooser, bool) + 'static) {
         self.show(parent, FileDialogType::Save, Box::new(on_close));
+    }
+
+    /// Shows a dialog of the type [`dialog_type`](Self::dialog_type) with a custom approve button.
+    pub fn show_dialog(&self, parent: Option<Component>, approve_button_text: Option<&str>, on_close: impl FnOnce(&SystemFileChooser, bool) + 'static) {
+        if approve_button_text.is_some() {
+            self.set_approve_button_text(approve_button_text);
+        }
+        self.show(parent, self.dialog_type(), Box::new(on_close));
     }
 
     fn show(&self, parent: Option<Component>, dialog_type: FileDialogType, on_close: OnClose) {
@@ -931,8 +949,15 @@ mod tests {
         });
         assert!(result.get());
         assert_eq!(p.0.borrow().len(), 2);
+        c.set_approve_callback(None);
+        assert!(c.approve_callback().is_none());
         assert_eq!(p.0.borrow()[1].file_name.as_deref(), Some("1"));
         assert_eq!(c.file_filter(), Some(FileFilter::AcceptAll));
+        // custom approve button
+        c.set_dialog_type(FileDialogType::Save);
+        c.show_dialog(None, Some("Export"), |_, _| ());
+        assert_eq!(p.0.borrow()[2].dialog_type, FileDialogType::Save);
+        assert_eq!(p.0.borrow()[2].approve_button_text.as_deref(), Some("Export"));
         // directory is remembered
         assert_eq!(SystemFileChooser::new().current_directory(), Some(std::env::temp_dir()));
         set_provider(None);

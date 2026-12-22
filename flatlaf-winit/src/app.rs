@@ -265,10 +265,10 @@ impl App {
     }
 
     fn open_window(&mut self, el: &ActiveEventLoop, w: Component) {
-        // on Windows, title bars are always painted by the look and feel
+        // on Windows, title bars are painted by the look and feel
         #[cfg(windows)]
         if let Some(rp) = window::root_pane(w).filter(|rp| {
-            !w.prop_bool("undecorated") && !window::has_window_decorations(*rp) && window::use_window_decorations(w) && flatlaf::laf::current_flatlaf().is_some_and(|l| l.supports_window_decorations())
+            flatlaf::laf::supports_native_window_decorations() && !w.prop_bool("undecorated") && !window::has_window_decorations(*rp) && window::use_window_decorations(w) && flatlaf::laf::current_flatlaf().is_some_and(|l| l.supports_window_decorations())
         }) {
             let style = if w.kind() == Kind::Frame { window::decoration::FRAME } else { window::decoration::PLAIN_DIALOG };
             w.set_prop("undecorated", true);

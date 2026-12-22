@@ -25,9 +25,9 @@ pub(crate) struct TitleBar {
     pub dark: bool,
 }
 
-/// Whether the functions are available.
+/// Whether the functions are available and not disabled ([`super::library::is_used`]).
 pub fn is_loaded() -> bool {
-    cfg!(target_os = "macos")
+    cfg!(target_os = "macos") && super::library::is_used()
 }
 
 fn with<R>(w: Component, f: impl FnOnce(&Window) -> Option<R>) -> Option<R> {

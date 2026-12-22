@@ -12,7 +12,7 @@ use flatlaf::swing::system_file_chooser::{
     WINDOWS_FILE_NAME_LABEL, WINDOWS_OPTIONS_CLEAR, WINDOWS_OPTIONS_SET,
 };
 
-use crate::native::{linux, macos, windows, Chosen, FileType};
+use crate::native::{library, linux, macos, windows, Chosen, FileType};
 use crate::{host, ui_thread, UiThread};
 
 pub fn install() {
@@ -73,6 +73,9 @@ impl SystemFileChooserProvider for Provider {
 }
 
 fn show(r: &Request, id: u64, ui: UiThread) -> bool {
+    if !library::is_used() {
+        return false;
+    }
     if cfg!(windows) {
         let params = windows_params(r);
         let callback = r.approver.is_some().then(|| {
