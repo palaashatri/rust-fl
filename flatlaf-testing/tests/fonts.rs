@@ -7,6 +7,14 @@ use flatlaf::util::font::Font;
 use flatlaf::{ui_manager, Component};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+/// Available font families without the logical families, which always exist (as in Java).
+fn physical_families() -> Vec<String> {
+    const LOGICAL: [&str; 5] = ["Dialog", "DialogInput", "Monospaced", "SansSerif", "Serif"];
+    let all = fonts::available_families();
+    assert!(LOGICAL.iter().all(|f| all.iter().any(|a| a == f)));
+    all.into_iter().filter(|f| !LOGICAL.contains(&f.as_str())).collect()
+}
+
 #[test]
 fn bundled_fonts() {
     // use bundled fonts only
@@ -30,7 +38,7 @@ fn bundled_fonts() {
     flatlaf_fonts_roboto::install();
     flatlaf_fonts_roboto_mono::install();
     let families = ["Inter", "Inter Light", "Inter SemiBold", "JetBrains Mono", "Roboto", "Roboto Light", "Roboto Medium", "Roboto Mono"];
-    assert_eq!(fonts::available_families(), families);
+    assert_eq!(physical_families(), families);
 
     // all styles have their own face
     let mut seen = Vec::new();
@@ -45,7 +53,7 @@ fn bundled_fonts() {
             }
         }
     }
-    assert_eq!(fonts::available_families(), families);
+    assert_eq!(physical_families(), families);
 
     laf::set_preferred_font_family(Some(flatlaf_fonts_inter::FAMILY));
     laf::set_preferred_light_font_family(Some(flatlaf_fonts_inter::FAMILY_LIGHT));
