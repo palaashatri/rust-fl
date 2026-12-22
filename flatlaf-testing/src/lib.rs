@@ -6,4 +6,5 @@ pub mod mig;
 pub mod scenes;
 pub mod styleable_infos;
 pub mod test_laf;
+pub mod tools;
 pub mod apps;

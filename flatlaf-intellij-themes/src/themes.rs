@@ -1,4 +1,4 @@
-// Generated with tools/gen_ij_themes.py. DO NOT MODIFY.
+// Generated with `flatlaf-tools generate-intellij-themes`. DO NOT MODIFY.
 
 use crate::ij_themes;
 

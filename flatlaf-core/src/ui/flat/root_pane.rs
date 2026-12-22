@@ -323,16 +323,20 @@ mod tests {
     use super::*;
     use crate::laf::themes::FlatLightLaf;
     use crate::util::color::Color;
+    use crate::util::system_info::Platform;
 
     #[test]
     fn background_of_translucent_window() {
-        FlatLightLaf::setup();
-        let w = window::frame("");
-        let c = window::root_pane(w).unwrap();
-        assert!(c.background_prop().value.is_some());
-        w.set_background(Some(Color::RED));
-        assert!(c.background_prop().value.is_some());
-        w.set_background(Some(Color::rgba(255, 0, 0, 128)));
-        assert_eq!(c.background_prop().value.is_none(), cfg!(target_os = "macos"));
+        for platform in [Platform::MacOS, Platform::Linux] {
+            system_info::set_test_platform(platform);
+            FlatLightLaf::setup();
+            let w = window::frame("");
+            let c = window::root_pane(w).unwrap();
+            assert!(c.background_prop().value.is_some());
+            w.set_background(Some(Color::RED));
+            assert!(c.background_prop().value.is_some());
+            w.set_background(Some(Color::rgba(255, 0, 0, 128)));
+            assert_eq!(c.background_prop().value.is_none(), platform == Platform::MacOS);
+        }
     }
 }

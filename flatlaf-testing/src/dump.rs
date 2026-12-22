@@ -40,7 +40,7 @@ fn split_entry(line: &str) -> Option<(String, String)> {
         return None;
     }
     let (k, v) = line.split_once(' ')?;
-    if ["Class", "ID", "Name", "Java", "OS"].contains(&k) {
+    if ["Class", "ID", "Name", "Java", "Rust", "OS"].contains(&k) {
         return None;
     }
     Some((k.to_string(), v.trim().to_string()))

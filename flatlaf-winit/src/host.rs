@@ -22,6 +22,7 @@ pub struct State {
     /// areas to repaint (relative to the root component)
     pub dirty: RefCell<Vec<(Component, Rectangle)>>,
     pub monitor: RefCell<Option<MonitorHandle>>,
+    pub monitors: RefCell<Vec<MonitorHandle>>,
     pub to_front: RefCell<Vec<Component>>,
     pub exit: Cell<bool>,
     pub exit_on_last_window_closed: Cell<bool>,
@@ -187,5 +188,6 @@ pub fn uninstall() {
         s.dirty.borrow_mut().clear();
         s.to_front.borrow_mut().clear();
         s.monitor.borrow_mut().take();
+        s.monitors.borrow_mut().clear();
     });
 }

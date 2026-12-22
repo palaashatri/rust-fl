@@ -20,6 +20,7 @@ mod file_chooser;
 mod focus_lost;
 mod fonts;
 mod frame;
+mod hidpi;
 mod html;
 mod html_wrapping_fix;
 mod internal_frame;
@@ -43,6 +44,8 @@ mod range_slider;
 mod resources;
 mod rounded_scroll_pane;
 mod scaled_image_icon;
+mod single_component;
+mod small;
 mod sub_menus;
 mod swingx;
 mod system_colors;
@@ -117,21 +120,49 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatWindows11DwmTest", windows11_dwm::FlatWindows11DwmTest::show),
 ];
 
+/// Function that opens a frame and returns it. The parameter is the class name of a look and feel (if given).
+pub type OpenFn = fn(&[String]) -> flatlaf::Component;
+
+/// Names of the test windows that do not use [`FlatTestFrame`] and functions that open them.
+pub const STANDALONE_TESTS: &[(&str, OpenFn)] = &[
+    ("FlatHiDPITest", hidpi::show),
+    ("FlatScreenshotsBackground", small::screenshots_background),
+    ("FlatSingleComponentTest", single_component::show),
+    ("FlatStressTest", small::stress),
+    ("FlatTableHiDPIRenderingTest", single_component::show_table),
+    ("HtmlButtonTest", small::html_button),
+    ("SwingFrameStateTest", small::frame_state),
+];
+
+fn short_name(name: &str) -> String {
+    name.trim_start_matches("Flat").trim_end_matches("Test").to_ascii_lowercase()
+}
+
+/// Must be invoked with the program arguments before the event loop is created.
+pub fn prepare(args: &[String]) {
+    if args.first().is_some_and(|a| short_name(a) == "hidpi") {
+        hidpi::prepare();
+    }
+}
+
 /// Returns the name and function of a test window. The prefix `Flat` and the suffix `Test` may be omitted.
 pub fn find(name: &str) -> Option<(&'static str, ShowFn)> {
-    let short = |s: &str| s.trim_start_matches("Flat").trim_end_matches("Test").to_ascii_lowercase();
-    TESTS.iter().find(|(n, _)| short(n) == short(name)).copied()
+    TESTS.iter().find(|(n, _)| short_name(n) == short_name(name)).copied()
 }
 
 /// Opens a test window. The class name of a look and feel may follow the name of the test in the arguments.
-pub fn start(args: &[String]) -> Result<Rc<FlatTestFrame>, String> {
+pub fn start(args: &[String]) -> Result<(), String> {
+    if let Some((_, open)) = args.first().and_then(|a| STANDALONE_TESTS.iter().find(|(n, _)| short_name(n) == short_name(a))) {
+        open(&args[1..]);
+        return Ok(());
+    }
     let (name, add_content) = args.first().and_then(|a| find(a)).ok_or_else(|| {
-        let names: Vec<&str> = TESTS.iter().map(|(n, _)| *n).collect();
+        let names: Vec<&str> = TESTS.iter().map(|(n, _)| *n).chain(STANDALONE_TESTS.iter().map(|(n, _)| *n)).collect();
         format!("Usage: flatlaf-test <Name> [<LaF class name>]\nNames:\n  {}", names.join("\n  "))
     })?;
     init(&args[1..]);
     let frame = FlatTestFrame::new(name);
     add_content(&frame);
     frame.show();
-    Ok(frame)
+    Ok(())
 }

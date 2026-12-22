@@ -661,6 +661,7 @@ impl ApplicationHandler<Task> for App {
         STATE.with(|s| {
             s.is_wayland.set(platform::is_wayland(el));
             *s.monitor.borrow_mut() = el.primary_monitor().or_else(|| el.available_monitors().next());
+            *s.monitors.borrow_mut() = el.available_monitors().collect();
             s.system_theme.set(el.system_theme());
         });
         // windows usually get their size before they are shown

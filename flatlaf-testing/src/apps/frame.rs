@@ -158,7 +158,7 @@ impl FlatTestFrame {
 const PREFS_ROOT_PATH: &str = "flatlaf-test";
 const KEY_SCALE_FACTOR: &str = "scaleFactor";
 
-fn create_laf(class_name: &str) -> Option<FlatLaf> {
+pub(super) fn create_laf(class_name: &str) -> Option<FlatLaf> {
     if class_name == FlatTestLaf::CLASS_NAME {
         FlatTestLaf::install_addons();
         return Some(FlatTestLaf::new());
@@ -177,12 +177,16 @@ fn recreate_laf() -> Option<FlatLaf> {
 
 /// Must be invoked once before the first test window is shown.
 pub fn init(args: &[String]) {
-    demo_prefs::init(PREFS_ROOT_PATH);
+    init_with(PREFS_ROOT_PATH, KEY_SCALE_FACTOR, args);
+}
+
+pub(super) fn init_with(prefs_root_path: &str, key_scale_factor: &str, args: &[String]) {
+    demo_prefs::init(prefs_root_path);
     demo_prefs::init_system_scale();
 
     // set scale factor
     if system_properties::get(UI_SCALE).is_none() {
-        if let Some(f) = demo_prefs::state().get(KEY_SCALE_FACTOR) {
+        if let Some(f) = demo_prefs::state().get(key_scale_factor) {
             system_properties::set(UI_SCALE, &f);
         }
     }
@@ -195,6 +199,14 @@ pub fn init(args: &[String]) {
     flatlaf_jide_oss::install();
     flatlaf_demo::resources::install();
     super::resources::install();
+
+    // test loading custom defaults
+    let files = [
+        ("FlatLaf.properties", include_str!("../../resources/customdefaults/FlatLaf.properties")),
+        ("FlatLightLaf.properties", include_str!("../../resources/customdefaults/FlatLightLaf.properties")),
+        ("FlatDarkLaf.properties", include_str!("../../resources/customdefaults/FlatDarkLaf.properties")),
+    ];
+    laf::register_custom_defaults_source_map("com.formdev.flatlaf.testing.customdefaults", files.map(|(n, s)| (n.to_string(), s.to_string())).into());
 
     // set look and feel
     let class_name = args.first().cloned().or_else(|| demo_prefs::state().get(demo_prefs::KEY_LAF_CLASS_NAME));

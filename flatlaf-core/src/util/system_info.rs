@@ -38,8 +38,23 @@ const fn native_platform() -> Platform {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_PLATFORM: std::cell::Cell<Option<Platform>> = const { std::cell::Cell::new(None) };
+}
+
+/// Overrides the platform for the current thread only, because tests run in parallel.
+#[cfg(test)]
+pub(crate) fn set_test_platform(p: Platform) {
+    TEST_PLATFORM.set(Some(p));
+}
+
 /// Returns the current (possibly overridden) platform.
 pub fn platform() -> Platform {
+    #[cfg(test)]
+    if let Some(p) = TEST_PLATFORM.get() {
+        return p;
+    }
     match PLATFORM_OVERRIDE.load(Ordering::Relaxed) {
         1 => Platform::Windows,
         2 => Platform::MacOS,

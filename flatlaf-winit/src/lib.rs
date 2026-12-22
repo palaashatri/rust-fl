@@ -88,6 +88,39 @@ pub fn set_exit_on_last_window_closed(v: bool) {
     host::STATE.with(|s| s.exit_on_last_window_closed.set(v));
 }
 
+/// Information about a screen (`GraphicsDevice`, `DisplayMode`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Screen {
+    pub name: String,
+    pub main: bool,
+    /// Size in physical pixels.
+    pub size: (u32, u32),
+    /// Largest number of bits per pixel, if known.
+    pub bit_depth: Option<u16>,
+    /// In Hertz, if known.
+    pub refresh_rate: Option<f32>,
+    /// Bounds in user space units.
+    pub bounds: flatlaf::Rectangle,
+    pub scale_factor: f64,
+}
+
+/// The screens that were connected when the application was started. Empty if invoked outside of [`run`].
+pub fn screens() -> Vec<Screen> {
+    host::STATE.with(|s| {
+        let main = s.monitor.borrow();
+        let screen = |m: &winit::monitor::MonitorHandle| Screen {
+            name: m.name().unwrap_or_default(),
+            main: main.as_ref() == Some(m),
+            size: m.size().into(),
+            bit_depth: m.video_modes().map(|v| v.bit_depth()).max(),
+            refresh_rate: m.refresh_rate_millihertz().map(|r| r as f32 / 1000.0),
+            bounds: host::monitor_bounds(m, m.scale_factor()),
+            scale_factor: m.scale_factor(),
+        };
+        s.monitors.borrow().iter().map(screen).collect()
+    })
+}
+
 /// Light or dark theme of the operating system, if known.
 pub fn system_theme() -> Option<SystemTheme> {
     host::STATE.with(|s| s.system_theme.get())
