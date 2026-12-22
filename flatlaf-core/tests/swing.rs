@@ -1,0 +1,187 @@
+//! Behavior of components and windows that has no counterpart in the tests of upstream.
+
+mod common;
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use flatlaf::defaults::ui_manager;
+use flatlaf::laf::client_properties::*;
+use flatlaf::swing::file_chooser::FileFilter;
+use flatlaf::swing::mig_layout::MigLayout;
+use flatlaf::swing::window;
+use flatlaf::ui::{focus, popup, Component};
+use flatlaf::util::geom::{Dimension, Rectangle};
+use flatlaf::{Color, Value};
+
+fn count_color(c: Component, color: Color) -> usize {
+    let (w, h) = (c.width() as u32, c.height() as u32);
+    let img = flatlaf::graphics::Image::paint(w, h, |g| c.paint(g)).unwrap();
+    (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).filter(|(x, y)| img.pixel(*x, *y) == Some(color)).count()
+}
+
+#[test]
+fn perform_action_by_name() {
+    let _lock = common::setup(false);
+    let list = Component::list(vec![Value::str("a"), Value::str("b"), Value::str("c")]);
+    assert!(list.perform_action("selectAll"));
+    assert_eq!(list.list_selection().indices(), [0, 1, 2]);
+    assert!(!list.perform_action("unknown"));
+
+    let text = Component::text_field("hello", 10);
+    assert!(text.perform_action("select-all"));
+    assert_eq!(text.selected_text().as_deref(), Some("hello"));
+}
+
+#[test]
+fn changing_layout_constraints() {
+    let _lock = common::setup(false);
+    let p = Component::panel(MigLayout::new("insets 0, gap 0", "", ""));
+    let label = Component::label("x");
+    p.add_to(label, "cell 0 0, width 100!, height 20!");
+    assert_eq!(p.preferred_size(), Dimension::new(100, 20));
+
+    label.set_layout_constraints(Some(Value::str("cell 0 0, width 50!, height 30!")));
+    assert_eq!(p.preferred_size(), Dimension::new(50, 30));
+}
+
+#[test]
+fn focus_traversal_exclusion() {
+    let _lock = common::setup(false);
+    let p = Component::panel(MigLayout::new("", "", ""));
+    let inner = Component::panel(MigLayout::new("", "", ""));
+    let (a, b, c) = (Component::button("a"), Component::button("b"), Component::button("c"));
+    p.add(a);
+    p.add(inner);
+    inner.add(b);
+    p.add(c);
+    assert_eq!(focus::focus_cycle(p), [a, b, c]);
+    inner.set_focus_traversal_excluded(true);
+    assert_eq!(focus::focus_cycle(p), [a, c]);
+}
+
+#[test]
+fn maximized_bounds() {
+    let _lock = common::setup(false);
+    let f = window::frame("f");
+    f.set_bounds(Rectangle::new(10, 20, 300, 200));
+
+    let changes = Rc::new(Cell::new(0));
+    let n = changes.clone();
+    f.add_property_listener(Rc::new(move |_, name, old, new| {
+        if name == "bounds" {
+            assert_ne!(old.as_object::<Rectangle>(), new.as_object::<Rectangle>());
+            n.set(n.get() + 1);
+        }
+    }));
+
+    window::set_maximized_bounds(f, Some(Rectangle::new(50, 100, 1000, 700)));
+    assert_eq!(f.bounds(), Rectangle::new(10, 20, 300, 200));
+    window::set_maximized(f, true);
+    assert_eq!(f.bounds(), Rectangle::new(50, 100, 1000, 700));
+    assert_eq!(changes.get(), 1);
+    window::set_maximized(f, false);
+    assert_eq!(f.bounds(), Rectangle::new(10, 20, 300, 200));
+    assert_eq!(changes.get(), 2);
+    f.dispose();
+}
+
+#[test]
+fn replacing_root_pane() {
+    let _lock = common::setup(false);
+    let f = window::frame("f");
+    let button = Component::button("old");
+    window::content_pane(f).add(button);
+
+    let new = window::new_root_pane();
+    let old = window::set_root_pane(f, new).unwrap();
+    assert_eq!(window::root_pane(f), Some(new));
+    // the old root pane still can be used
+    assert!(button.is_alive() && button.window().is_none());
+    assert_eq!(button.root(), old);
+
+    let button = Component::button("new");
+    window::content_pane(f).add(button);
+    assert_eq!(button.window(), Some(f));
+    f.dispose();
+    old.dispose();
+}
+
+#[test]
+fn menu_bar_in_full_window_content_mode() {
+    let _lock = common::setup(false);
+    for show_rectangles in [false, true] {
+        ui_manager::put("FlatLaf.debug.titlebar.showRectangles", show_rectangles);
+        let f = window::frame("f");
+        window::set_decorated(f, true);
+        let menu_bar = Component::menu_bar();
+        menu_bar.add(Component::menu("File"));
+        window::set_menu_bar(f, Some(menu_bar));
+        window::root_pane(f).unwrap().put_client_property(FULL_WINDOW_CONTENT, true);
+        f.set_bounds(Rectangle::new(0, 0, 600, 400));
+        f.validate();
+        let buttons = window::root_pane(f).unwrap().client_property(FULL_WINDOW_CONTENT_BUTTONS_BOUNDS);
+        let buttons = *buttons.as_object::<Rectangle>().expect("buttons bounds");
+        // the menu bar does not overlap the buttons
+        assert!(menu_bar.width() > 300, "{show_rectangles}: {}", menu_bar.width());
+        assert!(menu_bar.location_in_root().x + menu_bar.width() <= buttons.x, "{show_rectangles}");
+        f.dispose();
+    }
+}
+
+#[test]
+fn debug_placeholder() {
+    let _lock = common::setup(false);
+    let p = Component::panel(MigLayout::new("", "", ""));
+    p.put_client_property(FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER, "win");
+    p.set_size(50, 30);
+    assert_eq!(count_color(p, Color::RED), 0);
+    ui_manager::put("FlatLaf.debug.panel.showPlaceholders", true);
+    assert!(count_color(p, Color::RED) >= 2 * (50 + 28));
+}
+
+#[test]
+fn native_popup_border() {
+    let _lock = common::setup(false);
+    ui_manager::put("Popup.borderCornerRadius", 8);
+    ui_manager::put("PopupMenu.borderCornerRadius", 8);
+    let f = window::frame("f");
+    f.set_bounds(Rectangle::new(0, 0, 400, 300));
+    f.validate();
+    let menu = Component::new_popup_menu();
+    menu.add(Component::menu_item("item"));
+    let p = popup::show(Some(window::content_pane(f)), menu, 10, 10);
+    p.set_native(true);
+    assert_eq!(p.border_corner_radius(), 8);
+    let color = p.border_color().unwrap();
+    let count = || {
+        let img = flatlaf::graphics::Image::paint(400, 300, |g| p.paint(g)).unwrap();
+        (0..300).flat_map(|y| (0..400).map(move |x| (x, y))).filter(|(x, y)| img.pixel(*x, *y) == Some(color)).count()
+    };
+    let painted = count();
+    assert!(painted > 0);
+    // border is painted by the window system
+    p.set_native_border(true);
+    assert!(count() < painted);
+    p.hide();
+    f.dispose();
+}
+
+#[test]
+fn file_chooser_filters() {
+    let _lock = common::setup(false);
+    let c = Component::file_chooser(None);
+    let names = || c.choosable_file_filters().iter().map(|f| f.description.to_string()).collect::<Vec<_>>();
+    let all = names();
+    assert_eq!(all.len(), 1);
+    c.add_choosable_file_filter(FileFilter::extensions("Images", &["png"]));
+    assert_eq!(names(), [all[0].as_str(), "Images"]);
+    c.remove_choosable_file_filter("Images");
+    assert_eq!(names(), all);
+
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let e = events.clone();
+    c.on_file_chooser_closed(move |_, approved| e.borrow_mut().push(approved));
+    c.cancel_file_selection();
+    assert_eq!(*events.borrow(), [false]);
+}
