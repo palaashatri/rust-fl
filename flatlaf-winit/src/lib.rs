@@ -90,3 +90,8 @@ pub fn system_theme() -> Option<SystemTheme> {
 pub fn on_system_theme_changed(f: impl Fn(SystemTheme) + 'static) {
     host::STATE.with(|s| s.theme_listeners.borrow_mut().push(std::rc::Rc::new(f)));
 }
+
+// tests the examples of the README
+#[doc = include_str!("../../README.md")]
+#[cfg(doctest)]
+struct Readme;

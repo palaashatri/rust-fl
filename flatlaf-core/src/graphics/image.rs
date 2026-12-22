@@ -50,7 +50,7 @@ impl Image {
     /// Creates an image from non-premultiplied RGBA bytes.
     pub fn from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Image> {
         let mut p = Pixmap::new(width, height)?;
-        for (dst, src) in p.pixels_mut().iter_mut().zip(rgba.chunks_exact(4)) {
+        for (dst, src) in p.pixels_mut().iter_mut().zip(rgba.as_chunks::<4>().0) {
             *dst = tiny_skia::ColorU8::from_rgba(src[0], src[1], src[2], src[3]).premultiply();
         }
         Some(Image::from_pixmap(p))
@@ -175,7 +175,7 @@ impl AnimatedImage {
                 (x < width && y < height).then_some((y * width + x) * 4)
             };
             let previous = (f.dispose == gif::DisposalMethod::Previous).then(|| canvas.clone());
-            for (i, src) in f.buffer.chunks_exact(4).enumerate().filter(|(_, src)| src[3] != 0) {
+            for (i, src) in f.buffer.as_chunks::<4>().0.iter().enumerate().filter(|(_, src)| src[3] != 0) {
                 if let Some(o) = offset(i) {
                     canvas[o..o + 4].copy_from_slice(src);
                 }

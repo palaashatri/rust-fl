@@ -35,7 +35,6 @@ flatlaf-swingx = { path = "flatlaf-swingx" }
 flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
 flatlaf-winit = { path = "flatlaf-winit" }
 flatlaf-demo = { path = "flatlaf-demo" }
-flatlaf-theme-editor = { path = "flatlaf-theme-editor" }
 indexmap = "2"
 tiny-skia = "0.12"
 resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }

@@ -461,7 +461,7 @@ impl FlatSystemFileChooserTest {
     fn file_types(&self) -> Vec<(String, String)> {
         let item = self.file_types_field.selected_item();
         let parts: Vec<_> = item.as_str().unwrap_or_default().trim().split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
-        parts.chunks_exact(2).map(|p| (p[0].clone(), p[1].clone())).collect()
+        parts.as_chunks::<2>().0.iter().map(|[d, t]| (d.clone(), t.clone())).collect()
     }
     fn file_type_index(&self, filter_count: usize) -> usize {
         (self.file_type_index_slider.value().max(0) as usize).min(filter_count - 1)

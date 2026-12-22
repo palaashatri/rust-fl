@@ -31,7 +31,7 @@ pub fn capture_screen(window: Option<Component>) -> Option<ScreenCapture> {
 /// Converts pixels with 32 bits (blue, green, red, unused).
 #[cfg(not(target_os = "macos"))]
 fn from_bgrx(width: u32, height: u32, mut data: Vec<u8>) -> Option<Image> {
-    for p in data.chunks_exact_mut(4) {
+    for p in data.as_chunks_mut::<4>().0 {
         p.swap(0, 2);
         p[3] = 255;
     }
@@ -55,7 +55,7 @@ fn capture(x: i32, y: i32, width: u32, height: u32, _bounds: Rectangle) -> Optio
     }
     let mut data = image.data;
     if setup.image_byte_order == ImageOrder::MSB_FIRST {
-        data.chunks_exact_mut(4).for_each(|p| p.reverse());
+        data.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p.reverse());
     }
     from_bgrx(width, height, data)
 }
@@ -118,13 +118,12 @@ fn capture(_x: i32, _y: i32, _width: u32, _height: u32, _bounds: Rectangle) -> O
     None
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "macos")))]
 mod tests {
     use super::*;
     use flatlaf::Color;
 
     #[test]
-    #[cfg(not(target_os = "macos"))]
     fn convert() {
         let i = from_bgrx(2, 1, vec![1, 2, 3, 0, 4, 5, 6, 0]).unwrap();
         assert_eq!((i.pixel(0, 0), i.pixel(1, 0)), (Some(Color::rgb(3, 2, 1)), Some(Color::rgb(6, 5, 4))));

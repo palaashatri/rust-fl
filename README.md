@@ -1,29 +1,132 @@
 # FlatLaf for Rust
 
-A port of [FlatLaf](https://www.formdev.com/flatlaf/) (the flat look and feel for Java Swing) to Rust.
-Based on FlatLaf 3.8, Apache License 2.0.
+A port of [FlatLaf](https://www.formdev.com/flatlaf/), the modern flat look and feel for Java Swing, to Rust.
+It is based on FlatLaf 3.8 and has the same license (Apache License 2.0).
 
-**Work in progress.** See the status table for what exists today.
+FlatLaf only paints Swing components. As there is no Swing in Rust, this project also contains
+the parts of a Swing-like toolkit that FlatLaf needs: components, layout managers, text editing, menus,
+dialogs, and windows for Linux, Windows and macOS. No Java is required.
 
-| Upstream module / area | Crate | Status |
+The theme files (`*.properties` and IntelliJ `*.theme.json`), the names of all UI defaults, styles and client
+properties are the same as in Java. The [FlatLaf documentation](https://www.formdev.com/flatlaf/) also applies to this port.
+
+## Try it
+
+```sh
+cargo run --release -p flatlaf-demo           # FlatLaf Demo
+cargo run --release -p flatlaf-theme-editor   # Theme Editor (optional argument: folder with theme files)
+```
+
+## Use it
+
+The crates are not published on crates.io. Add them as git dependencies:
+
+```toml
+[dependencies]
+flatlaf = { git = "https://github.com/palaashatri/rust-fl" }
+flatlaf-winit = { git = "https://github.com/palaashatri/rust-fl" }
+```
+
+```rust,no_run
+use flatlaf::laf::client_properties::STYLE;
+use flatlaf::laf::themes::{FlatDarkLaf, FlatLightLaf};
+use flatlaf::laf::{is_laf_dark, update_ui};
+use flatlaf::swing::{mig_layout::MigLayout, window};
+use flatlaf::Component;
+
+fn main() {
+    flatlaf_winit::run(|| {
+        FlatLightLaf::setup();
+
+        let switch = Component::button("Switch theme");
+        switch.put_client_property(STYLE, "arc: 999; font: +2 bold");
+        switch.on_action(|_| {
+            if is_laf_dark() {
+                FlatLightLaf::setup();
+            } else {
+                FlatDarkLaf::setup();
+            }
+            update_ui();
+        });
+
+        let panel = Component::panel(MigLayout::new("insets dialog", "[][grow,fill]", ""));
+        panel.add(Component::label("Name:"));
+        panel.add_to(Component::text_field("", 20), "wrap");
+        panel.add_to(switch, "skip");
+
+        let frame = window::frame("Hello");
+        window::content_pane(frame).add(panel);
+        window::set_close_operation(frame, window::CloseOperation::Exit);
+        window::pack(frame);
+        window::set_location_relative_to(frame, None);
+        window::show(frame);
+    })
+    .unwrap();
+}
+```
+
+An own theme is based on another theme and changes UI defaults:
+
+```rust
+use flatlaf::laf::{themes::FlatLightLaf, LookAndFeel};
+
+let theme = FlatLightLaf::new().extend("My Theme", "com.myapp.MyTheme", "@accentColor = #f80\nButton.arc = 10");
+assert!(!theme.is_dark());
+```
+
+## Crates
+
+| Crate | Port of | Content |
 |---|---|---|
-| Theme engine (properties, color functions, scaling, IntelliJ theme loader) | `flatlaf-core` | done, verified against upstream dumps |
-| Core themes (Light, Dark, IntelliJ, Darcula, macOS Light/Dark) | `flatlaf-core` | done, verified against upstream dumps |
-| Painting (`Graphics2D`, text, images), icons, component borders | `flatlaf-core` | done |
-| Labels, buttons, text components, combo boxes, spinners, sliders, progress bars, scroll panes, lists, tables, trees, menus, popups, tool tips, tabbed panes | `flatlaf-core` | done, compared with images rendered by upstream |
-| Split pane, tool bar, option pane, internal frame, root pane, title pane | `flatlaf-core` | done, compared with images rendered by upstream |
-| File and color chooser, titled border | `flatlaf-core` | done |
-| Native windows, popups, clipboard, keyboard and mouse input (replaces AWT and `flatlaf-natives`) | `flatlaf-winit` | done; run `cargo run -p flatlaf-winit --example hello` |
-| SwingX / JIDE add-ons | `flatlaf-swingx`, `flatlaf-jide-oss` | UI defaults only |
-| IntelliJ themes pack (46 themes) | `flatlaf-intellij-themes` | done, all UI defaults verified against upstream |
-| Fonts: Inter, JetBrains Mono, Roboto, Roboto Mono | `flatlaf-fonts/*` | done |
-| Extras, demo, theme editor | - | not yet ported |
+| `flatlaf` (folder `flatlaf-core`) | `flatlaf-core` | theme engine, Light, Dark, IntelliJ, Darcula, macOS Light and macOS Dark themes, icons, borders, UI delegates and the components |
+| `flatlaf-winit` | AWT, `flatlaf-natives` | native windows, popups, input, clipboard, file dialogs, screen capture |
+| `flatlaf-extras` | `flatlaf-extras` | SVG icons, animated theme change, inspectors, tri-state check box, preferences |
+| `flatlaf-intellij-themes` | `flatlaf-intellij-themes` | 46 themes for IntelliJ based IDEs |
+| `flatlaf-fonts-*` | `flatlaf-fonts` | Inter, JetBrains Mono, Roboto and Roboto Mono |
+| `flatlaf-swingx` | `flatlaf-swingx` | busy label, date picker, month view, header, hyperlink, search field, task pane, tip of the day, titled panel |
+| `flatlaf-jide-oss` | `flatlaf-jide-oss` | JIDE button, split button, label, popup, range slider, styled label, tabbed pane, tri-state check box |
+| `flatlaf-demo` | `flatlaf-demo` | demo application |
+| `flatlaf-theme-editor` | `flatlaf-theme-editor` | editor for theme properties files with completion and preview |
+| `flatlaf-testing` | `flatlaf-testing` | tests and test windows |
+
+Each add-on crate has examples in its documentation or its folder `examples`.
+
+## Differences to Java
+
+Not included:
+
+- SwingX `JXTable`, `JXTreeTable`, `JXTree` and `JXStatusBar`; JIDE `CheckBoxTree` and `CheckBoxList`
+- LCD (subpixel) text antialiasing, translucent windows, HTML in titles of titled borders
+- Windows: snap layouts when hovering the maximize button of title bars that are painted by FlatLaf
+- the tools of the demo and of the testing module that generate Java source code or test other Java look and feels
+
+Behaves differently:
+
+- The theme editor and the SwingX and JIDE components are written from scratch where the original
+  uses third-party Java libraries. They cover what FlatLaf and its applications use, not the whole library.
+- If no native file dialog is available, the system file chooser shows the file chooser of FlatLaf.
+- The UI has to be created and used on one thread. Use `flatlaf_winit::ui_thread()` to run functions on it.
 
 ## Verification
 
-`flatlaf-testing` compares every computed UI default with the dumps that the Java
-version produces (Windows, Linux and macOS variants):
+- `flatlaf-testing` compares the computed UI defaults of all core themes (as on Windows, Linux and macOS)
+  and of all IntelliJ themes with dumps that were created by the Java version.
+- Components were compared with images that were rendered by the Java version.
+  Small differences of text widths (1 to 2 pixels) remain.
+- The windows were used on Linux with X11 only. The code for Windows and macOS is compiled and its unit tests are run by CI,
+  but nobody has looked at it on a screen yet. This also applies to Wayland and input methods.
 
+```sh
+cargo test --workspace
 ```
-cargo test
+
+The manual test windows of the Java version are available too. Without argument, all names are printed:
+
+```sh
+cargo run -p flatlaf-testing --bin flatlaf-test FlatComponentsTest
 ```
+
+## License
+
+FlatLaf is copyright by FormDev Software GmbH and licensed under the [Apache License 2.0](LICENSE), as is this port.
+The licenses of the bundled fonts and IntelliJ themes are in the folders of these crates.
