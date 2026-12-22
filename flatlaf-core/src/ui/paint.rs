@@ -31,7 +31,7 @@ pub fn paint_component(c: Component, g: &mut Graphics2D) {
         }
     }
     // paintBorder
-    if let Some(b) = c.border() {
+    if let Some(b) = c.border().filter(|_| c.prop("borderPainted").as_bool() != Some(false)) {
         g.save();
         b.paint_border(c, g, 0, 0, w, h);
         g.restore();

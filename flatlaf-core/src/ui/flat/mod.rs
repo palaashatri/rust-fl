@@ -11,11 +11,13 @@ pub mod scroll_bar;
 pub mod scroll_pane;
 pub mod separator;
 pub mod slider;
+pub mod split_pane;
 pub mod spinner;
 pub mod tabbed_pane;
 pub mod table;
 pub mod table_header;
 pub mod text;
+pub mod tool_bar;
 pub mod tooltip;
 pub mod tree;
 
@@ -49,6 +51,7 @@ pub(crate) fn register_classes() {
         "FlatTreeUI" => |_| tree::FlatTreeUI::new(),
         "FlatTableUI" => |_| table::FlatTableUI::new(),
         "FlatTableHeaderUI" => |_| table_header::FlatTableHeaderUI::new(),
+        "FlatSplitPaneUI" => |_| split_pane::FlatSplitPaneUI::new(),
         "FlatSpinnerUI" => |_| spinner::FlatSpinnerUI::new(),
         "FlatMenuBarUI" => |_| menu::FlatMenuBarUI::new(),
         "FlatMenuUI" => |_| menu::FlatMenuItemUI::new("Menu"),
@@ -68,6 +71,7 @@ pub(crate) fn register_classes() {
         "FlatTextPaneUI" => |_| text::FlatTextAreaUI::new("TextPane"),
         "FlatSeparatorUI" => |_| separator::FlatSeparatorUI::new("Separator"),
         "FlatPopupMenuSeparatorUI" => |_| separator::FlatSeparatorUI::new("PopupMenuSeparator"),
+        "FlatToolBarUI" => |_| tool_bar::FlatToolBarUI::new(),
         "FlatToolBarSeparatorUI" => |_| separator::FlatToolBarSeparatorUI::new(),
     }
 }

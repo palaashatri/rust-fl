@@ -705,7 +705,8 @@ impl Border for FlatToolBarBorder {
         g.save();
         fuu::set_rendering_hints(g);
         g.set_color(color);
-        let mut r = fuu::subtract_insets(Rectangle::new(x, y, width, height), self.insets_without_grip(c));
+        // like upstream, the location of the grip does not depend on the style `borderMargins`
+        let mut r = fuu::subtract_insets(Rectangle::new(x, y, width, height), margin_border_insets(c, self.margins));
         let grip = scale(GRIP_SIZE);
         let vertical = c.prop_int("orientation") == VERTICAL;
         if !vertical {

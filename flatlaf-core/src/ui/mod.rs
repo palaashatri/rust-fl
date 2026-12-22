@@ -66,6 +66,10 @@ pub trait ComponentUI: Any {
         false
     }
     fn property_change(&self, _c: Component, _name: &str, _old: &Value, _new: &Value) {}
+    /// Invoked after a child was added (`ContainerListener.componentAdded()`).
+    fn component_added(&self, _c: Component, _child: Component) {}
+    /// Invoked after a child was removed (`ContainerListener.componentRemoved()`).
+    fn component_removed(&self, _c: Component, _child: Component) {}
     /// Handles an input event; returns `true` if consumed.
     fn handle_event(&self, _c: Component, _e: &Event) -> bool {
         false

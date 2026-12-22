@@ -128,10 +128,13 @@ impl ComponentUI for FlatToolBarSeparatorUI {
         let w = scale((sw - LINE_WIDTH) / 2) * 2 + scale(LINE_WIDTH);
         Some(if c.is_horizontal() { Dimension::new(0, w) } else { Dimension::new(w, 0) })
     }
-    fn minimum_size(&self, _c: Component) -> Option<Dimension> {
-        None
+    fn minimum_size(&self, c: Component) -> Option<Dimension> {
+        c.prop("separatorSize").as_dimension()
     }
     fn maximum_size(&self, c: Component) -> Option<Dimension> {
+        if let Some(d) = c.prop("separatorSize").as_dimension() {
+            return Some(d);
+        }
         let d = c.preferred_size();
         Some(if c.is_horizontal() { Dimension::new(i16::MAX as i32, d.height) } else { Dimension::new(d.width, i16::MAX as i32) })
     }

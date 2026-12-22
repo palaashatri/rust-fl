@@ -12,7 +12,7 @@ pub const TABLE: &str = include_str!("tabs.txt");
 const TITLES: &[&str] =
     &["Tab 1", "Second Tab", "Third", "Four", "Fifth long title", "6", "Seven", "Tab number 8", "Nine", "Ten", "Eleven", "Last"];
 
-fn value(v: &str) -> Value {
+pub fn value(v: &str) -> Value {
     if v.contains(';') {
         let i: Vec<i32> = v.split(';').map(|s| s.parse().unwrap()).collect();
         return Value::Insets(Insets::new(i[0], i[1], i[2], i[3]));

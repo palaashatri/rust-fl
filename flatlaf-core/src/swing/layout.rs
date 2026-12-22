@@ -296,10 +296,88 @@ pub struct BoxLayout {
     pub vertical: bool,
 }
 
-fn default_alignment_x(c: Component) -> f32 {
+/// Size requirements of a component along an axis (`SizeRequirements`).
+#[derive(Clone, Copy)]
+struct Requirements {
+    min: i32,
+    pref: i32,
+    max: i32,
+    alignment: f32,
+}
+
+impl Requirements {
+    /// Requirements for placing components side by side.
+    fn tiled(v: &[Requirements]) -> Requirements {
+        let sum = |f: fn(&Requirements) -> i32| v.iter().map(|r| f(r) as i64).sum::<i64>().min(i32::MAX as i64) as i32;
+        Requirements { min: sum(|r| r.min), pref: sum(|r| r.pref), max: sum(|r| r.max), alignment: 0.5 }
+    }
+    /// Requirements for aligning components.
+    fn aligned(v: &[Requirements]) -> Requirements {
+        // (ascent, descent)
+        let max = |f: fn(&Requirements) -> i32| {
+            v.iter().fold((0, 0), |(a, d), r| {
+                let ascent = (r.alignment * f(r) as f32) as i32;
+                (a.max(ascent), d.max(f(r) - ascent))
+            })
+        };
+        let total = |(a, d): (i32, i32)| (a as i64 + d as i64).min(i32::MAX as i64) as i32;
+        let min = max(|r| r.min);
+        let alignment = if total(min) > 0 { (min.0 as f32 / total(min) as f32).clamp(0.0, 1.0) } else { 0.0 };
+        Requirements { min: total(min), pref: total(max(|r| r.pref)), max: total(max(|r| r.max)), alignment }
+    }
+
+    /// Offsets and lengths of components placed side by side.
+    fn tiled_positions(v: &[Requirements], allocated: i32, forward: bool) -> Vec<(i32, i32)> {
+        let sum = |f: fn(&Requirements) -> i32| v.iter().map(|r| f(r) as i64).sum::<i64>();
+        let (min, pref, max, allocated64) = (sum(|r| r.min), sum(|r| r.pref), sum(|r| r.max), allocated as i64);
+        let expand = allocated64 >= pref;
+        let range = if expand { max - pref } else { pref - min };
+        let play = (allocated64 - pref).abs().min(range) as f32;
+        let factor = if range == 0 { 0.0 } else { play / range as f32 };
+        let mut offset = if forward { 0 } else { allocated };
+        v.iter()
+            .map(|r| {
+                let len = if expand { r.pref + (factor * (r.max - r.pref) as f32) as i32 } else { (r.pref as f32 - factor * (r.pref - r.min) as f32) as i32 };
+                if forward {
+                    offset += len;
+                    (offset - len, len)
+                } else {
+                    let o = offset - len;
+                    offset = o.max(0);
+                    (o, len)
+                }
+            })
+            .collect()
+    }
+    /// Offsets and lengths of aligned components.
+    fn aligned_positions(v: &[Requirements], total: Requirements, allocated: i32, normal: bool) -> Vec<(i32, i32)> {
+        let align = |a: f32| if normal { a } else { 1.0 - a };
+        let total_ascent = (allocated as f32 * align(total.alignment)) as i32;
+        let total_descent = allocated - total_ascent;
+        v.iter()
+            .map(|r| {
+                let max_ascent = (r.max as f32 * align(r.alignment)) as i32;
+                let (ascent, descent) = (total_ascent.min(max_ascent), total_descent.min(r.max - max_ascent));
+                (total_ascent - ascent, ascent + descent)
+            })
+            .collect()
+    }
+}
+
+/// `Component.getAlignmentX()` and `Component.getAlignmentY()`
+fn alignment(c: Component, horizontal: bool) -> f32 {
+    if let Some(a) = c.client_property(if horizontal { "alignmentX" } else { "alignmentY" }).as_float() {
+        return a;
+    }
     match c.kind() {
-        k if k.is_button() || k == Kind::Label => 0.0,
-        _ => 0.5,
+        k if horizontal && (k.is_button() || matches!(k, Kind::Label | Kind::ToolBarSeparator)) => 0.0,
+        _ => match c.layout() {
+            Some(l) => match (l.as_ref() as &dyn std::any::Any).downcast_ref::<BoxLayout>() {
+                Some(b) => b.total(&b.requirements(c, horizontal), horizontal).alignment,
+                None => 0.5,
+            },
+            None => 0.5,
+        },
     }
 }
 
@@ -310,109 +388,52 @@ impl BoxLayout {
     pub fn vertical() -> Rc<BoxLayout> {
         Rc::new(BoxLayout { vertical: true })
     }
-    /// (main, cross) size
-    fn mc(&self, d: Dimension) -> (i32, i32) {
-        if self.vertical {
-            (d.height, d.width)
+    fn requirements(&self, p: Component, horizontal: bool) -> Vec<Requirements> {
+        let of = |d: Dimension| if horizontal { d.width } else { d.height };
+        visible_children(p)
+            .into_iter()
+            .map(|c| Requirements { min: of(c.minimum_size()), pref: of(c.preferred_size()), max: of(c.maximum_size()), alignment: alignment(c, horizontal) })
+            .collect()
+    }
+    fn total(&self, v: &[Requirements], horizontal: bool) -> Requirements {
+        if horizontal == self.vertical {
+            Requirements::aligned(v)
         } else {
-            (d.width, d.height)
+            Requirements::tiled(v)
         }
     }
-    fn alignment(&self, c: Component) -> f32 {
-        if self.vertical {
-            c.client_property("alignmentX").as_float().unwrap_or_else(|| default_alignment_x(c))
-        } else {
-            c.client_property("alignmentY").as_float().unwrap_or(0.5)
-        }
-    }
-    fn size(&self, p: Component, f: SizeFn) -> Dimension {
-        let mut main = 0i64;
-        // cross axis: aligned size requirements
-        let (mut asc, mut desc) = (0f32, 0f32);
-        for c in visible_children(p) {
-            let (m, x) = self.mc(f(c));
-            main += m as i64;
-            let a = self.alignment(c);
-            asc = asc.max((a * x as f32).floor());
-            desc = desc.max(x as f32 - (a * x as f32).floor());
-        }
-        let (m, x) = (main.min(i16::MAX as i64 * 2) as i32, (asc + desc) as i32);
-        add(if self.vertical { Dimension::new(x, m) } else { Dimension::new(m, x) }, p.insets())
+    fn size(&self, p: Component, f: fn(Requirements) -> i32) -> Dimension {
+        let of = |horizontal| f(self.total(&self.requirements(p, horizontal), horizontal));
+        let (d, i) = (Dimension::new(of(true), of(false)), p.insets());
+        Dimension::new(d.width.saturating_add(i.width()), d.height.saturating_add(i.height()))
     }
 }
 
 impl LayoutManager for BoxLayout {
     fn preferred_layout_size(&self, p: Component) -> Dimension {
-        self.size(p, PREF)
+        self.size(p, |r| r.pref)
     }
     fn minimum_layout_size(&self, p: Component) -> Dimension {
-        self.size(p, MIN)
+        self.size(p, |r| r.min)
     }
     fn maximum_layout_size(&self, p: Component) -> Dimension {
-        self.size(p, Component::maximum_size)
+        self.size(p, |r| r.max)
     }
     fn layout_container(&self, p: Component) {
-        let ch = visible_children(p);
-        let r = p.local_bounds().inset(p.insets());
-        let (alloc_main, alloc_cross) = self.mc(r.size());
-        let sizes: Vec<[(i32, i32); 3]> = ch.iter().map(|c| [self.mc(c.minimum_size()), self.mc(c.preferred_size()), self.mc(c.maximum_size())]).collect();
-        // main axis (SizeRequirements.calculateTiledPositions)
-        let pref: i64 = sizes.iter().map(|s| s[1].0 as i64).sum();
-        let grow = alloc_main as i64 >= pref;
-        let play: Vec<i64> = sizes.iter().map(|s| if grow { (s[2].0 - s[1].0).max(0) as i64 } else { (s[1].0 - s[0].0).max(0) as i64 }).collect();
-        let total: i64 = play.iter().sum();
-        let diff = (alloc_main as i64 - pref).abs();
-        let factor = if total == 0 { 0.0 } else { (diff as f64 / total as f64).min(1.0) };
-        let mut pos = 0;
-        let mut spans = Vec::new();
-        for (s, pl) in sizes.iter().zip(&play) {
-            let d = (factor * *pl as f64) as i32;
-            let len = if grow { s[1].0 + d } else { s[1].0 - d };
-            spans.push((pos, len));
-            pos += len;
-        }
-        if !grow || factor < 1.0 {
-            // distribute rounding error to components that may change their size
-            let mut rest = alloc_main - pos;
-            let flexible: Vec<usize> = (0..spans.len()).filter(|i| play[*i] > 0).collect();
-            for i in flexible {
-                if rest == 0 || total == 0 {
-                    break;
-                }
-                let s = rest.signum();
-                spans[i].1 += s;
-                for x in &mut spans[i + 1..] {
-                    x.0 += s;
-                }
-                rest -= s;
-            }
-        }
-        // cross axis (calculateAlignedPositions)
-        let (mut asc, mut desc) = (0i64, 0i64);
-        for (c, s) in ch.iter().zip(&sizes) {
-            let a = self.alignment(*c);
-            let x = s[1].1 as f32;
-            asc = asc.max((a * x) as i64);
-            desc = desc.max((x - a * x) as i64);
-        }
-        let total_align = if asc + desc > 0 { asc as f32 / (asc + desc) as f32 } else { 0.5 };
+        let i = p.insets();
         let ltr = p.is_left_to_right();
-        let base = (alloc_cross as f32 * if self.vertical && !ltr { 1.0 - total_align } else { total_align }) as i32;
-        for ((c, s), (mp, ml)) in ch.iter().zip(&sizes).zip(&spans) {
-            let mut a = self.alignment(*c);
-            if self.vertical && !ltr {
-                a = 1.0 - a;
-            }
-            let max = s[2].1 as f32;
-            let asc = ((max * a) as i32).min(base);
-            let desc = ((max * (1.0 - a)) as i32).min(alloc_cross - base);
-            let (cp, cl) = (base - asc, asc + desc);
-            if self.vertical {
-                c.set_bounds_xywh(r.x + cp, r.y + mp, cl, *ml);
+        let positions = |horizontal: bool| {
+            let v = self.requirements(p, horizontal);
+            let allocated = if horizontal { p.width() - i.width() } else { p.height() - i.height() };
+            let forward = ltr || !horizontal;
+            if horizontal == self.vertical {
+                Requirements::aligned_positions(&v, Requirements::aligned(&v), allocated, forward)
             } else {
-                let x = if ltr { r.x + mp } else { r.x + r.width - mp - ml };
-                c.set_bounds_xywh(x, r.y + cp, *ml, cl);
+                Requirements::tiled_positions(&v, allocated, forward)
             }
+        };
+        for ((c, (x, w)), (y, h)) in visible_children(p).into_iter().zip(positions(true)).zip(positions(false)) {
+            c.set_bounds_xywh(i.left + x, i.top + y, w, h);
         }
     }
 }

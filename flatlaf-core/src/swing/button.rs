@@ -129,17 +129,8 @@ impl Component {
         }
         self.fire_property_change(name, &Value::Bool(!v), &Value::Bool(v));
         self.repaint();
-        // repaint other buttons of the same group in a tool bar
-        if let Some(parent) = self.parent() {
-            if parent.kind() == Kind::ToolBar {
-                if let Some(g) = button_group(self) {
-                    for b in g.buttons() {
-                        if b != self && b.parent() == Some(parent) {
-                            b.repaint();
-                        }
-                    }
-                }
-            }
+        if name == "rollover" {
+            crate::ui::flat::tool_bar::repaint_button_group(self);
         }
         true
     }

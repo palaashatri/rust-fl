@@ -522,6 +522,9 @@ impl Component {
         if let Some(l) = self.layout() {
             l.add_layout_component(self, child, constraints.as_ref());
         }
+        if let Some(ui) = self.ui() {
+            ui.component_added(self, child);
+        }
         self.invalidate();
     }
 
@@ -538,6 +541,9 @@ impl Component {
             child.with_mut(|d| d.parent = None);
             if let Some(l) = self.layout() {
                 l.remove_layout_component(self, child);
+            }
+            if let Some(ui) = self.ui() {
+                ui.component_removed(self, child);
             }
             self.invalidate();
             self.repaint();
