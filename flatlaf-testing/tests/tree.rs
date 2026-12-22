@@ -18,6 +18,8 @@ fn press(c: Component, x: i32, y: i32, modifiers: u32, click_count: i32) {
     dispatch_event(c, &Event::Mouse(e));
 }
 fn setup() -> Component {
+    // shortcuts are different on macOS
+    flatlaf::util::system_info::set_platform_override(Some(flatlaf::util::system_info::Platform::Linux));
     flatlaf::laf::themes::FlatLightLaf::setup();
     let w = Component::new_raw(Kind::Frame);
     w.set_size(300, 300);

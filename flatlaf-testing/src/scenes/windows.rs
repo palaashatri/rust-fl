@@ -147,6 +147,9 @@ pub fn test_folder(dir: &std::path::Path) {
         std::fs::write(dir.join(n), vec![b'x'; len]).unwrap();
         std::fs::File::options().write(true).open(dir.join(n)).unwrap().set_modified(time).unwrap();
     }
+    if cfg!(windows) {
+        assert!(std::process::Command::new("attrib").arg("+h").arg(dir.join(".hidden")).status().unwrap().success());
+    }
 }
 
 fn chooser(f: &[&str], has: impl Fn(&str) -> bool) -> Component {

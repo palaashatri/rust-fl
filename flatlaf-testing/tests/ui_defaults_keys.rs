@@ -30,6 +30,8 @@ fn ignore(key: &str) -> bool {
 
 #[test]
 fn keys() {
+    use flatlaf::util::system_info::{set_platform_override, Platform};
+    set_platform_override(Some(Platform::Linux));
     flatlaf_swingx::install();
     flatlaf_jide_oss::install();
     FlatTestLaf::install_addons();

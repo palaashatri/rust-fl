@@ -21,7 +21,9 @@ macro_rules! dump_file {
 fn check(name: &str, laf: FlatLaf, dump: &Dump, platform: Platform) {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     system_info::set_platform_override(Some(platform));
-    for f in ["Segoe UI", "Segoe UI Light", "Segoe UI Semibold", "Helvetica Neue", "Consolas", "Menlo", "Monaco", "Liberation Sans", "Ubuntu Medium", "Ubuntu Light", "HelveticaNeue-Medium", "HelveticaNeue-Thin"] {
+    // result must not depend on fonts of the computer
+    std::env::set_var("FLATLAF_NO_SYSTEM_FONTS", "1");
+    for f in ["Liberation Mono", "Segoe UI", "Segoe UI Light", "Segoe UI Semibold", "Helvetica Neue", "Consolas", "Menlo", "Monaco", "Liberation Sans", "Ubuntu Medium", "Ubuntu Light", "HelveticaNeue-Medium", "HelveticaNeue-Thin"] {
         flatlaf::fonts::add_virtual_family(f);
     }
     // upstream Linux dumps were created on GNOME with "Liberation Sans 11" (11pt = 15px at 96dpi)

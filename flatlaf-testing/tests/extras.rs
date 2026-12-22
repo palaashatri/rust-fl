@@ -116,6 +116,8 @@ fn animated_change() {
     window::show(w);
     let layers = window::layered_pane(w).child_count();
 
+    // long enough for busy computers
+    animated_laf_change::set_duration(5000);
     animated_laf_change::show_snapshot();
     FlatDarkLaf::setup();
     flatlaf::laf::update_ui();
@@ -128,7 +130,7 @@ fn animated_change() {
     let light = Color::rgb(0xf2, 0xf2, 0xf2);
     let start = paint();
     assert_eq!(start, light, "starts with old UI");
-    std::thread::sleep(std::time::Duration::from_millis(100));
+    std::thread::sleep(std::time::Duration::from_millis(500));
     flatlaf::ui::timer::run_due(std::time::Instant::now());
     let middle = paint();
     assert!(middle.red() < light.red() && middle.red() > 0x3c, "{middle:?}");

@@ -680,6 +680,8 @@ mod tests {
 
     #[test]
     fn move_and_copy_text() {
+        // Alt key is used on macOS
+        system_info::set_platform_override(Some(system_info::Platform::Linux));
         FlatLightLaf::setup();
         let (a, b) = (Component::text_field("one two", 10), Component::text_field("x", 10));
         let w = show(&[a, b]);

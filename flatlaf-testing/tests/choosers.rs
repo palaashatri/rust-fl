@@ -197,14 +197,15 @@ fn details_view() {
 fn new_folder_and_rename() {
     let (f, c, d, r) = open("folder", |_| {});
     click(d, button(c, "Create New Folder"));
-    assert!(f.0.join("NewFolder").is_dir());
+    let new_folder = if cfg!(windows) { "New Folder" } else { "NewFolder" };
+    assert!(f.0.join(new_folder).is_dir());
     let l = find(c, Kind::List);
     let e = l.children().into_iter().find(|c| c.kind() == Kind::TextField).unwrap();
-    assert_eq!((e.text(), e.has_focus()), ("NewFolder".to_string(), true));
+    assert_eq!((e.text(), e.has_focus()), (new_folder.to_string(), true));
     e.set_text("abc");
     key(d, "ENTER");
     timer::run_due(Instant::now());
-    assert!(f.0.join("abc").is_dir() && !f.0.join("NewFolder").exists());
+    assert!(f.0.join("abc").is_dir() && !f.0.join(new_folder).exists());
     assert_eq!(list_names(c)[0], "abc");
 
     // Escape cancels renaming, but does not close the dialog

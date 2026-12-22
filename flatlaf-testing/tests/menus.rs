@@ -22,6 +22,8 @@ fn mouse(w: Component, c: Component, kind: MouseEventKind) {
 }
 
 fn setup() -> (Component, Component, Vec<Component>, Rc<Cell<i32>>) {
+    // shortcuts are different on macOS
+    flatlaf::util::system_info::set_platform_override(Some(flatlaf::util::system_info::Platform::Linux));
     flatlaf::laf::themes::FlatLightLaf::setup();
     let w = Component::new_raw(Kind::Frame);
     w.set_size(600, 400);

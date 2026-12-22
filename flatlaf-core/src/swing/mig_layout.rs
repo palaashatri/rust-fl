@@ -1438,6 +1438,8 @@ mod tests {
 
     #[test]
     fn wrap_of_last_component_adds_row() {
+        // gaps depend on the platform
+        system_info::set_platform_override(Some(system_info::Platform::Linux));
         FlatLightLaf::setup();
         let height = |constraints: [&str; 2]| {
             let p = panel("insets 0");
