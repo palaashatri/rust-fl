@@ -122,6 +122,15 @@ impl Image {
         Some(Image::from_pixmap(p))
     }
 
+    /// Scales the image with bicubic interpolation (for enlarging images).
+    pub fn scaled_bicubic(&self, width: u32, height: u32) -> Option<Image> {
+        let mut p = Pixmap::new(width.max(1), height.max(1))?;
+        let paint = tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..Default::default() };
+        let t = tiny_skia::Transform::from_scale(p.width() as f32 / self.width() as f32, p.height() as f32 / self.height() as f32);
+        p.draw_pixmap(0, 0, self.pixmap.as_ref().as_ref(), &paint, t, None);
+        Some(Image::from_pixmap(p))
+    }
+
     /// Applies a gray filter (for disabled icons).
     pub fn gray_filtered(&self, filter: &GrayFilter) -> Image {
         self.filter(|argb| filter.filter_argb(argb))

@@ -50,7 +50,7 @@ fn scaled_size(size: i32, icon_scale: f32) -> i32 {
 
 /// `FlatAbstractIcon.paintIcon()`
 #[allow(clippy::too_many_arguments)]
-fn paint_flat(g: &mut Graphics2D, x: i32, y: i32, icon_scale: f32, offset: (f32, f32), color: Option<Color>, background: impl FnOnce(&mut Graphics2D), paint: impl FnOnce(&mut Graphics2D)) {
+pub(super) fn paint_flat(g: &mut Graphics2D, x: i32, y: i32, icon_scale: f32, offset: (f32, f32), color: Option<Color>, background: impl FnOnce(&mut Graphics2D), paint: impl FnOnce(&mut Graphics2D)) {
     g.save();
     fuu::set_rendering_hints(g);
     background(g);

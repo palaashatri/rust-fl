@@ -8,7 +8,7 @@ use super::window_resizer::FlatWindowResizer;
 use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
 use crate::graphics::Graphics2D;
-use crate::icons::{Icon, ImageIcon};
+use crate::icons::{Icon, ImageIcon, ScaledImageIcon};
 use crate::swing::internal_frame::{self, InternalFrameProps};
 use crate::swing::layout::{BorderLayout, BoxLayout, CENTER, LINE_END};
 use crate::ui::border::EmptyBorder;
@@ -20,25 +20,6 @@ use crate::ui::{add_event_handler, install_border, with_ui, ComponentUI, LayoutM
 use crate::util::color::Color;
 use crate::util::geom::{Dimension, Insets, Point, Rectangle};
 use crate::util::ui_scale::scale;
-
-/// Icon that scales an image icon (port of `ScaledImageIcon`).
-#[derive(Debug)]
-struct ScaledIcon(ImageIcon);
-
-impl Icon for ScaledIcon {
-    fn icon_width(&self) -> i32 {
-        scale(self.0.width)
-    }
-    fn icon_height(&self) -> i32 {
-        scale(self.0.height)
-    }
-    fn paint_icon(&self, _c: Option<Component>, g: &mut Graphics2D, x: i32, y: i32) {
-        g.draw_image_scaled(&self.0.image, x as f32, y as f32, self.icon_width() as f32, self.icon_height() as f32);
-    }
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-}
 
 /// Delegate for internal frames.
 #[derive(Default)]
@@ -315,7 +296,7 @@ impl FlatInternalFrameTitlePane {
     fn update_frame_icon(&self) {
         let icon = self.frame.props::<InternalFrameProps>().and_then(|p| p.frame_icon.get());
         let icon = icon.filter(|i| i.icon_width() > 0 && i.icon_height() > 0).map(|i| match i.as_any().downcast_ref::<ImageIcon>() {
-            Some(i) => Rc::new(ScaledIcon(i.clone())) as Rc<dyn Icon>,
+            Some(i) => Rc::new(ScaledImageIcon::new(i)) as Rc<dyn Icon>,
             None => i,
         });
         self.title_label.set_prop("icon", icon.map(Value::Icon).unwrap_or(Value::Null));

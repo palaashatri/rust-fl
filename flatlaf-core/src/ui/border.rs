@@ -111,6 +111,23 @@ impl Border for FlatEmptyBorder {
     }
 }
 
+/// Empty border that scales its insets, but does not swap them for right-to-left
+/// components (port of `ScaledEmptyBorder`).
+#[derive(Debug, Clone, Copy)]
+pub struct ScaledEmptyBorder(pub Insets);
+
+impl Border for ScaledEmptyBorder {
+    fn border_insets(&self, _c: Component) -> Insets {
+        scale_insets(None, self.0)
+    }
+    fn is_ui_resource(&self) -> bool {
+        false
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
 /// Unscaled empty border (`javax.swing.border.EmptyBorder`).
 #[derive(Debug)]
 pub struct EmptyBorder {

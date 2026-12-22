@@ -1,8 +1,12 @@
 //! Icons (port of `com.formdev.flatlaf.icons`).
 
+mod animated;
 mod flat;
+mod scaled;
+pub use animated::*;
 pub use flat::with_tree_icon_color;
 pub use flat::*;
+pub use scaled::*;
 
 use std::any::Any;
 use std::fmt;
