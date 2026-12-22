@@ -781,6 +781,8 @@ fn cursor_icon(c: Cursor) -> CursorIcon {
         Cursor::ResizeSW => CursorIcon::SwResize,
         Cursor::ResizeEW => CursorIcon::EwResize,
         Cursor::ResizeNS => CursorIcon::NsResize,
+        Cursor::Copy => CursorIcon::Copy,
+        Cursor::NoDrop => CursorIcon::NoDrop,
     }
 }
 

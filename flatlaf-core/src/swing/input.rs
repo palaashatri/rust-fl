@@ -8,7 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use super::{button, internal_frame, menu, tabbed_pane, tooltip, window};
+use super::{button, dnd, internal_frame, menu, tabbed_pane, tooltip, window};
 use crate::laf::input_maps;
 use crate::ui::component::{Component, Cursor, Kind};
 use crate::ui::event::{self, modifiers, Event, KeyEvent, KeyEventKind, MouseButton, MouseEvent, MouseEventKind, MouseWheelEvent};
@@ -193,6 +193,9 @@ pub fn mouse_moved(w: Component, p: Point, mods: u32) {
                 s.dragged.set(true);
                 s.last_click.set(Some(LastClick { count: 0, ..l }));
             }
+            if dnd::mouse_dragged(w, p, mods) {
+                return;
+            }
             update_over(s, target.filter(|t| *t == c), p, mods);
             send(c, MouseEventKind::Dragged, MouseButton::None, p, mods, 0, false);
             return;
@@ -304,6 +307,11 @@ pub fn mouse_pressed_at(w: Component, p: Point, b: MouseButton, mods: u32, time:
         }
         let c = s.pressed.get().map(|p| p.0).unwrap_or(c);
         let trigger = b == MouseButton::Right && !system_info::is_windows() || is_mac_popup_trigger(b, mods);
+        let l = local(c, p);
+        let e = MouseEvent { kind: MouseEventKind::Pressed, x: l.x, y: l.y, window_x: p.x, window_y: p.y, button: b, modifiers: mods, click_count: count, popup_trigger: trigger };
+        if !trigger && dnd::mouse_pressed(c, &e) {
+            return;
+        }
         if let Some(e) = send(c, MouseEventKind::Pressed, b, p, mods, count, trigger) {
             if c.is_alive() {
                 menu::process_popup_trigger(c, &e);
@@ -329,7 +337,17 @@ pub fn mouse_released(w: Component, p: Point, b: MouseButton, mods: u32) {
             s.pressed.set(None);
         }
         let count = s.last_click.get().map(|l| l.count).unwrap_or(0).max(1);
-        if c.is_alive() && !blocked(w) {
+        let mut dropped = false;
+        if b == MouseButton::Left {
+            match dnd::mouse_released(w, p, mods) {
+                dnd::Released::Click(c, Some(e)) if c.is_alive() => {
+                    dispatch_event(c, &Event::Mouse(e));
+                }
+                dnd::Released::Dropped => dropped = true,
+                _ => {}
+            }
+        }
+        if !dropped && c.is_alive() && !blocked(w) {
             let trigger = b == MouseButton::Right && system_info::is_windows();
             let e = send(c, MouseEventKind::Released, b, p, mods, count, trigger);
             if !s.dragged.get() && c.is_alive() {
@@ -382,6 +400,9 @@ pub fn mouse_wheel(w: Component, p: Point, delta_x: f64, delta_y: f64, precise: 
 
 /// Mouse cursor for the current mouse location.
 pub fn cursor(w: Component) -> Cursor {
+    if let Some(c) = dnd::cursor() {
+        return c;
+    }
     let mut c = STATE.with(|s| alive(s.pressed.get().map(|p| p.0)).or_else(|| alive(s.over.get()))).filter(|c| popup::top_level(*c) == w);
     while let Some(x) = c {
         let cursor = x.cursor();
@@ -410,6 +431,9 @@ pub fn key_event(w: Component, e: &KeyEvent) -> bool {
     }
     if e.kind == KeyEventKind::Pressed {
         tooltip::cancel();
+        if e.key == "ESCAPE" && dnd::cancel() {
+            return true;
+        }
     }
     let consumed = process_key(w, e);
     if !w.is_alive() {

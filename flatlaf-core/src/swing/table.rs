@@ -1508,19 +1508,26 @@ fn next_cell(t: Component, r: usize, c: usize, dr: i32, dc: i32) -> bool {
     true
 }
 
-/// Copies the selected cells as tab separated text.
-fn copy(t: Component) {
+/// Selected cells as tab separated text.
+pub fn selected_text(t: Component) -> Option<String> {
     let (ra, ca) = (t.prop_bool("rowSelectionAllowed"), t.prop_bool("columnSelectionAllowed"));
     if !ra && !ca {
-        return;
+        return None;
     }
     let rows = if ra { t.row_selection().indices() } else { (0..t.row_count()).collect() };
     let cols = if ca { t.column_selection().indices() } else { (0..t.column_count()).collect() };
     if rows.is_empty() || cols.is_empty() {
-        return;
+        return None;
     }
     let text: Vec<String> = rows.iter().map(|r| cols.iter().map(|c| value_text(&t.cell_value(*r, *c))).collect::<Vec<_>>().join("\t")).collect();
-    super::clipboard::set_text(&text.join("\n"));
+    Some(text.join("\n"))
+}
+
+/// Copies the selected cells as tab separated text.
+fn copy(t: Component) {
+    if let Some(s) = selected_text(t) {
+        super::clipboard::set_text(&s);
+    }
 }
 
 /// Moves focus to the editor component (F2).

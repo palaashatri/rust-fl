@@ -279,6 +279,10 @@ pub enum Cursor {
     ResizeSW,
     ResizeEW,
     ResizeNS,
+    /// data can be dropped at the current location
+    Copy,
+    /// data cannot be dropped at the current location
+    NoDrop,
 }
 
 struct Slot {

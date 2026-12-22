@@ -194,6 +194,11 @@ pub fn update_layout_state(c: Component) {
 pub fn selected_count(l: Component) -> usize {
     l.model::<ListModel>().map(|m| m.selection.len()).unwrap_or(0)
 }
+/// Selected items as text, one line per item.
+pub fn selected_text(l: Component) -> Option<String> {
+    let t: Vec<String> = l.list_selection().indices().iter().filter_map(|i| l.list_item(*i)).map(|v| value_text(&v)).collect();
+    (!t.is_empty()).then(|| t.join("\n"))
+}
 pub fn drop_location(l: Component) -> Option<DropLocation> {
     l.model::<ListModel>().and_then(|m| m.drop.get())
 }
@@ -542,9 +547,8 @@ pub fn perform_action(c: Component, action: &str) -> bool {
             return true;
         }
         "copy" => {
-            let t: Vec<String> = s.indices().iter().filter_map(|i| c.list_item(*i)).map(|v| value_text(&v)).collect();
-            if !t.is_empty() {
-                super::clipboard::set_text(&t.join("\n"));
+            if let Some(t) = selected_text(c) {
+                super::clipboard::set_text(&t);
             }
             return true;
         }

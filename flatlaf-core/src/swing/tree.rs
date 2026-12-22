@@ -739,7 +739,7 @@ pub fn centered_x(c: Component, x: i32, icon_width: i32) -> i32 {
         x - icon_width / 2
     }
 }
-fn is_in_expand_control(c: Component, row: &Row, x: i32) -> bool {
+pub fn is_in_expand_control(c: Component, row: &Row, x: i32) -> bool {
     if c.tree_model().is_leaf(row.node) || !has_expand_control(c, row) {
         return false;
     }
@@ -774,6 +774,13 @@ fn ensure_rows_visible(c: Component, begin: usize, end: usize) {
     let vis = scroll::visible_rect(c);
     let height = (b.bottom() - a.y).min(vis.height);
     scroll::scroll_rect_to_visible(c, Rectangle::new(vis.x, a.y, 1, height));
+}
+
+/// Selected nodes as text, one line per node.
+pub fn selected_text(c: Component) -> Option<String> {
+    let m = c.tree_model();
+    let t: Vec<String> = c.tree_rows().iter().filter(|r| c.is_node_selected(r.node)).map(|r| value_text(&m.value(r.node))).collect();
+    (!t.is_empty()).then(|| t.join("\n"))
 }
 
 //---- drop ----
@@ -919,9 +926,8 @@ pub fn perform_action(c: Component, action: &str) -> bool {
         }
         "clearSelection" => c.clear_tree_selection(),
         "copy" => {
-            let text: Vec<String> = rows.iter().filter(|r| c.is_node_selected(r.node)).map(|r| value_text(&m.value(r.node))).collect();
-            if !text.is_empty() {
-                super::clipboard::set_text(&text.join("\n"));
+            if let Some(t) = selected_text(c) {
+                super::clipboard::set_text(&t);
             }
         }
         "cut" | "paste" => {}

@@ -5,6 +5,7 @@ pub mod button;
 pub mod clipboard;
 pub mod color_chooser;
 pub mod combo;
+pub mod dnd;
 pub mod document;
 pub mod file_chooser;
 pub mod html;

@@ -2,6 +2,8 @@ use flatlaf::laf::is_laf_dark;
 use flatlaf::swing::table::{ColumnClass, DefaultCellEditor, RowSorter};
 use flatlaf::util::color_functions::{darken, lighten};
 
+use flatlaf::swing::dnd::{self, DropMode, Transfer, TransferData, TransferHandler};
+
 use crate::prelude::*;
 
 #[derive(Clone, Copy)]
@@ -348,8 +350,11 @@ impl DataComponentsPanel {
     }
 
     fn dnd_changed(&self) {
+        let dnd = self.dnd_check_box.is_selected();
         for c in [self.list1, self.list2, self.list3, self.tree1, self.tree2, self.tree3, self.table1] {
-            c.set_prop("dragEnabled", self.dnd_check_box.is_selected());
+            c.set_prop("dragEnabled", dnd);
+            c.set_drop_mode(if dnd { DropMode::OnOrInsert } else { DropMode::UseSelection });
+            c.set_transfer_handler(dnd.then(|| Rc::new(DummyTransferHandler) as Rc<dyn TransferHandler>));
         }
     }
 
@@ -409,4 +414,23 @@ fn put_alternate_row_color(key: &str, check_box: Component, c: Component) {
         Value::Null
     };
     ui_manager::put(key, value);
+}
+
+/// Shows a message with the drop location.
+struct DummyTransferHandler;
+
+impl TransferHandler for DummyTransferHandler {
+    fn create_transferable(&self, c: Component) -> Option<TransferData> {
+        dnd::selected_text(c).map(|_| TransferData::text("dummy"))
+    }
+    fn can_import(&self, t: &Transfer) -> bool {
+        t.data.text.is_some()
+    }
+    fn import_data(&self, t: &Transfer) -> bool {
+        let message = format!("{:?}", t.location);
+        invoke_later(move || {
+            option_pane::show_message_dialog(None, message.as_str(), Some("Drop"), PLAIN_MESSAGE);
+        });
+        false
+    }
 }

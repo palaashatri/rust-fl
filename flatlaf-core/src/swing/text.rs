@@ -25,6 +25,7 @@ style_fields! {
     /// Properties of text components.
     pub struct TextProps {
         "editable" editable: bool = true,
+        "dragEnabled" drag_enabled: bool = false,
         "columns" columns: i32 = 0,
         "rows" rows: i32 = 0,
         "horizontalAlignment" horizontal_alignment: i32 = LEADING,
@@ -96,6 +97,8 @@ pub struct TextState {
     word_selection: Cell<bool>,
     line_selection: Cell<bool>,
     drag_selection: Cell<(usize, usize)>,
+    /// offset where text would be dropped
+    drop: Cell<Option<usize>>,
     // JFormattedTextField
     formatter: RefCell<Option<Rc<dyn Formatter>>>,
     value: RefCell<Value>,
@@ -503,6 +506,7 @@ impl TextState {
             word_selection: Cell::new(false),
             line_selection: Cell::new(false),
             drag_selection: Cell::new((0, 0)),
+            drop: Cell::new(None),
             formatter: RefCell::new(None),
             value: RefCell::new(Value::Null),
             edited: Cell::new(false),
@@ -923,10 +927,10 @@ fn paint_span(g: &mut Graphics2D, c: Component, doc: &Document, r: &Row, sp: &Sp
 }
 
 fn paint_caret(g: &mut Graphics2D, c: Component, s: &TextState, p: &TextProps) {
-    if !s.caret_visible.get() || !s.blink_on.get() {
+    if s.drop.get().is_none() && (!s.caret_visible.get() || !s.blink_on.get()) {
         return;
     }
-    let r = model_to_view(c, s.dot.get());
+    let r = model_to_view(c, s.drop.get().unwrap_or(s.dot.get()));
     let w = caret_width(c);
     if let Some(color) = p.caret_color.color().or(c.foreground()) {
         g.set_color(color);
@@ -935,6 +939,15 @@ fn paint_caret(g: &mut Graphics2D, c: Component, s: &TextState, p: &TextProps) {
 }
 
 //---- caret ----
+
+/// Shows the caret at a location where text would be dropped.
+pub(crate) fn set_drop_offset(c: Component, offset: Option<usize>) {
+    if let Some(s) = state(c) {
+        if s.drop.replace(offset) != offset {
+            c.repaint();
+        }
+    }
+}
 
 /// Scrolls so that the caret is visible.
 pub fn scroll_caret_to_visible(c: Component) {
