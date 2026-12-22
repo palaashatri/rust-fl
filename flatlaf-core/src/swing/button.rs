@@ -97,6 +97,9 @@ impl Component {
         }
     }
     pub fn icon(self) -> Option<Rc<dyn Icon>> {
+        if let Some(p) = self.props::<super::option_pane::OptionPaneProps>() {
+            return p.icon.get();
+        }
         self.labeled().and_then(|p| p.icon.get())
     }
     pub fn set_icon(self, icon: Option<Rc<dyn Icon>>) {

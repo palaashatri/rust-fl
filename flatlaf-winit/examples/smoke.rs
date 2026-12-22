@@ -157,9 +157,6 @@ fn main() {
                 rp.put_client_property(laf::client_properties::APPLE_FULL_WINDOW_CONTENT, true);
                 rp.put_client_property(laf::client_properties::APPLE_TRANSPARENT_TITLE_BAR, true);
                 rp.put_client_property(laf::client_properties::APPLE_WINDOW_TITLE_VISIBLE, false);
-                if !flatlaf_winit::native::macos::click_screen_menu_item(&["File", "Open..."]) {
-                    e.borrow_mut().push("no screen menu bar".into());
-                }
             } else {
                 window::set_decorated(frame, true);
             }
@@ -175,8 +172,8 @@ fn main() {
                 if native.is_none() {
                     e.borrow_mut().push("no native buttons bounds".into());
                 }
-                if !clicked.get() {
-                    e.borrow_mut().push("menu item not clicked".into());
+                if !flatlaf_winit::native::macos::click_screen_menu_item(&["File", "Open..."]) {
+                    e.borrow_mut().push("no screen menu bar".into());
                 }
             } else if !window::has_window_decorations(rp) {
                 e.borrow_mut().push("no title bar".into());
@@ -186,6 +183,9 @@ fn main() {
         let (e, f) = (errors2.clone(), folder.clone());
         timer::start(10000, None, move || {
             e.borrow_mut().extend(check(&f, "maximized", frame, &[("frame", FRAME_COLOR, 200 * 100)]));
+            if system_info::is_macos() && !clicked.get() {
+                e.borrow_mut().push("menu item not clicked".into());
+            }
             match &f {
                 Some(f) if system_info::is_macos() => screenshot_of_screen_menu(f.join("menu.png")),
                 _ => flatlaf_winit::exit(),

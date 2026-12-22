@@ -186,6 +186,16 @@ fn file_chooser_filters() {
     assert_eq!(*events.borrow(), [false]);
 }
 
+#[test]
+fn option_pane_icon() {
+    use flatlaf::swing::option_pane::{DEFAULT_OPTION, PLAIN_MESSAGE};
+    let _lock = common::setup(false);
+    let p = Component::option_pane("message", PLAIN_MESSAGE, DEFAULT_OPTION);
+    assert!(p.icon().is_none());
+    p.set_icon(flatlaf::defaults::ui_manager::get_icon("Tree.leafIcon"));
+    assert!(p.icon().is_some());
+}
+
 /// The menu bar uses no space in the window if it is shown at the top of the screen (macOS).
 #[test]
 fn screen_menu_bar() {

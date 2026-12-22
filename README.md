@@ -104,6 +104,8 @@ Behaves differently:
 - The theme editor and the SwingX and JIDE components are written from scratch where the original
   uses third-party Java libraries. They cover what FlatLaf and its applications use, not the whole library.
 - If no native file dialog is available, the system file chooser shows the file chooser of FlatLaf.
+- On macOS, the name in the menu bar is the name of the application bundle or of the executable.
+  `apple.awt.application.name` only changes the items of the application menu.
 - The UI has to be created and used on one thread. Use `flatlaf_winit::ui_thread()` to run functions on it.
 
 ## Verification
@@ -114,8 +116,8 @@ Behaves differently:
   Small differences of text widths (1 to 2 pixels) remain.
 - The windows were used mostly on Linux with X11. The Windows version was tried with Wine.
   On Linux, Windows and macOS, CI runs the unit tests and a smoke test (`flatlaf-winit/examples/smoke.rs`)
-  that opens windows and searches for them in screenshots. Not tested on a screen: Wayland, input methods,
-  and features of the window system that Wine does not have (e.g. snap layouts of Windows 11).
+  that opens windows, dialogs and popups and searches for them in screenshots. On macOS, it also uses the screen menu bar.
+  Not tested on a screen: Wayland, input methods, and snap layouts of Windows 11.
 
 ```sh
 cargo test --workspace

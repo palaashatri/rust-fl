@@ -38,18 +38,20 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
       - name: Build smoke test
         if: ${{ !cancelled() }}
-        run: cargo build -p flatlaf-winit --example smoke --locked
+        run: cargo build -p flatlaf-winit --example smoke --example window_maximize --locked
       # opens windows and searches for them in screenshots
       - name: Smoke test
         if: ${{ !cancelled() && runner.os != 'Linux' }}
-        run: target/debug/examples/smoke screenshots
+        run: |
+          target/debug/examples/smoke screenshots
+          target/debug/examples/window_maximize
         shell: bash
       - name: Smoke test (X11)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0 xvfb xauth openbox
-          xvfb-run -s "-screen 0 1280x960x24" sh -c 'openbox & sleep 2; target/debug/examples/smoke screenshots'
+          xvfb-run -s "-screen 0 1280x960x24" sh -c 'openbox & sleep 2; target/debug/examples/smoke screenshots && target/debug/examples/window_maximize'
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
