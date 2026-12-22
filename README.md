@@ -122,9 +122,10 @@ Behaves differently:
   Further examples check maximized and translucent windows and native file dialogs. On macOS, it also uses the screen menu bar.
   CI uses two versions of Windows: Server 2025 (user interface of Windows 11) and Server 2022 (Windows 10).
 - On Wayland, the demo (menus, dialogs, resizing) and translucent windows were tried in sway, and maximizing in weston.
-- Input methods were tried on X11 and Wayland with Fcitx and Pinyin (`flatlaf-winit/examples/input_method.rs`),
-  but not on Windows and macOS.
-- Snap layouts of Windows 11 were not tested on a screen.
+  Weston 13 crashed while restoring some of the windows, so restoring was not checked for all of them.
+- Input methods are checked by CI with the Pinyin input methods of Windows, macOS and Fcitx on X11
+  (`flatlaf-winit/examples/input_method.rs`), and were tried on Wayland.
+- Snap layouts of Windows 11 are checked by CI (`flatlaf-winit/examples/snap_layouts.rs`).
 
 ```sh
 cargo test --workspace
