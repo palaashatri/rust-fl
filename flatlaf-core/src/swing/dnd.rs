@@ -60,6 +60,23 @@ pub enum DropMode {
 }
 
 impl DropMode {
+    const NAMES: [(DropMode, &'static str); 8] = [
+        (DropMode::UseSelection, "USE_SELECTION"),
+        (DropMode::On, "ON"),
+        (DropMode::Insert, "INSERT"),
+        (DropMode::InsertRows, "INSERT_ROWS"),
+        (DropMode::InsertCols, "INSERT_COLS"),
+        (DropMode::OnOrInsert, "ON_OR_INSERT"),
+        (DropMode::OnOrInsertRows, "ON_OR_INSERT_ROWS"),
+        (DropMode::OnOrInsertCols, "ON_OR_INSERT_COLS"),
+    ];
+    /// Name used in styles (e.g. `dropMode: ON_OR_INSERT`).
+    pub fn name(self) -> &'static str {
+        Self::NAMES.iter().find(|(m, _)| *m == self).map_or("", |(_, n)| n)
+    }
+    pub fn from_name(name: &str) -> Option<DropMode> {
+        Self::NAMES.iter().find(|(_, n)| *n == name).map(|(m, _)| *m)
+    }
     fn on(self) -> bool {
         !matches!(self, DropMode::Insert | DropMode::InsertRows | DropMode::InsertCols)
     }

@@ -6,6 +6,8 @@
 //! `com.example.MyIcon` in properties files.
 
 use crate::defaults::value::{InstanceParams, Value};
+use crate::util::font::Font;
+use crate::util::geom::{Dimension, Insets};
 use std::collections::HashMap;
 use std::sync::{Once, RwLock};
 
@@ -20,6 +22,9 @@ pub(crate) fn ensure_init() {
     INIT.call_once(|| {
         crate::icons::register_classes();
         crate::ui::register_classes();
+        register("java.awt.Font", |p| Some(Font::new(p.string(0)?, p.int(1)?, p.int(2)? as f32).into()));
+        register("java.awt.Insets", |p| Some(Insets::new(p.int(0)?, p.int(1)?, p.int(2)?, p.int(3)?).into()));
+        register("java.awt.Dimension", |p| Some(Dimension::new(p.int(0)?, p.int(1)?).into()));
     });
 }
 

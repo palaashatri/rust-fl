@@ -303,6 +303,9 @@ pub fn remove_property_change_listener(id: u64) {
 }
 
 fn fire(prop: &str, old: &Value, new: &Value) {
+    if (prop == "defaultFont" || prop == "Label.font") && old != new {
+        crate::util::ui_scale::font_changed();
+    }
     let listeners: Vec<ChangeListener> = with(|s| s.listeners.iter().map(|(_, l)| l.clone()).collect());
     for l in listeners {
         l(prop, old, new);

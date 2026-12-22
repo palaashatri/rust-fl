@@ -5,6 +5,7 @@
 //! through short borrows of the arena so that UI delegates, borders and icons
 //! can freely query components while painting.
 
+use crate::swing::dnd::DropMode;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -165,11 +166,15 @@ impl Kind {
 pub struct Prop<T> {
     pub value: Option<T>,
     pub ui_resource: bool,
+    /// Whether the value was set by a style.
+    pub styled: bool,
+    /// `ui_resource` of the value that was replaced by a style.
+    unstyled_ui_resource: bool,
 }
 
 impl<T> Default for Prop<T> {
     fn default() -> Self {
-        Prop { value: None, ui_resource: false }
+        Prop { value: None, ui_resource: false, styled: false, unstyled_ui_resource: false }
     }
 }
 
@@ -177,6 +182,11 @@ impl<T> Prop<T> {
     /// Like Swing `LookAndFeel.installColor...`: only replaces unset or LaF values.
     pub fn is_replaceable(&self) -> bool {
         self.value.is_none() || self.ui_resource
+    }
+
+    fn replace(&mut self, value: Option<T>, ui_resource: bool) -> Prop<T> {
+        let new = Prop { value, ui_resource, styled: false, unstyled_ui_resource: self.unstyled_ui_resource };
+        std::mem::replace(self, new)
     }
 }
 
@@ -925,7 +935,7 @@ impl Component {
         self.set_foreground_ex(c, false);
     }
     pub fn set_foreground_ex(self, c: Option<Color>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.foreground, Prop { value: c, ui_resource }));
+        let old = self.with_mut(|d| d.foreground.replace(c, ui_resource));
         if old.value != c {
             self.fire_property_change("foreground", &opt_color(old.value), &opt_color(c));
             self.repaint();
@@ -947,7 +957,7 @@ impl Component {
         self.set_background_ex(c, false);
     }
     pub fn set_background_ex(self, c: Option<Color>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.background, Prop { value: c, ui_resource }));
+        let old = self.with_mut(|d| d.background.replace(c, ui_resource));
         if old.value != c {
             self.fire_property_change("background", &opt_color(old.value), &opt_color(c));
             self.repaint();
@@ -969,7 +979,7 @@ impl Component {
         self.set_font_ex(f, false);
     }
     pub fn set_font_ex(self, f: Option<Font>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.font, Prop { value: f.clone(), ui_resource }));
+        let old = self.with_mut(|d| d.font.replace(f.clone(), ui_resource));
         if old.value != f {
             self.fire_property_change("font", &old.value.map(Value::Font).unwrap_or(Value::Null), &f.map(Value::Font).unwrap_or(Value::Null));
             self.revalidate();
@@ -999,7 +1009,7 @@ impl Component {
         self.set_border_ex(b, false);
     }
     pub fn set_border_ex(self, b: Option<Rc<dyn Border>>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.border, Prop { value: b.clone(), ui_resource }));
+        let old = self.with_mut(|d| d.border.replace(b.clone(), ui_resource));
         self.fire_property_change("border", &old.value.map(Value::Border).unwrap_or(Value::Null), &b.map(Value::Border).unwrap_or(Value::Null));
         self.revalidate();
         self.repaint();
@@ -1143,22 +1153,38 @@ impl Component {
             }
         };
         let restoring = styling::is_restoring_old_values();
+        // restored values get their old origin back; styled values remember it
+        macro_rules! set {
+            ($prop:ident, $set:ident, $value:expr) => {{
+                let value = $value;
+                if restoring {
+                    self.$set(value, self.with(|d| d.$prop.unstyled_ui_resource));
+                } else {
+                    let ui_resource = self.with(|d| if d.$prop.styled { d.$prop.unstyled_ui_resource } else { d.$prop.ui_resource });
+                    self.$set(value, false);
+                    self.with_mut(|d| {
+                        d.$prop.styled = true;
+                        d.$prop.unstyled_ui_resource = ui_resource;
+                    });
+                }
+            }};
+        }
         match key {
             "background" => {
                 let old = self.background_prop();
-                self.set_background_ex(color(value)?, restoring);
+                set!(background, set_background_ex, color(value)?);
                 Ok(opt_color(old.value))
             }
             "foreground" => {
                 let old = self.foreground_prop();
-                self.set_foreground_ex(color(value)?, restoring);
+                set!(foreground, set_foreground_ex, color(value)?);
                 Ok(opt_color(old.value))
             }
             "font" => {
                 let old = self.font_prop();
                 match value {
-                    Value::Null => self.set_font_ex(None, restoring),
-                    Value::Font(f) => self.set_font_ex(Some(f.clone()), restoring),
+                    Value::Null => set!(font, set_font_ex, None),
+                    Value::Font(f) => set!(font, set_font_ex, Some(f.clone())),
                     _ => return Err(StyleError::Illegal("failed to invoke property methods for 'font'".into())),
                 }
                 Ok(old.value.map(Value::Font).unwrap_or(Value::Null))
@@ -1166,8 +1192,8 @@ impl Component {
             "border" => {
                 let old = self.border_prop();
                 match value {
-                    Value::Null => self.set_border_ex(None, restoring),
-                    Value::Border(b) => self.set_border_ex(Some(b.clone()), restoring),
+                    Value::Null => set!(border, set_border_ex, None),
+                    Value::Border(b) => set!(border, set_border_ex, Some(b.clone())),
                     _ => return Err(StyleError::Illegal("failed to invoke property methods for 'border'".into())),
                 }
                 Ok(old.value.map(Value::Border).unwrap_or(Value::Null))
@@ -1189,6 +1215,13 @@ impl Component {
                     _ => self.with_mut(|d| std::mem::replace(&mut d.focusable, *b)),
                 };
                 Ok(Value::Bool(old))
+            }
+            "dropMode" if matches!(self.kind(), Kind::List | Kind::Table | Kind::Tree) || self.kind().is_text_component() => {
+                let mode = value.as_str().and_then(DropMode::from_name);
+                let Some(mode) = mode else { return Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))) };
+                let old = self.drop_mode();
+                self.set_drop_mode(mode);
+                Ok(Value::str(old.name()))
             }
             _ => {
                 let Some(p) = self.with(|d| d.props.clone()) else { return styling::unknown(key) };

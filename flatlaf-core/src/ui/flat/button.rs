@@ -163,8 +163,8 @@ impl FlatButtonUI {
     }
 
     /// Whether a color set by a style should be replaced with the state color from the same style.
-    fn use_styled_state_color(c: Component, key: &str, state_key: &str) -> bool {
-        styling::is_styled(c, key) && styling::is_styled(c, state_key)
+    fn use_styled_state_color(c: Component, p: &crate::ui::component::Prop<Color>, state_key: &str) -> bool {
+        p.styled && styling::is_styled(c, state_key)
     }
 
     fn background_base(&self, c: Component, def: bool) -> Col {
@@ -174,7 +174,8 @@ impl FlatButtonUI {
         c.background().map(UIColor::plain)
     }
 
-    fn background(&self, c: Component) -> Col {
+    /// Background color for the current state (`getBackground()`).
+    pub fn background(&self, c: Component) -> Col {
         let s = &self.s;
         let def = c.is_default_button();
         let toolbar = !def && (is_tool_bar_button(c) || is_borderless_button(c));
@@ -198,11 +199,12 @@ impl FlatButtonUI {
         } else {
             ("focusedBackground", &s.focused_background, &s.hover_background, &s.pressed_background)
         };
-        let focused = if custom && !Self::use_styled_state_color(c, "background", fkey) { None } else { focused.get() };
+        let focused = if custom && !Self::use_styled_state_color(c, &c.background_prop(), fkey) { None } else { focused.get() };
         button_state(c, self.background_base(c, def), s.disabled_background.get(), focused, hover.get(), pressed.get())
     }
 
-    fn foreground(&self, c: Component) -> Option<Color> {
+    /// Text color for the current state (`getForeground()`).
+    pub fn foreground(&self, c: Component) -> Option<Color> {
         let s = &self.s;
         if let Some(t) = self.toggle.as_ref().filter(|_| is_tab_button(c)) {
             if !c.is_enabled() {
@@ -228,7 +230,7 @@ impl FlatButtonUI {
                     s.toolbar_pressed_foreground.color(),
                 )
             } else {
-                let sel = if custom && !Self::use_styled_state_color(c, "foreground", "selectedForeground") { fg } else { s.selected_foreground.color() };
+                let sel = if custom && !Self::use_styled_state_color(c, &c.foreground_prop(), "selectedForeground") { fg } else { s.selected_foreground.color() };
                 button_state(c, sel, s.disabled_selected_foreground.color().or(s.disabled_text.color()), None, None, s.pressed_foreground.color())
             };
         }
@@ -241,7 +243,7 @@ impl FlatButtonUI {
             ("focusedForeground", &s.focused_foreground, &s.hover_foreground, &s.pressed_foreground)
         };
         let base = if !custom && def { s.default_foreground.color() } else { fg };
-        let focused = if custom && !Self::use_styled_state_color(c, "foreground", fkey) { None } else { focused.color() };
+        let focused = if custom && !Self::use_styled_state_color(c, &c.foreground_prop(), fkey) { None } else { focused.color() };
         button_state(c, base, s.disabled_text.color(), focused, hover.color(), pressed.color())
     }
 

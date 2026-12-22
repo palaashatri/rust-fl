@@ -6,7 +6,8 @@
 
 use super::geom::{Dimension, Insets};
 use super::system_info;
-use std::sync::atomic::{AtomicU32, Ordering};
+use crate::defaults::ui_manager;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 
 /// Property name fired when user scale factor changes.
@@ -99,6 +100,21 @@ pub fn update_scale_factor_from_font(font_size: i32, font_family: &str, laf_chan
     set_user_scale_factor(f, true);
 }
 
+thread_local! {
+    static IGNORE_FONT_CHANGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Updates the user scale factor after "defaultFont" or "Label.font" was changed in UI defaults.
+pub(crate) fn font_changed() {
+    if IGNORE_FONT_CHANGE.with(|i| i.get()) {
+        return;
+    }
+    let font = crate::laf::current_flatlaf().and_then(|_| ui_manager::get_font("defaultFont")).or_else(|| ui_manager::get_font("Label.font"));
+    if let Some(font) = font {
+        update_scale_factor_from_font(font.size(), font.family(), false);
+    }
+}
+
 /// Applies custom scale factor (`flatlaf.uiScale` system property) to a font size.
 pub fn apply_custom_scale_factor(font_size: i32, font_family: &str) -> i32 {
     if !is_user_scaling_enabled() {
@@ -138,8 +154,24 @@ pub fn parse_scale_factor(s: Option<&str>) -> f32 {
     }
 }
 
+/// Whether the custom scale factor has been applied. FlatLaf themes also do this when they are installed.
+static INITIALIZED: AtomicBool = AtomicBool::new(false);
+
+#[cold]
+fn initialize() {
+    if !INITIALIZED.swap(true, Ordering::Relaxed) && is_user_scaling_enabled() {
+        let custom = custom_scale_factor();
+        if custom > 0.0 {
+            set_user_scale_factor(custom, false);
+        }
+    }
+}
+
 /// Returns the user scale factor.
 pub fn user_scale_factor() -> f32 {
+    if !INITIALIZED.load(Ordering::Relaxed) {
+        initialize();
+    }
     load(&SCALE_FACTOR)
 }
 
@@ -260,7 +292,9 @@ pub fn set_zoom_factor(zoom: f32) -> bool {
     }
     store(&ZOOM_FACTOR, zoom);
     set_scale_factor(load(&UNZOOMED_SCALE_FACTOR) * zoom);
+    IGNORE_FONT_CHANGE.with(|i| i.set(true));
     crate::laf::on_zoom_changed(old, zoom);
+    IGNORE_FONT_CHANGE.with(|i| i.set(false));
     fire(PROP_ZOOM_FACTOR, old, zoom);
     true
 }
@@ -317,6 +351,7 @@ pub fn reset_for_tests() {
     store(&SCALE_FACTOR, 1.0);
     store(&UNZOOMED_SCALE_FACTOR, 1.0);
     store(&ZOOM_FACTOR, 1.0);
+    INITIALIZED.store(false, Ordering::Relaxed);
 }
 
 #[cfg(test)]

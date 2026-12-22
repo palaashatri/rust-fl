@@ -387,6 +387,11 @@ fn init_default_font(defaults: &mut UIDefaults) {
             }
         }
         Some(Value::Font(f)) => ui_font = f,
+        Some(Value::Lazy(l)) => {
+            if let Value::Font(f) = ui_manager::create_lazy_value(&l) {
+                ui_font = f;
+            }
+        }
         _ => {}
     }
 

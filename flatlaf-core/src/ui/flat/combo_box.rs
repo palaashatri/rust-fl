@@ -255,7 +255,7 @@ impl FlatComboBoxUI {
         }
         // always use background color explicitly set by application
         let bg = c.background_prop();
-        if bg.value.is_some() && !bg.ui_resource && !styling::is_styled(c, "background") {
+        if bg.value.is_some() && !bg.ui_resource && !bg.styled {
             return bg.value;
         }
         // focused

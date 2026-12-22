@@ -43,4 +43,98 @@ mod tests {
         assert_eq!(split(" a, b ,,c", ',', true, true), vec!["a", "b", "c"]);
         assert_eq!(split("a,,b", ',', false, false), vec!["a", "", "b"]);
     }
+
+    // port of `TestStringUtils`
+
+    #[track_caller]
+    fn check(expected: &[&str], s: &str, delim: char, trim: bool, exclude_empty: bool) {
+        assert_eq!(split(s, delim, trim, exclude_empty), expected);
+    }
+
+    #[test]
+    fn split_plain() {
+        // empty
+        check(&[""], "", ',', false, false);
+
+        // not empty
+        check(&["a"], "a", ',', false, false);
+        check(&["a", "b"], "a,b", ',', false, false);
+        check(&["a", "b", "c"], "a,b,c", ',', false, false);
+
+        // empty parts
+        check(&["", "b", "c"], ",b,c", ',', false, false);
+        check(&["a", "", "c"], "a,,c", ',', false, false);
+        check(&["a", "b", ""], "a,b,", ',', false, false);
+
+        // parts with leading/trailing spaces
+        check(&["a", " b", " c"], "a, b, c", ',', false, false);
+        check(&[" a", "b", "c "], " a,b,c ", ',', false, false);
+        check(&["  a", "  b  ", "c  "], "  a,  b  ,c  ", ',', false, false);
+
+        // space delimiter
+        check(&["a", "b", "c"], "a b c", ' ', false, false);
+        check(&["a", "", "", "b", "", "c"], "a   b  c", ' ', false, false);
+
+        // new line delimiter
+        check(&["a", "b", "c"], "a\nb\nc", '\n', false, false);
+        check(&["a", "", "", "b", "", "c"], "a\n\n\nb\n\nc", '\n', false, false);
+    }
+
+    #[test]
+    fn split_trim() {
+        // empty
+        check(&[""], "", ',', true, false);
+
+        // not empty
+        check(&["a"], "a", ',', true, false);
+        check(&["a", "b"], "a,b", ',', true, false);
+        check(&["a", "b", "c"], "a,b,c", ',', true, false);
+
+        // empty parts
+        check(&["", "b", "c"], ",b,c", ',', true, false);
+        check(&["a", "", "c"], "a,,c", ',', true, false);
+        check(&["a", "b", ""], "a,b,", ',', true, false);
+
+        // parts with leading/trailing spaces
+        check(&["a", "b", "c"], "a, b, c", ',', true, false);
+        check(&["a", "b", "c"], " a,b,c ", ',', true, false);
+        check(&["a", "b", "c"], "  a,  b  ,c  ", ',', true, false);
+
+        // space delimiter
+        check(&["a", "b", "c"], "a b c", ' ', true, false);
+        check(&["a", "", "", "b", "", "c"], "a   b  c", ' ', true, false);
+
+        // new line delimiter
+        check(&["a", "b", "c"], "a\nb\nc", '\n', true, false);
+        check(&["a", "", "", "b", "", "c"], "a\n\n\nb\n\nc", '\n', true, false);
+    }
+
+    #[test]
+    fn split_trim_and_exclude_empty() {
+        // empty
+        check(&[], "", ',', true, true);
+
+        // not empty
+        check(&["a"], "a", ',', true, true);
+        check(&["a", "b"], "a,b", ',', true, true);
+        check(&["a", "b", "c"], "a,b,c", ',', true, true);
+
+        // empty parts
+        check(&["b", "c"], ",b,c", ',', true, true);
+        check(&["a", "c"], "a,,c", ',', true, true);
+        check(&["a", "b"], "a,b,", ',', true, true);
+
+        // parts with leading/trailing spaces
+        check(&["a", "b", "c"], "a, b, c", ',', true, true);
+        check(&["a", "b", "c"], " a,b,c ", ',', true, true);
+        check(&["a", "b", "c"], "  a,  b  ,c  ", ',', true, true);
+
+        // space delimiter
+        check(&["a", "b", "c"], "a b c", ' ', true, true);
+        check(&["a", "b", "c"], "a   b  c", ' ', true, true);
+
+        // new line delimiter
+        check(&["a", "b", "c"], "a\nb\nc", '\n', true, true);
+        check(&["a", "b", "c"], "a\n\n\nb\n\nc", '\n', true, true);
+    }
 }

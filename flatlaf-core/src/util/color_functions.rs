@@ -334,4 +334,165 @@ mod tests {
         assert_eq!(mix(Color::WHITE, Color::BLACK, 0.5), Color::rgb(128, 128, 128));
         assert_eq!(fade(Color::RED, 0.5).a, 128);
     }
+
+    // port of `TestColorFunctions`
+
+    const DELTA: f32 = 0.0001;
+
+    fn c(rgb: u32) -> Color {
+        Color::from_argb(0xff000000 | rgb)
+    }
+    #[track_caller]
+    fn near(expected: [f32; 4], actual: [f32; 4], delta: f32) {
+        assert!(expected.iter().zip(actual).all(|(e, a)| (e - a).abs() <= delta), "{expected:?} != {actual:?}");
+    }
+
+    #[test]
+    fn color_functions() {
+        // lighten, darken
+        assert_eq!(c(0xff6666), lighten(Color::RED, 0.2));
+        assert_eq!(c(0x990000), darken(Color::RED, 0.2));
+
+        // saturate, desaturate
+        assert_eq!(c(0x9c3030), saturate(c(0x884444), 0.2));
+        assert_eq!(c(0x745858), desaturate(c(0x884444), 0.2));
+
+        // spin
+        assert_eq!(c(0xffaa00), spin(Color::RED, 40.0));
+        assert_eq!(c(0xff00aa), spin(Color::RED, -40.0));
+
+        // fade
+        assert_eq!(Color::from_argb(0x33ff0000), fade(Color::RED, 0.2));
+        assert_eq!(Color::from_argb(0xccff0000), fade(Color::RED, 0.8));
+        assert_eq!(Color::from_argb(0xccff0000), fade(Color::from_argb(0x10ff0000), 0.8));
+
+        // mix
+        assert_eq!(c(0x1ae600), mix(Color::RED, Color::GREEN, 0.1));
+        assert_eq!(c(0x40bf00), mix(Color::RED, Color::GREEN, 0.25));
+        assert_eq!(c(0x808000), mix(Color::RED, Color::GREEN, 0.5));
+        assert_eq!(c(0xbf4000), mix(Color::RED, Color::GREEN, 0.75));
+        assert_eq!(c(0xe61a00), mix(Color::RED, Color::GREEN, 0.9));
+
+        // tint
+        assert_eq!(c(0xff40ff), tint(Color::MAGENTA, 0.25));
+        assert_eq!(c(0xff80ff), tint(Color::MAGENTA, 0.5));
+        assert_eq!(c(0xffbfff), tint(Color::MAGENTA, 0.75));
+
+        // shade
+        assert_eq!(c(0xbf00bf), shade(Color::MAGENTA, 0.25));
+        assert_eq!(c(0x800080), shade(Color::MAGENTA, 0.5));
+        assert_eq!(c(0x400040), shade(Color::MAGENTA, 0.75));
+    }
+
+    #[test]
+    fn color_functions_with_color_spaces() {
+        // mix
+        assert_eq!(c(0x808000), mix_method(Color::RED, Color::GREEN, 0.5, RGB));
+        assert_eq!(c(0xbcbc00), mix_method(Color::RED, Color::GREEN, 0.5, LRGB));
+        assert_eq!(c(0xd0a800), mix_method(Color::RED, Color::GREEN, 0.5, OKLAB));
+        assert_eq!(c(0xbf4000), mix_method(Color::RED, Color::GREEN, 0.75, RGB));
+        assert_eq!(c(0xe18900), mix_method(Color::RED, Color::GREEN, 0.75, LRGB));
+        assert_eq!(c(0xed7300), mix_method(Color::RED, Color::GREEN, 0.75, OKLAB));
+
+        // tint
+        assert_eq!(c(0xff80ff), tint_method(Color::MAGENTA, 0.5, RGB));
+        assert_eq!(c(0xffbcff), tint_method(Color::MAGENTA, 0.5, LRGB));
+        assert_eq!(c(0xffa6ff), tint_method(Color::MAGENTA, 0.5, OKLAB));
+        assert_eq!(c(0xffbfff), tint_method(Color::MAGENTA, 0.75, RGB));
+        assert_eq!(c(0xffe1ff), tint_method(Color::MAGENTA, 0.75, LRGB));
+        assert_eq!(c(0xffd4ff), tint_method(Color::MAGENTA, 0.75, OKLAB));
+
+        // shade
+        assert_eq!(c(0x800080), shade_method(Color::MAGENTA, 0.5, RGB));
+        assert_eq!(c(0xbc00bc), shade_method(Color::MAGENTA, 0.5, LRGB));
+        assert_eq!(c(0x630063), shade_method(Color::MAGENTA, 0.5, OKLAB));
+        assert_eq!(c(0x400040), shade_method(Color::MAGENTA, 0.75, RGB));
+        assert_eq!(c(0x890089), shade_method(Color::MAGENTA, 0.75, LRGB));
+        assert_eq!(c(0x220022), shade_method(Color::MAGENTA, 0.75, OKLAB));
+    }
+
+    #[test]
+    fn luma_values() {
+        assert_eq!(0.0, luma(Color::BLACK));
+        assert_eq!(1.0, luma(Color::WHITE));
+
+        assert_eq!(0.2126, luma(Color::RED));
+        assert_eq!(0.7152, luma(Color::GREEN));
+        assert_eq!(0.0722, luma(Color::BLUE));
+
+        assert_eq!(0.9278, luma(Color::YELLOW));
+        assert_eq!(0.7874, luma(Color::CYAN));
+
+        assert_eq!(0.051269464, luma(Color::DARK_GRAY));
+        assert_eq!(0.21586052, luma(Color::GRAY));
+        assert_eq!(0.52711517, luma(Color::LIGHT_GRAY));
+    }
+
+    #[test]
+    fn is_dark_values() {
+        assert!(is_dark(Color::BLACK));
+        assert!(is_dark(Color::DARK_GRAY));
+        assert!(is_dark(Color::GRAY));
+        assert!(is_dark(Color::RED));
+        assert!(is_dark(Color::BLUE));
+
+        assert!(!is_dark(Color::WHITE));
+        assert!(!is_dark(Color::LIGHT_GRAY));
+        assert!(!is_dark(Color::GREEN));
+        assert!(!is_dark(Color::YELLOW));
+        assert!(!is_dark(Color::CYAN));
+    }
+
+    #[test]
+    fn linear_rgb() {
+        // common 8-bit values
+        near([0.0, 0.000304, 0.002428, 1.0], to_linear_rgb(Color::rgb(0, 1, 8)), DELTA);
+        near([0.003035, 0.003347, 0.051269, 1.0], to_linear_rgb(Color::rgb(10, 11, 64)), DELTA);
+        near([0.215861, 0.527115, 1.0, 1.0], to_linear_rgb(Color::rgb(128, 192, 255)), DELTA);
+
+        // alpha must not change
+        near([0.0, 0.0, 0.0, 128.0 / 255.0], to_linear_rgb(Color::rgba(0, 0, 0, 128)), 0.0);
+        assert_eq!(Color::rgba(0, 0, 0, 128), from_linear_rgb(to_linear_rgb(Color::rgba(0, 0, 0, 128))));
+
+        // all 256 8-bit values
+        for i in (0..255).step_by(3) {
+            let c = Color::rgb(i, i + 1, i + 2);
+            assert_eq!(c, from_linear_rgb(to_linear_rgb(c)));
+            assert_eq!(mix_method(c, Color::GREEN, 0.3, LRGB), mix_method(Color::GREEN, c, 1.0 - 0.3, LRGB));
+        }
+    }
+
+    #[test]
+    fn oklab() {
+        // known reference values
+        near([0.0, 0.0, 0.0, 1.0], to_oklab(Color::BLACK), 0.0);
+        near([1.0, 0.0, 0.0, 1.0], to_oklab(Color::WHITE), DELTA);
+        near([0.6280, 0.2249, 0.1258, 1.0], to_oklab(Color::RED), DELTA);
+        near([0.8664, -0.2339, 0.1795, 1.0], to_oklab(Color::GREEN), DELTA);
+        near([0.4520, -0.0324, -0.3116, 1.0], to_oklab(Color::BLUE), DELTA);
+
+        // gray
+        near([0.8077962, 0.0, 0.0, 1.0], to_oklab(Color::LIGHT_GRAY), DELTA);
+        near([0.5998708, 0.0, 0.0, 1.0], to_oklab(Color::GRAY), DELTA);
+
+        // round trip
+        oklab_round_trip(Color::WHITE);
+        oklab_round_trip(Color::LIGHT_GRAY);
+        oklab_round_trip(Color::GRAY);
+        oklab_round_trip(Color::DARK_GRAY);
+        oklab_round_trip(Color::BLACK);
+        oklab_round_trip(Color::RED);
+        oklab_round_trip(Color::PINK);
+        oklab_round_trip(Color::ORANGE);
+        oklab_round_trip(Color::YELLOW);
+        oklab_round_trip(Color::GREEN);
+        oklab_round_trip(Color::MAGENTA);
+        oklab_round_trip(Color::CYAN);
+        oklab_round_trip(Color::BLUE);
+    }
+
+    fn oklab_round_trip(c: Color) {
+        assert_eq!(c.argb(), from_oklab(to_oklab(c)).argb());
+        assert_eq!(mix_method(c, Color::GREEN, 0.3, OKLAB), mix_method(Color::GREEN, c, 1.0 - 0.3, OKLAB));
+    }
 }

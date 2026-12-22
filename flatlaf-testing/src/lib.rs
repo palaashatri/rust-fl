@@ -4,3 +4,4 @@ pub mod dump;
 pub mod events;
 pub mod mig;
 pub mod scenes;
+pub mod styleable_infos;
