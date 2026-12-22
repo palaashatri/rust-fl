@@ -9,6 +9,24 @@ use flatlaf::laf::addons::{register_addon, FlatDefaultsAddon};
 use flatlaf::laf::client_properties as cp;
 use flatlaf::{FlatLaf, UIDefaults, Value};
 
+mod button;
+mod label;
+mod painter;
+mod popup;
+mod range_slider;
+mod split_button;
+mod styled_label;
+mod tristate_check_box;
+
+pub use button::{FlatJideButtonUI, JideButton};
+pub use label::{FlatJideLabelUI, JideLabel};
+pub use painter::{ButtonStyle, FlatJidePainter};
+pub use popup::{popup_menu, JidePopup};
+pub use range_slider::{FlatRangeSliderUI, RangeHandle, RangeSlider};
+pub use split_button::{FlatJideSplitButtonUI, JideSplitButton};
+pub use styled_label::{StyleRange, StyledLabel, StyledLabelUI};
+pub use tristate_check_box::{TristateCheckBox, TristateState};
+
 /// UI defaults for JIDE components (port of `FlatJideOssDefaultsAddon`).
 pub struct FlatJideOssDefaultsAddon;
 
@@ -38,7 +56,15 @@ impl FlatDefaultsAddon for FlatJideOssDefaultsAddon {
     }
 }
 
-/// Registers the add-on (replaces Java's `ServiceLoader` discovery).
+/// Registers the add-on (replaces Java's `ServiceLoader` discovery) and the UI delegates.
 pub fn install() {
     register_addon(Arc::new(FlatJideOssDefaultsAddon));
+    fn reg(class: &str, f: flatlaf::ui::UIFactory) {
+        flatlaf::ui::register_ui(&format!("com.formdev.flatlaf.jideoss.ui.{class}"), f);
+    }
+    reg("FlatJideButtonUI", |_| Rc::new(FlatJideButtonUI::new()));
+    reg("FlatJideLabelUI", |_| Rc::new(FlatJideLabelUI::new()));
+    reg("FlatJidePopupMenuUI", |_| Rc::new(flatlaf::ui::flat::menu::FlatPopupMenuUI::new()));
+    reg("FlatJideSplitButtonUI", |_| Rc::new(FlatJideSplitButtonUI::new()));
+    reg("FlatRangeSliderUI", |_| Rc::new(FlatRangeSliderUI::new()));
 }

@@ -230,7 +230,7 @@ impl FlatSliderUI {
         scale(8)
     }
     /// A round thumb is painted if there are no ticks and no labels.
-    fn is_round_thumb(&self, c: Component) -> bool {
+    pub fn is_round_thumb(&self, c: Component) -> bool {
         !c.prop_bool("paintTicks") && !c.prop_bool("paintLabels")
     }
 
@@ -280,7 +280,7 @@ impl FlatSliderUI {
         self.layout_parts(c, c.size())
     }
 
-    fn position_for_value(&self, c: Component, l: &SliderLayout, value: i32) -> i32 {
+    pub fn position_for_value(&self, c: Component, l: &SliderLayout, value: i32) -> i32 {
         let r = c.range();
         let (start, len) = if c.is_horizontal() { (l.track.x, l.track.width) } else { (l.track.y, l.track.height) };
         let end = start + len - 1;
@@ -485,7 +485,7 @@ impl FlatSliderUI {
         }
     }
 
-    fn track_value_color(&self, c: Component) -> Option<Color> {
+    pub fn track_value_color(&self, c: Component) -> Option<Color> {
         // use foreground color if set
         if self.is_foreground_changed(c) {
             c.foreground()
@@ -493,10 +493,10 @@ impl FlatSliderUI {
             self.s.track_value_color.color()
         }
     }
-    fn is_foreground_changed(&self, c: Component) -> bool {
+    pub fn is_foreground_changed(&self, c: Component) -> bool {
         !c.foreground_prop().is_replaceable() || styling::is_styled(c, "foreground")
     }
-    fn is_background_changed(&self, c: Component) -> bool {
+    pub fn is_background_changed(&self, c: Component) -> bool {
         !c.background_prop().is_replaceable() || styling::is_styled(c, "background")
     }
 
@@ -551,7 +551,7 @@ impl FlatSliderUI {
         }
     }
 
-    fn paint_ticks(&self, g: &mut Graphics2D, c: Component, l: &SliderLayout) {
+    pub fn paint_ticks(&self, g: &mut Graphics2D, c: Component, l: &SliderLayout) {
         g.set_color(self.s.tick_color.color().unwrap_or(Color::BLACK));
         let r = c.range();
         let t = l.ticks;
@@ -574,6 +574,48 @@ impl FlatSliderUI {
                 let Some(n) = v.checked_add(spacing) else { break };
                 v = n;
             }
+        }
+    }
+
+    /// Paints ticks and labels if enabled. `old` are the rendering hints before painting the slider.
+    pub fn paint_ticks_and_labels(&self, g: &mut Graphics2D, c: Component, l: &SliderLayout, old: fuu::RenderingHints) {
+        if c.prop_bool("paintTicks") {
+            self.paint_ticks(g, c, l);
+        }
+        if c.prop_bool("paintLabels") {
+            let hints = g.antialiasing();
+            fuu::run_without_rendering_hints(g, Some(old), |g| self.paint_labels(g, c, l));
+            g.set_antialiasing(hints);
+        }
+    }
+    /// Paints a thumb with the colors for the given state.
+    pub fn paint_thumb_state(&self, g: &mut Graphics2D, c: Component, thumb: Rectangle, hover: bool, pressed: bool) {
+        let fg_changed = self.is_foreground_changed(c);
+        let fg = c.foreground();
+        let thumb_color = if fg_changed { fg.map(UIColor::plain) } else { self.s.thumb_color.get() };
+        let base = thumb_color.as_ref().map(|c| c.color);
+        let color = state_color(c, hover, pressed, thumb_color, self.s.disabled_thumb_color.get(), None, self.s.hover_thumb_color.get(), self.s.pressed_thumb_color.get());
+        let border_color = if self.s.thumb_border_color.is_some() && !fg_changed {
+            state_color(c, false, false, self.s.thumb_border_color.get(), self.s.disabled_thumb_border_color.get(), self.s.focused_thumb_border_color.get(), None, None).map(|c| c.color)
+        } else {
+            None
+        };
+        let focus_base = if fg_changed { fg } else { ui_manager::get_color("Component.focusColor") };
+        if let Some(color) = fuu::derive_color(color.as_ref(), base) {
+            paint_thumb(
+                g,
+                c,
+                thumb,
+                ThumbPaint {
+                    round: self.is_round_thumb(c),
+                    color,
+                    border_color,
+                    focused_color: self.s.focused_color.derive(focus_base),
+                    border_width: self.s.thumb_border_width.get(),
+                    focus_width: self.s.focus_width.get() as f32,
+                    arc: self.s.thumb_arc.get() as f32,
+                },
+            );
         }
     }
 
@@ -670,43 +712,8 @@ impl ComponentUI for FlatSliderUI {
         if c.prop_bool("paintTrack") {
             self.paint_track(g, c, &l);
         }
-        if c.prop_bool("paintTicks") {
-            self.paint_ticks(g, c, &l);
-        }
-        if c.prop_bool("paintLabels") {
-            let hints = g.antialiasing();
-            fuu::run_without_rendering_hints(g, Some(old), |g| self.paint_labels(g, c, &l));
-            g.set_antialiasing(hints);
-        }
-
-        // thumb
-        let fg_changed = self.is_foreground_changed(c);
-        let fg = c.foreground();
-        let thumb_color = if fg_changed { fg.map(UIColor::plain) } else { self.s.thumb_color.get() };
-        let base = thumb_color.as_ref().map(|c| c.color);
-        let color = state_color(c, self.thumb_hover.get(), self.thumb_pressed.get(), thumb_color, self.s.disabled_thumb_color.get(), None, self.s.hover_thumb_color.get(), self.s.pressed_thumb_color.get());
-        let border_color = if self.s.thumb_border_color.is_some() && !fg_changed {
-            state_color(c, false, false, self.s.thumb_border_color.get(), self.s.disabled_thumb_border_color.get(), self.s.focused_thumb_border_color.get(), None, None).map(|c| c.color)
-        } else {
-            None
-        };
-        let focus_base = if fg_changed { fg } else { ui_manager::get_color("Component.focusColor") };
-        if let Some(color) = fuu::derive_color(color.as_ref(), base) {
-            paint_thumb(
-                g,
-                c,
-                l.thumb,
-                ThumbPaint {
-                    round: self.is_round_thumb(c),
-                    color,
-                    border_color,
-                    focused_color: self.s.focused_color.derive(focus_base),
-                    border_width: self.s.thumb_border_width.get(),
-                    focus_width: self.s.focus_width.get() as f32,
-                    arc: self.s.thumb_arc.get() as f32,
-                },
-            );
-        }
+        self.paint_ticks_and_labels(g, c, &l, old);
+        self.paint_thumb_state(g, c, l.thumb, self.thumb_hover.get(), self.thumb_pressed.get());
         fuu::reset_rendering_hints(g, old);
     }
 

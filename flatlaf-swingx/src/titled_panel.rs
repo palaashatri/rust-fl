@@ -4,6 +4,8 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
 use flatlaf::graphics::Graphics2D;
 use flatlaf::style_fields;
@@ -16,7 +18,7 @@ use flatlaf::util::font::Font;
 use flatlaf::util::ui_scale::{scale, scale_f, scale_insets};
 use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Value};
 
-use crate::util::{component_type, set_ui_class, UiProps};
+use crate::util::UiProps;
 
 style_fields! {
     struct Props {

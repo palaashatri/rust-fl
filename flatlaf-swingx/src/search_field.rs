@@ -3,13 +3,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use flatlaf::component_type;
 use flatlaf::laf::client_properties::{TEXT_FIELD_LEADING_COMPONENT, TEXT_FIELD_SHOW_CLEAR_BUTTON};
 use flatlaf::ui::component::ListenerKind;
 use flatlaf::ui::event::{Event, KeyEventKind};
 use flatlaf::ui::timer::Timer;
 use flatlaf::{ui_manager, Component, Value};
 
-use crate::util::component_type;
 
 struct Data {
     button: Component,

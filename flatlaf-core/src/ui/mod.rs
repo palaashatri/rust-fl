@@ -244,6 +244,64 @@ pub fn create_ui_for_class_id(c: Component, id: &str) -> Option<Rc<dyn Component
     }
 }
 
+/// Sets a factory that creates the delegate that is registered for the UI class ID
+/// (see [`create_ui_for_class_id`]).
+pub fn set_ui_class(c: Component, id: &'static str, fallback: UIFactory) {
+    c.set_ui_factory(move |c| create_ui_for_class_id(c, id).unwrap_or_else(|| fallback(c)));
+}
+
+/// Defines a component type: a handle that dereferences to [`flatlaf::Component`] and
+/// has access to additional data, which is owned by the component.
+///
+/// `X::attach(component, data)` (private) creates the handle and `X::of(component)` returns it later.
+#[macro_export]
+macro_rules! component_type {
+    ($(#[$m:meta])* $name:ident, $data:ident) => {
+        $(#[$m])*
+        #[derive(Clone)]
+        pub struct $name {
+            component: $crate::Component,
+            data: ::std::rc::Rc<$data>,
+        }
+        impl $name {
+            const DATA_KEY: &'static str = concat!("__", module_path!(), "::", stringify!($name));
+
+            /// The underlying component.
+            pub fn component(&self) -> $crate::Component {
+                self.component
+            }
+            /// The handle for a component that was created by this type.
+            pub fn of(c: $crate::Component) -> Option<$name> {
+                match c.client_property(Self::DATA_KEY) {
+                    $crate::Value::Object(o) => o.downcast::<$data>().ok().map(|data| $name { component: c, data }),
+                    _ => None,
+                }
+            }
+            #[allow(dead_code)]
+            fn attach(component: $crate::Component, data: $data) -> $name {
+                let data = ::std::rc::Rc::new(data);
+                component.put_client_property(Self::DATA_KEY, $crate::Value::Object(data.clone()));
+                $name { component, data }
+            }
+        }
+        impl ::std::ops::Deref for $name {
+            type Target = $crate::Component;
+            fn deref(&self) -> &$crate::Component {
+                &self.component
+            }
+        }
+        impl From<&$name> for $crate::Component {
+            fn from(c: &$name) -> $crate::Component {
+                c.component
+            }
+        }
+        impl From<$name> for $crate::Component {
+            fn from(c: $name) -> $crate::Component {
+                c.component
+            }
+        }
+    };
+}
 /// Dispatches an event to a component's UI delegate and event handlers.
 pub fn dispatch_event(c: Component, e: &Event) -> bool {
     if !c.is_alive() {

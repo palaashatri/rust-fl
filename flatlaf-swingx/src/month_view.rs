@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
 use flatlaf::graphics::Graphics2D;
 use flatlaf::icons::Icon;
@@ -20,7 +22,7 @@ use flatlaf::util::ui_scale::scale;
 use flatlaf::{ui_manager, Color, Component, Dimension, Rectangle, Value};
 
 use crate::calendar::*;
-use crate::util::{component_type, set_ui_class, UiProps};
+use crate::util::UiProps;
 
 /// Space between months.
 const CALENDAR_SPACING: i32 = 10;

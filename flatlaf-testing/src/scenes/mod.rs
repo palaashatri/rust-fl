@@ -10,6 +10,7 @@ pub mod trees;
 mod menus;
 mod range;
 mod spinners;
+mod jide;
 mod swingx;
 mod text;
 pub mod windows;
@@ -162,10 +163,15 @@ pub fn render(c: Component, scale: i32) -> Option<Image> {
 }
 
 /// Renders the scenes. If the theme name starts with `x-`, then the SwingX components are rendered.
+/// If it starts with `j-`, then the JIDE components are rendered.
 pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
     let (swingx, theme_name) = theme_name.strip_prefix("x-").map_or((false, theme_name), |t| (true, t));
     if swingx {
         flatlaf_swingx::install();
+    }
+    let (jide, theme_name) = theme_name.strip_prefix("j-").map_or((false, theme_name), |t| (true, t));
+    if jide {
+        flatlaf_jide_oss::install();
     }
     setup(theme_name);
     std::fs::create_dir_all(dir).unwrap();
@@ -173,6 +179,8 @@ pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
     let mut scenes = Scenes::default();
     if swingx {
         swingx::add(&mut scenes);
+    } else if jide {
+        jide::add(&mut scenes);
     } else {
         scenes = all();
     }

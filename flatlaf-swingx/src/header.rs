@@ -4,6 +4,8 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::graphics::{FontMetrics, Graphics2D, Paint};
 use flatlaf::icons::Icon;
 use flatlaf::ui::flat_ui_utils as fuu;
@@ -12,7 +14,6 @@ use flatlaf::util::font::Font;
 use flatlaf::util::ui_scale::{scale, scale_insets};
 use flatlaf::{ui_manager, Color, Component, Dimension, Insets};
 
-use crate::util::{component_type, set_ui_class};
 
 /// Side at which the icon of a [`JXHeader`] is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

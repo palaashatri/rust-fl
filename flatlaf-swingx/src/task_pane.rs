@@ -4,6 +4,8 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
 use flatlaf::graphics::{Graphics2D, Path2D, Shape, Stroke};
 use flatlaf::icons::Icon;
@@ -21,7 +23,7 @@ use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Rectangle, Value}
 
 use crate::hyperlink::JXHyperlink;
 use crate::layout::VerticalLayout;
-use crate::util::{component_type, draw_dotted_rect, set_ui_class};
+use crate::util::draw_dotted_rect;
 
 struct Data {
     /// clips the content pane while the animation is running

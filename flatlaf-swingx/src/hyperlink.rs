@@ -4,6 +4,8 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
 use flatlaf::graphics::Graphics2D;
 use flatlaf::style_fields;
@@ -19,7 +21,7 @@ use flatlaf::ui::{install_opaque, ComponentUI};
 use flatlaf::util::ui_scale::{scale, scale_f};
 use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Rectangle, Value};
 
-use crate::util::{component_type, draw_dotted_rect, set_ui_class, UiProps};
+use crate::util::{draw_dotted_rect, UiProps};
 
 style_fields! {
     struct Colors {

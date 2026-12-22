@@ -4,6 +4,8 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::graphics::Graphics2D;
 use flatlaf::style_fields;
 use flatlaf::swing::layout::BorderLayout;
@@ -15,7 +17,6 @@ use flatlaf::ui::{install_border, install_opaque, with_ui, ComponentUI, Kind, La
 use flatlaf::util::ui_scale::scale;
 use flatlaf::{ui_manager, Component, Dimension, Insets};
 
-use crate::util::{component_type, set_ui_class};
 
 /// Content of a tip.
 #[derive(Clone)]

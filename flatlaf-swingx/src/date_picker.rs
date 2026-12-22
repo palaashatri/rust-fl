@@ -5,6 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use chrono::NaiveDate;
+use flatlaf::component_type;
+use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
 use flatlaf::graphics::Graphics2D;
 use flatlaf::laf::input_maps::KeyStroke;
@@ -27,7 +29,6 @@ use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Rectangle, Value}
 use crate::calendar::{format_date, parse_date, today};
 use crate::hyperlink::JXHyperlink;
 use crate::month_view::JXMonthView;
-use crate::util::{component_type, set_ui_class};
 
 const CELL_EDITOR_KEY: &str = "__flatlaf.swingx.cellEditorTable";
 
