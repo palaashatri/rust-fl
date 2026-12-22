@@ -159,7 +159,8 @@ pub struct TextLayout {
 }
 
 impl Row {
-    fn x_of(&self, offset: usize) -> f32 {
+    /// x position of an offset
+    pub fn x_of(&self, offset: usize) -> f32 {
         for s in &self.spans {
             if offset < s.end || (offset == s.end && offset == self.end) {
                 return self.x + s.positions[offset.saturating_sub(s.start).min(s.positions.len() - 1)];
@@ -167,7 +168,8 @@ impl Row {
         }
         self.x + self.spans.last().and_then(|s| s.positions.last().copied()).unwrap_or(0.0)
     }
-    fn offset_at(&self, x: f32) -> usize {
+    /// Offset at a x position.
+    pub fn offset_at(&self, x: f32) -> usize {
         let x = x - self.x;
         for s in &self.spans {
             for i in 0..s.end - s.start {
@@ -624,7 +626,7 @@ pub fn text_layout(c: Component, width: i32) -> Rc<TextLayout> {
 }
 
 /// Layout and position of the text in the component.
-fn view(c: Component) -> (Rc<TextLayout>, Point) {
+pub fn view(c: Component) -> (Rc<TextLayout>, Point) {
     let r = editor_rect(c);
     let l = text_layout(c, r.width);
     if !c.kind().is_text_field() {
@@ -926,6 +928,13 @@ fn paint_span(g: &mut Graphics2D, c: Component, doc: &Document, r: &Row, sp: &Sp
     }
 }
 
+/// Paints the caret (if it is visible).
+pub fn paint_text_caret(g: &mut Graphics2D, c: Component) {
+    if let (Some(s), Some(p)) = (state(c), c.props::<TextProps>()) {
+        paint_caret(g, c, &s, &p);
+    }
+}
+
 fn paint_caret(g: &mut Graphics2D, c: Component, s: &TextState, p: &TextProps) {
     if s.drop.get().is_none() && (!s.caret_visible.get() || !s.blink_on.get()) {
         return;
@@ -991,7 +1000,7 @@ fn restart_blink(c: Component, s: &TextState) {
 }
 
 /// Moves the caret; `extend` keeps the mark.
-fn move_caret(c: Component, dot: usize, extend: bool) {
+pub fn move_caret(c: Component, dot: usize, extend: bool) {
     let Some(s) = state(c) else { return };
     let dot = dot.min(s.doc.borrow().len());
     let old = (s.dot.get(), s.mark.get());

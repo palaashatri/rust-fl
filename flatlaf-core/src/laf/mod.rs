@@ -192,35 +192,11 @@ impl FlatLaf {
 
         // defaults used in UI delegates that are not set in BasicLookAndFeel
         let control = defaults.get_raw("control").cloned().unwrap_or(Value::Null);
-        for key in [
-            "Button.disabledBackground",
-            "EditorPane.disabledBackground",
-            "EditorPane.inactiveBackground",
-            "FormattedTextField.disabledBackground",
-            "PasswordField.disabledBackground",
-            "RootPane.background",
-            "Spinner.disabledBackground",
-            "TextArea.disabledBackground",
-            "TextArea.inactiveBackground",
-            "TextField.disabledBackground",
-            "TextPane.disabledBackground",
-            "TextPane.inactiveBackground",
-            "ToggleButton.disabledBackground",
-        ] {
+        for &key in KEYS_CONTROL {
             defaults.put(key, control.clone());
         }
         let inactive = defaults.get_raw("textInactiveText").cloned().unwrap_or(Value::Null);
-        for key in [
-            "Button.disabledText",
-            "CheckBox.disabledText",
-            "CheckBoxMenuItem.disabledForeground",
-            "Menu.disabledForeground",
-            "MenuItem.disabledForeground",
-            "RadioButton.disabledText",
-            "RadioButtonMenuItem.disabledForeground",
-            "Spinner.disabledForeground",
-            "ToggleButton.disabledText",
-        ] {
+        for &key in KEYS_INACTIVE_TEXT {
             defaults.put(key, inactive.clone());
         }
         let text = defaults.get_raw("textText").cloned().unwrap_or(Value::Null);
@@ -255,6 +231,44 @@ impl FlatLaf {
 
         defaults
     }
+}
+
+/// Keys used in UI delegates that are not set in `BasicLookAndFeel`; default is `control`.
+const KEYS_CONTROL: &[&str] = &[
+    "Button.disabledBackground",
+    "EditorPane.disabledBackground",
+    "EditorPane.inactiveBackground",
+    "FormattedTextField.disabledBackground",
+    "PasswordField.disabledBackground",
+    "RootPane.background",
+    "Spinner.disabledBackground",
+    "TextArea.disabledBackground",
+    "TextArea.inactiveBackground",
+    "TextField.disabledBackground",
+    "TextPane.disabledBackground",
+    "TextPane.inactiveBackground",
+    "ToggleButton.disabledBackground",
+];
+/// Keys used in UI delegates that are not set in `BasicLookAndFeel`; default is `textInactiveText`.
+const KEYS_INACTIVE_TEXT: &[&str] = &[
+    "Button.disabledText",
+    "CheckBox.disabledText",
+    "CheckBoxMenuItem.disabledForeground",
+    "Menu.disabledForeground",
+    "MenuItem.disabledForeground",
+    "RadioButton.disabledText",
+    "RadioButtonMenuItem.disabledForeground",
+    "Spinner.disabledForeground",
+    "ToggleButton.disabledText",
+];
+
+/// Keys to which wildcards (e.g. `*.background`) in properties files are applied.
+pub fn keys_allowed_for_wildcard() -> Vec<String> {
+    let mut defaults = UIDefaults::new();
+    crate::defaults::basic_defaults::init_basic_defaults(&mut defaults);
+    let mut keys: Vec<String> = defaults.keys().map(|k| k.to_string()).collect();
+    keys.extend(KEYS_CONTROL.iter().chain(KEYS_INACTIVE_TEXT).chain(&["DesktopIcon.foreground"]).map(|k| k.to_string()));
+    keys
 }
 
 impl LookAndFeel for FlatLaf {

@@ -1,0 +1,19 @@
+[package]
+name = "flatlaf-theme-editor"
+description = "Editor for FlatLaf properties files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
+flatlaf-extras.workspace = true
+flatlaf-fonts-inter.workspace = true
+flatlaf-fonts-jetbrains-mono.workspace = true
+flatlaf-fonts-roboto.workspace = true
+flatlaf-fonts-roboto-mono.workspace = true
+flatlaf-winit.workspace = true
+regex = "1"
+
+[lints]
+workspace = true

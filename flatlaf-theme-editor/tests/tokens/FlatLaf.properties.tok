@@ -1,0 +1,1026 @@
+1:0:#|
+1:2:# Copyright 2019 FormDev Software GmbH|
+1:41:#|
+1:43:# Licensed under the Apache License, Version 2.0 (the "License");|
+1:109:# you may not use this file except in compliance with the License.|
+1:176:# You may obtain a copy of the License at|
+1:218:#|
+1:220:#     http://www.apache.org/licenses/LICENSE-2.0|
+1:269:#|
+1:271:# Unless required by applicable law or agreed to in writing, software|
+1:341:# distributed under the License is distributed on an "AS IS" BASIS,|
+1:409:# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.|
+1:484:# See the License for the specific language governing permissions and|
+1:554:# limitations under the License.|
+1:587:#|
+
+1:590:#|
+1:592:# This file is loaded for all themes.|
+1:630:#|
+1:632:# Documentation:|
+1:649:#  - https://www.formdev.com/flatlaf/properties-files/|
+1:704:#  - https://www.formdev.com/flatlaf/how-to-customize/|
+1:759:#|
+1:761:# NOTE: Avoid copying the whole content of this file to own properties files.|
+1:839:#       This will make upgrading to newer FlatLaf versions complex and error-prone.|
+1:923:#       Instead, copy and modify only those properties that you need to alter.|
+1:1002:#|
+
+1:1005:#---- typography / fonts ----|
+
+1:1036:# headings|
+20:1047:h00.font|21:1055: |23:1056:=|21:1057: |13:1058:+24|
+20:1062:h0.font|21:1069: |23:1070:=|21:1071: |13:1072:+18|
+20:1076:h1.font|21:1083: |23:1084:=|21:1085: |13:1086:+12|21:1089: |23:1090:$|20:1091:semibold.font|
+20:1105:h2.font|21:1112: |23:1113:=|21:1114: |13:1115:+6|21:1117: |23:1118:$|20:1119:semibold.font|
+20:1133:h3.font|21:1140: |23:1141:=|21:1142: |13:1143:+3|21:1145: |23:1146:$|20:1147:semibold.font|
+20:1161:h4.font|21:1168: |23:1169:=|21:1170: |13:1171:bold|
+
+20:1177:h1.regular.font|21:1192: |23:1193:=|21:1194: |13:1195:+12|
+20:1199:h2.regular.font|21:1214: |23:1215:=|21:1216: |13:1217:+6|
+20:1220:h3.regular.font|21:1235: |23:1236:=|21:1237: |13:1238:+3|
+
+1:1242:# text|
+20:1249:large.font|21:1259: |23:1260:=|21:1261: |13:1262:+2|
+20:1265:medium.font|21:1276: |23:1277:=|21:1278: |13:1279:-1|
+20:1282:small.font|21:1292: |23:1293:=|21:1294: |13:1295:-2|
+20:1298:mini.font|21:1307: |23:1308:=|21:1309: |13:1310:-3|
+
+1:1314:# default font|
+1:1329:#defaultFont = ...|
+
+1:1349:# font weights|
+1:1364:#  fallback for unknown platform|
+20:1397:light.font|21:1407: |23:1408:=|21:1409: |13:1410:+0|
+20:1413:semibold.font|21:1426: |23:1427:=|21:1428: |13:1429:+0|
+1:1432:#  Windows|
+20:1443:[win]light.font|21:1458: |23:1459:=|21:1460: |23:1461:"|13:1462:Segoe|21:1467: |13:1468:UI|21:1470: |13:1471:Light|23:1476:"|
+20:1478:[win]semibold.font|21:1496: |23:1497:=|21:1498: |23:1499:"|13:1500:Segoe|21:1505: |13:1506:UI|21:1508: |13:1509:Semibold|23:1517:"|
+1:1519:#  macOS|
+20:1528:[mac]light.font|21:1543: |23:1544:=|21:1545: |23:1546:"|13:1547:HelveticaNeue-Thin|23:1565:"|
+20:1567:[mac]semibold.font|21:1585: |23:1586:=|21:1587: |23:1588:"|13:1589:HelveticaNeue-Medium|23:1609:"|
+1:1611:#  Linux|
+20:1620:[linux]light.font|21:1637: |23:1638:=|21:1639: |23:1640:"|13:1641:Lato|21:1645: |13:1646:Light|23:1651:",|21:1653: |23:1654:"|13:1655:Ubuntu|21:1661: |13:1662:Light|23:1667:",|21:1669: |23:1670:"|13:1671:Cantarell|21:1680: |13:1681:Light|23:1686:"|
+20:1688:[linux]semibold.font|21:1708: |23:1709:=|21:1710: |23:1711:"|13:1712:Lato|21:1716: |13:1717:Semibold|23:1725:",|21:1727: |23:1728:"|13:1729:Ubuntu|21:1735: |13:1736:Medium|23:1742:",|21:1744: |23:1745:"|13:1746:Montserrat|21:1756: |13:1757:SemiBold|23:1765:"|
+
+1:1768:# monospaced|
+20:1781:monospaced.font|21:1796: |23:1797:=|21:1798: |13:1799:Monospaced|
+20:1810:[win]monospaced.font|21:1830: |23:1831:=|21:1832: |13:1833:Monospaced|
+20:1844:[mac]monospaced.font|21:1864: |23:1865:=|21:1866: |13:1867:Menlo|23:1872:,|21:1873: |13:1874:Monospaced|
+20:1885:[linux]monospaced.font|21:1907: |23:1908:=|21:1909: |23:1910:"|13:1911:Liberation|21:1921: |13:1922:Mono|23:1926:",|21:1928: |23:1929:"|13:1930:Ubuntu|21:1936: |13:1937:Mono|23:1941:",|21:1943: |13:1944:Monospaced|
+
+1:1956:# styles|
+20:1965:[style].h00|21:1976: |23:1977:=|21:1978: |13:1979:font:|21:1984: |23:1985:$|20:1986:h00.font|
+20:1995:[style].h0|21:2005: |23:2006:=|21:2007: |13:2008:font:|21:2013: |23:2014:$|20:2015:h0.font|
+20:2023:[style].h1|21:2033: |23:2034:=|21:2035: |13:2036:font:|21:2041: |23:2042:$|20:2043:h1.font|
+20:2051:[style].h2|21:2061: |23:2062:=|21:2063: |13:2064:font:|21:2069: |23:2070:$|20:2071:h2.font|
+20:2079:[style].h3|21:2089: |23:2090:=|21:2091: |13:2092:font:|21:2097: |23:2098:$|20:2099:h3.font|
+20:2107:[style].h4|21:2117: |23:2118:=|21:2119: |13:2120:font:|21:2125: |23:2126:$|20:2127:h4.font|
+20:2135:[style].h1.regular|21:2153: |23:2154:=|21:2155: |13:2156:font:|21:2161: |23:2162:$|20:2163:h1.regular.font|
+20:2179:[style].h2.regular|21:2197: |23:2198:=|21:2199: |13:2200:font:|21:2205: |23:2206:$|20:2207:h2.regular.font|
+20:2223:[style].h3.regular|21:2241: |23:2242:=|21:2243: |13:2244:font:|21:2249: |23:2250:$|20:2251:h3.regular.font|
+20:2267:[style].large|21:2280: |23:2281:=|21:2282: |13:2283:font:|21:2288: |23:2289:$|20:2290:large.font|
+20:2301:[style].medium|21:2315: |23:2316:=|21:2317: |13:2318:font:|21:2323: |23:2324:$|20:2325:medium.font|
+20:2337:[style].small|21:2350: |23:2351:=|21:2352: |13:2353:font:|21:2358: |23:2359:$|20:2360:small.font|
+20:2371:[style].mini|21:2383: |23:2384:=|21:2385: |13:2386:font:|21:2391: |23:2392:$|20:2393:mini.font|
+20:2403:[style].light|21:2416: |23:2417:=|21:2418: |13:2419:font:|21:2424: |23:2425:$|20:2426:light.font|
+20:2437:[style].semibold|21:2453: |23:2454:=|21:2455: |13:2456:font:|21:2461: |23:2462:$|20:2463:semibold.font|
+20:2477:[style].monospaced|21:2495: |23:2496:=|21:2497: |13:2498:font:|21:2503: |23:2504:$|20:2505:monospaced.font|
+
+
+1:2523:#---- UI delegates ----|
+
+20:2548:ButtonUI|21:2556: |23:2557:=|21:2558: |13:2559:com.formdev.flatlaf.ui.FlatButtonUI|
+20:2595:CheckBoxUI|21:2605: |23:2606:=|21:2607: |13:2608:com.formdev.flatlaf.ui.FlatCheckBoxUI|
+20:2646:CheckBoxMenuItemUI|21:2664: |23:2665:=|21:2666: |13:2667:com.formdev.flatlaf.ui.FlatCheckBoxMenuItemUI|
+20:2713:ColorChooserUI|21:2727: |23:2728:=|21:2729: |13:2730:com.formdev.flatlaf.ui.FlatColorChooserUI|
+20:2772:ComboBoxUI|21:2782: |23:2783:=|21:2784: |13:2785:com.formdev.flatlaf.ui.FlatComboBoxUI|
+20:2823:DesktopIconUI|21:2836: |23:2837:=|21:2838: |13:2839:com.formdev.flatlaf.ui.FlatDesktopIconUI|
+20:2880:DesktopPaneUI|21:2893: |23:2894:=|21:2895: |13:2896:com.formdev.flatlaf.ui.FlatDesktopPaneUI|
+20:2937:EditorPaneUI|21:2949: |23:2950:=|21:2951: |13:2952:com.formdev.flatlaf.ui.FlatEditorPaneUI|
+20:2992:FileChooserUI|21:3005: |23:3006:=|21:3007: |13:3008:com.formdev.flatlaf.ui.FlatFileChooserUI|
+20:3049:FormattedTextFieldUI|21:3069: |23:3070:=|21:3071: |13:3072:com.formdev.flatlaf.ui.FlatFormattedTextFieldUI|
+20:3120:InternalFrameUI|21:3135: |23:3136:=|21:3137: |13:3138:com.formdev.flatlaf.ui.FlatInternalFrameUI|
+20:3181:LabelUI|21:3188: |23:3189:=|21:3190: |13:3191:com.formdev.flatlaf.ui.FlatLabelUI|
+20:3226:ListUI|21:3232: |23:3233:=|21:3234: |13:3235:com.formdev.flatlaf.ui.FlatListUI|
+20:3269:MenuUI|21:3275: |23:3276:=|21:3277: |13:3278:com.formdev.flatlaf.ui.FlatMenuUI|
+20:3312:MenuBarUI|21:3321: |23:3322:=|21:3323: |13:3324:com.formdev.flatlaf.ui.FlatMenuBarUI|
+20:3361:MenuItemUI|21:3371: |23:3372:=|21:3373: |13:3374:com.formdev.flatlaf.ui.FlatMenuItemUI|
+20:3412:OptionPaneUI|21:3424: |23:3425:=|21:3426: |13:3427:com.formdev.flatlaf.ui.FlatOptionPaneUI|
+20:3467:PanelUI|21:3474: |23:3475:=|21:3476: |13:3477:com.formdev.flatlaf.ui.FlatPanelUI|
+20:3512:PasswordFieldUI|21:3527: |23:3528:=|21:3529: |13:3530:com.formdev.flatlaf.ui.FlatPasswordFieldUI|
+20:3573:PopupMenuUI|21:3584: |23:3585:=|21:3586: |13:3587:com.formdev.flatlaf.ui.FlatPopupMenuUI|
+20:3626:PopupMenuSeparatorUI|21:3646: |23:3647:=|21:3648: |13:3649:com.formdev.flatlaf.ui.FlatPopupMenuSeparatorUI|
+20:3697:ProgressBarUI|21:3710: |23:3711:=|21:3712: |13:3713:com.formdev.flatlaf.ui.FlatProgressBarUI|
+20:3754:RadioButtonUI|21:3767: |23:3768:=|21:3769: |13:3770:com.formdev.flatlaf.ui.FlatRadioButtonUI|
+20:3811:RadioButtonMenuItemUI|21:3832: |23:3833:=|21:3834: |13:3835:com.formdev.flatlaf.ui.FlatRadioButtonMenuItemUI|
+20:3884:RootPaneUI|21:3894: |23:3895:=|21:3896: |13:3897:com.formdev.flatlaf.ui.FlatRootPaneUI|
+20:3935:ScrollBarUI|21:3946: |23:3947:=|21:3948: |13:3949:com.formdev.flatlaf.ui.FlatScrollBarUI|
+20:3988:ScrollPaneUI|21:4000: |23:4001:=|21:4002: |13:4003:com.formdev.flatlaf.ui.FlatScrollPaneUI|
+20:4043:SeparatorUI|21:4054: |23:4055:=|21:4056: |13:4057:com.formdev.flatlaf.ui.FlatSeparatorUI|
+20:4096:SliderUI|21:4104: |23:4105:=|21:4106: |13:4107:com.formdev.flatlaf.ui.FlatSliderUI|
+20:4143:SpinnerUI|21:4152: |23:4153:=|21:4154: |13:4155:com.formdev.flatlaf.ui.FlatSpinnerUI|
+20:4192:SplitPaneUI|21:4203: |23:4204:=|21:4205: |13:4206:com.formdev.flatlaf.ui.FlatSplitPaneUI|
+20:4245:TabbedPaneUI|21:4257: |23:4258:=|21:4259: |13:4260:com.formdev.flatlaf.ui.FlatTabbedPaneUI|
+20:4300:TableUI|21:4307: |23:4308:=|21:4309: |13:4310:com.formdev.flatlaf.ui.FlatTableUI|
+20:4345:TableHeaderUI|21:4358: |23:4359:=|21:4360: |13:4361:com.formdev.flatlaf.ui.FlatTableHeaderUI|
+20:4402:TextAreaUI|21:4412: |23:4413:=|21:4414: |13:4415:com.formdev.flatlaf.ui.FlatTextAreaUI|
+20:4453:TextFieldUI|21:4464: |23:4465:=|21:4466: |13:4467:com.formdev.flatlaf.ui.FlatTextFieldUI|
+20:4506:TextPaneUI|21:4516: |23:4517:=|21:4518: |13:4519:com.formdev.flatlaf.ui.FlatTextPaneUI|
+20:4557:ToggleButtonUI|21:4571: |23:4572:=|21:4573: |13:4574:com.formdev.flatlaf.ui.FlatToggleButtonUI|
+20:4616:ToolBarUI|21:4625: |23:4626:=|21:4627: |13:4628:com.formdev.flatlaf.ui.FlatToolBarUI|
+20:4665:ToolBarSeparatorUI|21:4683: |23:4684:=|21:4685: |13:4686:com.formdev.flatlaf.ui.FlatToolBarSeparatorUI|
+20:4732:ToolTipUI|21:4741: |23:4742:=|21:4743: |13:4744:com.formdev.flatlaf.ui.FlatToolTipUI|
+20:4781:TreeUI|21:4787: |23:4788:=|21:4789: |13:4790:com.formdev.flatlaf.ui.FlatTreeUI|
+20:4824:ViewportUI|21:4834: |23:4835:=|21:4836: |13:4837:com.formdev.flatlaf.ui.FlatViewportUI|
+
+
+1:4877:#---- variables ----|
+
+17:4899:@componentMargin|21:4915: |23:4916:=|21:4917: |10:4918:2|23:4919:,|10:4920:6|23:4921:,|10:4922:2|23:4923:,|10:4924:6|
+17:4926:@menuItemMargin|21:4941: |23:4942:=|21:4943: |10:4944:3|23:4945:,|10:4946:6|23:4947:,|10:4948:3|23:4949:,|10:4950:6|
+
+
+1:4954:#---- wildcard replacements ----|
+
+20:4988:*.background|21:5000: |23:5001:=|21:5002: |17:5003:@background|
+20:5015:*.foreground|21:5027: |23:5028:=|21:5029: |17:5030:@foreground|
+20:5042:*.disabledBackground|21:5062: |23:5063:=|21:5064: |17:5065:@disabledBackground|
+20:5085:*.disabledForeground|21:5105: |23:5106:=|21:5107: |17:5108:@disabledForeground|
+20:5128:*.disabledText|21:5142: |23:5143:=|21:5144: |17:5145:@disabledForeground|
+20:5165:*.inactiveBackground|21:5185: |23:5186:=|21:5187: |17:5188:@disabledBackground|
+20:5208:*.inactiveForeground|21:5228: |23:5229:=|21:5230: |17:5231:@disabledForeground|
+20:5251:*.selectionBackground|21:5272: |23:5273:=|21:5274: |17:5275:@selectionBackground|
+20:5296:*.selectionForeground|21:5317: |23:5318:=|21:5319: |17:5320:@selectionForeground|
+20:5341:*.caretForeground|21:5358: |23:5359:=|21:5360: |17:5361:@foreground|
+20:5373:*.acceleratorForeground|21:5396: |23:5397:=|21:5398: |17:5399:@menuAcceleratorForeground|
+20:5426:*.acceleratorSelectionForeground|21:5458: |23:5459:=|21:5460: |17:5461:@menuAcceleratorSelectionForeground|
+
+
+1:5499:#---- system colors ----|
+
+20:5525:desktop|21:5532: |23:5533:=|21:5534: |17:5535:@componentBackground|
+20:5556:activeCaptionText|21:5573: |23:5574:=|21:5575: |17:5576:@foreground|
+20:5588:activeCaptionBorder|21:5607: |23:5608:=|21:5609: |23:5610:$|20:5611:activeCaption|
+20:5625:inactiveCaptionText|21:5644: |23:5645:=|21:5646: |17:5647:@foreground|
+20:5659:inactiveCaptionBorder|21:5680: |23:5681:=|21:5682: |23:5683:$|20:5684:inactiveCaption|
+20:5700:window|21:5706: |23:5707:=|21:5708: |17:5709:@background|
+20:5721:windowBorder|21:5733: |23:5734:=|21:5735: |17:5736:@foreground|
+20:5748:windowText|21:5758: |23:5759:=|21:5760: |17:5761:@foreground|
+20:5773:menu|21:5777: |23:5778:=|21:5779: |17:5780:@background|
+20:5792:menuText|21:5800: |23:5801:=|21:5802: |17:5803:@foreground|
+20:5815:text|21:5819: |23:5820:=|21:5821: |17:5822:@componentBackground|
+20:5843:textText|21:5851: |23:5852:=|21:5853: |17:5854:@foreground|
+20:5866:textHighlight|21:5879: |23:5880:=|21:5881: |17:5882:@selectionBackground|
+20:5903:textHighlightText|21:5920: |23:5921:=|21:5922: |17:5923:@selectionForeground|
+20:5944:textInactiveText|21:5960: |23:5961:=|21:5962: |17:5963:@disabledForeground|
+20:5983:control|21:5990: |23:5991:=|21:5992: |17:5993:@background|
+20:6005:controlText|21:6016: |23:6017:=|21:6018: |17:6019:@foreground|
+20:6031:controlShadow|21:6044: |23:6045:=|21:6046: |23:6047:$|20:6048:Component.borderColor|
+20:6070:scrollbar|21:6079: |23:6080:=|21:6081: |23:6082:$|20:6083:ScrollBar.track|
+20:6099:info|21:6103: |23:6104:=|21:6105: |23:6106:$|20:6107:ToolTip.background|
+20:6126:infoText|21:6134: |23:6135:=|21:6136: |17:6137:@foreground|
+
+
+1:6151:#---- unused colors ----|
+
+1:6177:# Colors that are defined in BasicLookAndFeel but are not used in FlatLaf.|
+1:6252:# Keep them for compatibility (if used in 3rd party app) and give them useful values.|
+
+20:6339:*.shadow|21:6347: |23:6348:=|21:6349: |23:6350:$|20:6351:controlShadow|
+20:6365:*.darkShadow|21:6377: |23:6378:=|21:6379: |23:6380:$|20:6381:controlDkShadow|
+20:6397:*.light|21:6404: |23:6405:=|21:6406: |23:6407:$|20:6408:controlHighlight|
+20:6425:*.highlight|21:6436: |23:6437:=|21:6438: |23:6439:$|20:6440:controlLtHighlight|
+
+20:6460:ComboBox.buttonShadow|21:6481: |23:6482:=|21:6483: |23:6484:$|20:6485:controlShadow|
+20:6499:ComboBox.buttonDarkShadow|21:6524: |23:6525:=|21:6526: |23:6527:$|20:6528:controlDkShadow|
+20:6544:ComboBox.buttonHighlight|21:6568: |23:6569:=|21:6570: |23:6571:$|20:6572:controlLtHighlight|
+
+20:6592:InternalFrame.borderColor|21:6617: |23:6618:=|21:6619: |23:6620:$|20:6621:control|
+20:6629:InternalFrame.borderShadow|21:6655: |23:6656:=|21:6657: |23:6658:$|20:6659:controlShadow|
+20:6673:InternalFrame.borderDarkShadow|21:6703: |23:6704:=|21:6705: |23:6706:$|20:6707:controlDkShadow|
+20:6723:InternalFrame.borderHighlight|21:6752: |23:6753:=|21:6754: |23:6755:$|20:6756:controlLtHighlight|
+20:6775:InternalFrame.borderLight|21:6800: |23:6801:=|21:6802: |23:6803:$|20:6804:controlHighlight|
+
+20:6822:Label.disabledShadow|21:6842: |23:6843:=|21:6844: |23:6845:$|20:6846:controlShadow|
+
+20:6861:ScrollBar.trackHighlight|21:6885: |23:6886:=|21:6887: |23:6888:$|20:6889:controlDkShadow|
+20:6905:ScrollBar.thumbHighlight|21:6929: |23:6930:=|21:6931: |23:6932:$|20:6933:controlLtHighlight|
+20:6952:ScrollBar.thumbDarkShadow|21:6977: |23:6978:=|21:6979: |23:6980:$|20:6981:controlDkShadow|
+20:6997:ScrollBar.thumbShadow|21:7018: |23:7019:=|21:7020: |23:7021:$|20:7022:controlShadow|
+
+20:7037:Slider.focus|21:7049: |23:7050:=|21:7051: |23:7052:$|20:7053:controlDkShadow|
+
+20:7070:TabbedPane.focus|21:7086: |23:7087:=|21:7088: |23:7089:$|20:7090:controlText|
+
+
+1:7104:#---- Button ----|
+
+20:7123:Button.border|21:7136: |23:7137:=|21:7138: |13:7139:com.formdev.flatlaf.ui.FlatButtonBorder|
+20:7179:Button.arc|21:7189: |23:7190:=|21:7191: |10:7192:6|
+20:7194:Button.minimumWidth|21:7213: |23:7214:=|21:7215: |10:7216:72|
+20:7219:Button.margin|21:7232: |23:7233:=|21:7234: |10:7235:2|23:7236:,|10:7237:14|23:7239:,|10:7240:2|23:7241:,|10:7242:14|
+20:7245:Button.iconTextGap|21:7263: |23:7264:=|21:7265: |10:7266:4|
+20:7268:Button.rollover|21:7283: |23:7284:=|21:7285: |9:7286:true|
+20:7291:Button.defaultButtonFollowsFocus|21:7323: |23:7324:=|21:7325: |9:7326:false|
+
+20:7333:Button.borderWidth|21:7351: |23:7352:=|21:7353: |10:7354:1|
+20:7356:Button.default.borderWidth|21:7382: |23:7383:=|21:7384: |10:7385:1|
+
+1:7388:# for buttons in toolbars|
+20:7414:Button.toolbar.margin|21:7435: |23:7436:=|21:7437: |10:7438:3|23:7439:,|10:7440:3|23:7441:,|10:7442:3|23:7443:,|10:7444:3|
+20:7446:Button.toolbar.spacingInsets|21:7474: |23:7475:=|21:7476: |10:7477:1|23:7478:,|10:7479:2|23:7480:,|10:7481:1|23:7482:,|10:7483:2|
+
+
+1:7487:#---- Caret ----|
+
+20:7505:Caret.width|21:7516: |23:7517:=|21:7518: |16:7519:{scaledInteger}|10:7534:1|
+
+
+1:7538:#---- CheckBox ----|
+
+20:7559:CheckBox.border|21:7574: |23:7575:=|21:7576: |13:7577:com.formdev.flatlaf.ui.FlatMarginBorder|
+20:7617:CheckBox.icon|21:7630: |23:7631:=|21:7632: |13:7633:com.formdev.flatlaf.icons.FlatCheckBoxIcon|
+20:7676:CheckBox.arc|21:7688: |23:7689:=|21:7690: |10:7691:4|
+20:7693:CheckBox.margin|21:7708: |23:7709:=|21:7710: |10:7711:2|23:7712:,|10:7713:2|23:7714:,|10:7715:2|23:7716:,|10:7717:2|
+20:7719:CheckBox.iconTextGap|21:7739: |23:7740:=|21:7741: |10:7742:4|
+20:7744:CheckBox.rollover|21:7761: |23:7762:=|21:7763: |9:7764:true|
+
+
+1:7771:#---- CheckBoxMenuItem ----|
+
+20:7800:CheckBoxMenuItem.border|21:7823: |23:7824:=|21:7825: |13:7826:com.formdev.flatlaf.ui.FlatMenuItemBorder|
+20:7868:CheckBoxMenuItem.checkIcon|21:7894: |23:7895:=|21:7896: |13:7897:com.formdev.flatlaf.icons.FlatCheckBoxMenuItemIcon|
+20:7948:CheckBoxMenuItem.arrowIcon|21:7974: |23:7975:=|21:7976: |13:7977:com.formdev.flatlaf.icons.FlatMenuItemArrowIcon|
+20:8025:CheckBoxMenuItem.margin|21:8048: |23:8049:=|21:8050: |17:8051:@menuItemMargin|
+20:8067:CheckBoxMenuItem.opaque|21:8090: |23:8091:=|21:8092: |9:8093:false|
+20:8099:CheckBoxMenuItem.borderPainted|21:8129: |23:8130:=|21:8131: |9:8132:true|
+20:8137:CheckBoxMenuItem.background|21:8164: |23:8165:=|21:8166: |17:8167:@menuBackground|
+
+
+1:8185:#---- ColorChooser ----|
+
+20:8210:ColorChooser.swatchesSwatchSize|21:8241: |23:8242:=|21:8243: |16:8244:{scaledDimension}|10:8261:16|23:8263:,|10:8264:16|
+20:8267:ColorChooser.swatchesRecentSwatchSize|21:8304: |23:8305:=|21:8306: |16:8307:{scaledDimension}|10:8324:16|23:8326:,|10:8327:16|
+20:8330:ColorChooser.swatchesDefaultRecentColor|21:8369: |23:8370:=|21:8371: |23:8372:$|20:8373:control|
+
+
+1:8383:#---- ComboBox ----|
+
+20:8404:ComboBox.border|21:8419: |23:8420:=|21:8421: |13:8422:com.formdev.flatlaf.ui.FlatRoundBorder|
+20:8461:ComboBox.padding|21:8477: |23:8478:=|21:8479: |17:8480:@componentMargin|
+20:8497:ComboBox.minimumWidth|21:8518: |23:8519:=|21:8520: |10:8521:72|
+20:8524:ComboBox.editorColumns|21:8546: |23:8547:=|21:8548: |10:8549:0|
+20:8551:ComboBox.maximumRowCount|21:8575: |23:8576:=|21:8577: |10:8578:15|
+20:8581:[mac]ComboBox.showPopupOnNavigation|21:8616: |23:8617:=|21:8618: |9:8619:true|
+1:8624:# allowed values: auto, button or none|
+20:8663:ComboBox.buttonStyle|21:8683: |23:8684:=|21:8685: |13:8686:auto|
+20:8691:ComboBox.background|21:8710: |23:8711:=|21:8712: |17:8713:@componentBackground|
+20:8734:ComboBox.buttonBackground|21:8759: |23:8760:=|21:8761: |23:8762:$|20:8763:ComboBox.background|
+20:8783:ComboBox.buttonEditableBackground|21:8816: |23:8817:=|21:8818: |8:8819:darken|22:8825:(|23:8826:$|20:8827:ComboBox.background|23:8846:,|10:8847:2|23:8848:%|22:8849:)|
+20:8851:ComboBox.buttonSeparatorColor|21:8880: |23:8881:=|21:8882: |23:8883:$|20:8884:Component.borderColor|
+20:8906:ComboBox.buttonDisabledSeparatorColor|21:8943: |23:8944:=|21:8945: |23:8946:$|20:8947:Component.disabledBorderColor|
+20:8977:ComboBox.buttonArrowColor|21:9002: |23:9003:=|21:9004: |17:9005:@buttonArrowColor|
+20:9023:ComboBox.buttonDisabledArrowColor|21:9056: |23:9057:=|21:9058: |17:9059:@buttonDisabledArrowColor|
+20:9085:ComboBox.buttonHoverArrowColor|21:9115: |23:9116:=|21:9117: |17:9118:@buttonHoverArrowColor|
+20:9141:ComboBox.buttonPressedArrowColor|21:9173: |23:9174:=|21:9175: |17:9176:@buttonPressedArrowColor|
+
+20:9202:ComboBox.popupInsets|21:9222: |23:9223:=|21:9224: |10:9225:0|23:9226:,|10:9227:0|23:9228:,|10:9229:0|23:9230:,|10:9231:0|
+20:9233:ComboBox.selectionInsets|21:9257: |23:9258:=|21:9259: |10:9260:0|23:9261:,|10:9262:0|23:9263:,|10:9264:0|23:9265:,|10:9266:0|
+20:9268:ComboBox.selectionArc|21:9289: |23:9290:=|21:9291: |10:9292:0|
+20:9294:ComboBox.borderCornerRadius|21:9321: |23:9322:=|21:9323: |23:9324:$|20:9325:Popup.borderCornerRadius|
+20:9350:[mac]ComboBox.roundedBorderWidth|21:9382: |23:9383:=|21:9384: |23:9385:$|20:9386:Popup.roundedBorderWidth|
+
+
+1:9413:#---- Component ----|
+
+20:9435:Component.focusWidth|21:9455: |23:9456:=|21:9457: |10:9458:0|
+20:9460:Component.innerFocusWidth|21:9485: |23:9486:=|21:9487: |10:9488:0.5|
+20:9492:Component.innerOutlineWidth|21:9519: |23:9520:=|21:9521: |10:9522:1|
+20:9524:Component.borderWidth|21:9545: |23:9546:=|21:9547: |10:9548:1|
+20:9550:Component.arc|21:9563: |23:9564:=|21:9565: |10:9566:5|
+20:9568:Component.minimumWidth|21:9590: |23:9591:=|21:9592: |10:9593:64|
+1:9596:# allowed values: chevron or triangle|
+20:9634:Component.arrowType|21:9653: |23:9654:=|21:9655: |13:9656:chevron|
+20:9664:Component.hideMnemonics|21:9687: |23:9688:=|21:9689: |9:9690:true|
+
+
+1:9697:#---- DesktopIcon ----|
+
+20:9721:DesktopIcon.border|21:9739: |23:9740:=|21:9741: |8:9742:empty|22:9747:(|10:9748:4|23:9749:,|10:9750:4|23:9751:,|10:9752:4|23:9753:,|10:9754:4|22:9755:)|
+20:9757:DesktopIcon.iconSize|21:9777: |23:9778:=|21:9779: |10:9780:64|23:9782:,|10:9783:64|
+20:9786:DesktopIcon.closeSize|21:9807: |23:9808:=|21:9809: |10:9810:20|23:9812:,|10:9813:20|
+20:9816:DesktopIcon.closeIcon|21:9837: |23:9838:=|21:9839: |13:9840:com.formdev.flatlaf.icons.FlatInternalFrameCloseIcon|
+
+
+1:9895:#---- EditorPane ----|
+
+20:9918:EditorPane.border|21:9935: |23:9936:=|21:9937: |13:9938:com.formdev.flatlaf.ui.FlatMarginBorder|
+20:9978:EditorPane.margin|21:9995: |23:9996:=|21:9997: |17:9998:@componentMargin|
+20:10015:EditorPane.background|21:10036: |23:10037:=|21:10038: |17:10039:@componentBackground|
+
+
+1:10062:#---- FileChooser ----|
+
+20:10086:FileChooser.newFolderIcon|21:10111: |23:10112:=|21:10113: |13:10114:com.formdev.flatlaf.icons.FlatFileChooserNewFolderIcon|
+20:10169:FileChooser.upFolderIcon|21:10193: |23:10194:=|21:10195: |13:10196:com.formdev.flatlaf.icons.FlatFileChooserUpFolderIcon|
+20:10250:FileChooser.homeFolderIcon|21:10276: |23:10277:=|21:10278: |13:10279:com.formdev.flatlaf.icons.FlatFileChooserHomeFolderIcon|
+20:10335:FileChooser.detailsViewIcon|21:10362: |23:10363:=|21:10364: |13:10365:com.formdev.flatlaf.icons.FlatFileChooserDetailsViewIcon|
+20:10422:FileChooser.listViewIcon|21:10446: |23:10447:=|21:10448: |13:10449:com.formdev.flatlaf.icons.FlatFileChooserListViewIcon|
+20:10503:FileChooser.usesSingleFilePane|21:10533: |23:10534:=|21:10535: |9:10536:true|
+20:10541:[win]FileChooser.useSystemExtensionHiding|21:10582: |23:10583:=|21:10584: |9:10585:true|
+
+
+1:10592:#---- FileView ----|
+
+20:10613:FileView.directoryIcon|21:10635: |23:10636:=|21:10637: |13:10638:com.formdev.flatlaf.icons.FlatFileViewDirectoryIcon|
+20:10690:FileView.fileIcon|21:10707: |23:10708:=|21:10709: |13:10710:com.formdev.flatlaf.icons.FlatFileViewFileIcon|
+20:10757:FileView.computerIcon|21:10778: |23:10779:=|21:10780: |13:10781:com.formdev.flatlaf.icons.FlatFileViewComputerIcon|
+20:10832:FileView.hardDriveIcon|21:10854: |23:10855:=|21:10856: |13:10857:com.formdev.flatlaf.icons.FlatFileViewHardDriveIcon|
+20:10909:FileView.floppyDriveIcon|21:10933: |23:10934:=|21:10935: |13:10936:com.formdev.flatlaf.icons.FlatFileViewFloppyDriveIcon|
+20:10990:FileView.fullRowSelection|21:11015: |23:11016:=|21:11017: |9:11018:true|
+
+
+1:11025:#---- FormattedTextField ----|
+
+20:11056:FormattedTextField.border|21:11081: |23:11082:=|21:11083: |13:11084:com.formdev.flatlaf.ui.FlatTextBorder|
+20:11122:FormattedTextField.margin|21:11147: |23:11148:=|21:11149: |17:11150:@componentMargin|
+20:11167:FormattedTextField.background|21:11196: |23:11197:=|21:11198: |17:11199:@componentBackground|
+20:11220:FormattedTextField.placeholderForeground|21:11260: |23:11261:=|21:11262: |17:11263:@disabledForeground|
+20:11283:FormattedTextField.iconTextGap|21:11313: |23:11314:=|21:11315: |10:11316:4|
+
+
+1:11320:#---- HelpButton ----|
+
+20:11343:HelpButton.icon|21:11358: |23:11359:=|21:11360: |13:11361:com.formdev.flatlaf.icons.FlatHelpButtonIcon|
+20:11406:HelpButton.borderColor|21:11428: |23:11429:=|21:11430: |23:11431:$|20:11432:Button.borderColor|
+20:11451:HelpButton.disabledBorderColor|21:11481: |23:11482:=|21:11483: |23:11484:$|20:11485:Button.disabledBorderColor|
+20:11512:HelpButton.focusedBorderColor|21:11541: |23:11542:=|21:11543: |23:11544:$|20:11545:Button.focusedBorderColor|
+20:11571:HelpButton.hoverBorderColor|21:11598: |23:11599:=|21:11600: |23:11601:$|20:11602:|13:11602:?Button.hoverBorderColor|
+20:11627:HelpButton.background|21:11648: |23:11649:=|21:11650: |23:11651:$|20:11652:Button.background|
+20:11670:HelpButton.disabledBackground|21:11699: |23:11700:=|21:11701: |23:11702:$|20:11703:Button.disabledBackground|
+20:11729:HelpButton.focusedBackground|21:11757: |23:11758:=|21:11759: |23:11760:$|20:11761:|13:11761:?Button.focusedBackground|
+20:11787:HelpButton.hoverBackground|21:11813: |23:11814:=|21:11815: |23:11816:$|20:11817:|13:11817:?Button.hoverBackground|
+20:11841:HelpButton.pressedBackground|21:11869: |23:11870:=|21:11871: |23:11872:$|20:11873:|13:11873:?Button.pressedBackground|
+
+20:11900:HelpButton.borderWidth|21:11922: |23:11923:=|21:11924: |23:11925:$|20:11926:|13:11926:?Button.borderWidth|
+20:11946:HelpButton.innerFocusWidth|21:11972: |23:11973:=|21:11974: |23:11975:$|20:11976:|13:11976:?Button.innerFocusWidth|
+
+
+1:12002:#---- InternalFrame ----|
+
+20:12028:InternalFrame.border|21:12048: |23:12049:=|21:12050: |13:12051:com.formdev.flatlaf.ui.FlatInternalFrameUI|23:12093:$|20:12094:FlatInternalFrameBorder|
+20:12118:InternalFrame.borderLineWidth|21:12147: |23:12148:=|21:12149: |10:12150:1|
+20:12152:InternalFrame.borderMargins|21:12179: |23:12180:=|21:12181: |10:12182:6|23:12183:,|10:12184:6|23:12185:,|10:12186:6|23:12187:,|10:12188:6|
+20:12190:InternalFrame.buttonSize|21:12214: |23:12215:=|21:12216: |10:12217:24|23:12219:,|10:12220:24|
+20:12223:InternalFrame.closeIcon|21:12246: |23:12247:=|21:12248: |13:12249:com.formdev.flatlaf.icons.FlatInternalFrameCloseIcon|
+20:12302:InternalFrame.iconifyIcon|21:12327: |23:12328:=|21:12329: |13:12330:com.formdev.flatlaf.icons.FlatInternalFrameIconifyIcon|
+20:12385:InternalFrame.maximizeIcon|21:12411: |23:12412:=|21:12413: |13:12414:com.formdev.flatlaf.icons.FlatInternalFrameMaximizeIcon|
+20:12470:InternalFrame.minimizeIcon|21:12496: |23:12497:=|21:12498: |13:12499:com.formdev.flatlaf.icons.FlatInternalFrameRestoreIcon|
+20:12554:InternalFrame.windowBindings|21:12582: |23:12583:=|21:12584: |6:12585:null|
+
+1:12591:# drop shadow|
+20:12605:InternalFrame.dropShadowPainted|21:12636: |23:12637:=|21:12638: |9:12639:true|
+20:12644:InternalFrame.activeDropShadowColor|21:12679: |23:12680:=|21:12681: |6:12682:null|
+20:12687:InternalFrame.activeDropShadowInsets|21:12723: |23:12724:=|21:12725: |10:12726:5|23:12727:,|10:12728:5|23:12729:,|10:12730:6|23:12731:,|10:12732:6|
+20:12734:InternalFrame.inactiveDropShadowColor|21:12771: |23:12772:=|21:12773: |6:12774:null|
+20:12779:InternalFrame.inactiveDropShadowInsets|21:12817: |23:12818:=|21:12819: |10:12820:3|23:12821:,|10:12822:3|23:12823:,|10:12824:4|23:12825:,|10:12826:4|
+
+
+1:12830:#---- InternalFrameTitlePane ----|
+
+20:12865:InternalFrameTitlePane.border|21:12894: |23:12895:=|21:12896: |8:12897:empty|22:12902:(|10:12903:0|23:12904:,|10:12905:8|23:12906:,|10:12907:0|23:12908:,|10:12909:0|22:12910:)|
+
+
+1:12914:#---- List ----|
+
+20:12931:List.border|21:12942: |23:12943:=|21:12944: |8:12945:empty|22:12950:(|10:12951:0|23:12952:,|10:12953:0|23:12954:,|10:12955:0|23:12956:,|10:12957:0|22:12958:)|
+20:12960:List.cellMargins|21:12976: |23:12977:=|21:12978: |10:12979:1|23:12980:,|10:12981:6|23:12982:,|10:12983:1|23:12984:,|10:12985:6|
+20:12987:List.selectionInsets|21:13007: |23:13008:=|21:13009: |10:13010:0|23:13011:,|10:13012:0|23:13013:,|10:13014:0|23:13015:,|10:13016:0|
+20:13018:List.selectionArc|21:13035: |23:13036:=|21:13037: |10:13038:0|
+20:13040:List.cellFocusColor|21:13059: |23:13060:=|21:13061: |17:13062:@cellFocusColor|
+20:13078:List.cellNoFocusBorder|21:13100: |23:13101:=|21:13102: |13:13103:com.formdev.flatlaf.ui.FlatListCellBorder|23:13144:$|20:13145:Default|
+20:13153:List.focusCellHighlightBorder|21:13182: |23:13183:=|21:13184: |13:13185:com.formdev.flatlaf.ui.FlatListCellBorder|23:13226:$|20:13227:Focused|
+20:13235:List.focusSelectedCellHighlightBorder|21:13272: |23:13273:=|21:13274: |13:13275:com.formdev.flatlaf.ui.FlatListCellBorder|23:13316:$|20:13317:Selected|
+20:13326:List.background|21:13341: |23:13342:=|21:13343: |17:13344:@componentBackground|
+20:13365:List.selectionInactiveBackground|21:13397: |23:13398:=|21:13399: |17:13400:@selectionInactiveBackground|
+20:13429:List.selectionInactiveForeground|21:13461: |23:13462:=|21:13463: |17:13464:@selectionInactiveForeground|
+20:13493:List.dropCellBackground|21:13516: |23:13517:=|21:13518: |17:13519:@dropCellBackground|
+20:13539:List.dropCellForeground|21:13562: |23:13563:=|21:13564: |17:13565:@dropCellForeground|
+20:13585:List.dropLineColor|21:13603: |23:13604:=|21:13605: |17:13606:@dropLineColor|
+20:13621:List.showCellFocusIndicator|21:13648: |23:13649:=|21:13650: |9:13651:false|
+
+
+1:13659:#---- Menu ----|
+
+20:13676:Menu.border|21:13687: |23:13688:=|21:13689: |13:13690:com.formdev.flatlaf.ui.FlatMenuItemBorder|
+20:13732:Menu.arrowIcon|21:13746: |23:13747:=|21:13748: |13:13749:com.formdev.flatlaf.icons.FlatMenuArrowIcon|
+20:13793:Menu.checkIcon|21:13807: |23:13808:=|21:13809: |6:13810:null|
+20:13815:Menu.margin|21:13826: |23:13827:=|21:13828: |17:13829:@menuItemMargin|
+20:13845:Menu.submenuPopupOffsetX|21:13869: |23:13870:=|21:13871: |16:13872:{scaledInteger}|13:13887:-4|
+20:13890:Menu.submenuPopupOffsetY|21:13914: |23:13915:=|21:13916: |16:13917:{scaledInteger}|13:13932:-4|
+20:13935:Menu.opaque|21:13946: |23:13947:=|21:13948: |9:13949:false|
+20:13955:Menu.borderPainted|21:13973: |23:13974:=|21:13975: |9:13976:true|
+20:13981:Menu.background|21:13996: |23:13997:=|21:13998: |17:13999:@menuBackground|
+
+
+1:14017:#---- MenuBar ----|
+
+20:14037:MenuBar.border|21:14051: |23:14052:=|21:14053: |13:14054:com.formdev.flatlaf.ui.FlatMenuBarBorder|
+20:14095:MenuBar.background|21:14113: |23:14114:=|21:14115: |17:14116:@menuBackground|
+20:14132:MenuBar.hoverBackground|21:14155: |23:14156:=|21:14157: |17:14158:@menuHoverBackground|
+20:14179:MenuBar.itemMargins|21:14198: |23:14199:=|21:14200: |10:14201:3|23:14202:,|10:14203:8|23:14204:,|10:14205:3|23:14206:,|10:14207:8|
+20:14209:MenuBar.selectionInsets|21:14232: |23:14233:=|21:14234: |23:14235:$|20:14236:MenuItem.selectionInsets|
+20:14261:MenuBar.selectionEmbeddedInsets|21:14292: |23:14293:=|21:14294: |23:14295:$|20:14296:MenuItem.selectionInsets|
+20:14321:MenuBar.selectionArc|21:14341: |23:14342:=|21:14343: |23:14344:$|20:14345:MenuItem.selectionArc|
+
+
+1:14369:#---- MenuItem ----|
+
+20:14390:MenuItem.border|21:14405: |23:14406:=|21:14407: |13:14408:com.formdev.flatlaf.ui.FlatMenuItemBorder|
+20:14450:MenuItem.arrowIcon|21:14468: |23:14469:=|21:14470: |13:14471:com.formdev.flatlaf.icons.FlatMenuItemArrowIcon|
+20:14519:MenuItem.checkIcon|21:14537: |23:14538:=|21:14539: |6:14540:null|
+20:14545:MenuItem.margin|21:14560: |23:14561:=|21:14562: |17:14563:@menuItemMargin|
+20:14579:MenuItem.opaque|21:14594: |23:14595:=|21:14596: |9:14597:false|
+20:14603:MenuItem.borderPainted|21:14625: |23:14626:=|21:14627: |9:14628:true|
+20:14633:MenuItem.verticallyAlignText|21:14661: |23:14662:=|21:14663: |9:14664:true|
+20:14669:MenuItem.background|21:14688: |23:14689:=|21:14690: |17:14691:@menuBackground|
+20:14707:MenuItem.checkBackground|21:14731: |23:14732:=|21:14733: |17:14734:@menuCheckBackground|
+20:14755:MenuItem.checkMargins|21:14776: |23:14777:=|21:14778: |10:14779:2|23:14780:,|10:14781:2|23:14782:,|10:14783:2|23:14784:,|10:14785:2|
+20:14787:MenuItem.minimumWidth|21:14808: |23:14809:=|21:14810: |10:14811:72|
+20:14814:MenuItem.minimumIconSize|21:14838: |23:14839:=|21:14840: |10:14841:16|23:14843:,|10:14844:16|
+20:14847:MenuItem.iconTextGap|21:14867: |23:14868:=|21:14869: |10:14870:6|
+20:14872:MenuItem.textAcceleratorGap|21:14899: |23:14900:=|21:14901: |10:14902:24|
+20:14905:MenuItem.textNoAcceleratorGap|21:14934: |23:14935:=|21:14936: |10:14937:6|
+20:14939:MenuItem.acceleratorArrowGap|21:14967: |23:14968:=|21:14969: |10:14970:2|
+20:14972:MenuItem.acceleratorDelimiter|21:15001: |23:15002:=|21:15003: |23:15004:"|13:15005:+|23:15006:"|
+20:15008:[mac]MenuItem.acceleratorDelimiter|21:15042: |23:15043:=|21:15044: |23:15045:""|
+20:15048:MenuItem.selectionInsets|21:15072: |23:15073:=|21:15074: |10:15075:0|23:15076:,|10:15077:0|23:15078:,|10:15079:0|23:15080:,|10:15081:0|
+20:15083:MenuItem.selectionArc|21:15104: |23:15105:=|21:15106: |10:15107:0|
+
+1:15110:# for MenuItem.selectionType = underline|
+20:15151:MenuItem.underlineSelectionBackground|21:15188: |23:15189:=|21:15190: |17:15191:@menuHoverBackground|
+20:15212:MenuItem.underlineSelectionCheckBackground|21:15254: |23:15255:=|21:15256: |17:15257:@menuCheckBackground|
+20:15278:MenuItem.underlineSelectionColor|21:15310: |23:15311:=|21:15312: |17:15313:@accentUnderlineColor|
+20:15335:MenuItem.underlineSelectionHeight|21:15368: |23:15369:=|21:15370: |10:15371:3|
+
+
+1:15375:#---- OptionPane ----|
+
+20:15398:OptionPane.border|21:15415: |23:15416:=|21:15417: |8:15418:empty|22:15423:(|10:15424:12|23:15426:,|10:15427:12|23:15429:,|10:15430:12|23:15432:,|10:15433:12|22:15435:)|
+20:15437:OptionPane.messageAreaBorder|21:15465: |23:15466:=|21:15467: |8:15468:empty|22:15473:(|10:15474:0|23:15475:,|10:15476:0|23:15477:,|10:15478:0|23:15479:,|10:15480:0|22:15481:)|
+20:15483:OptionPane.buttonAreaBorder|21:15510: |23:15511:=|21:15512: |8:15513:empty|22:15518:(|10:15519:12|23:15521:,|10:15522:0|23:15523:,|10:15524:0|23:15525:,|10:15526:0|22:15527:)|
+20:15529:OptionPane.messageForeground|21:15557: |23:15558:=|21:15559: |6:15560:null|
+
+20:15566:OptionPane.showIcon|21:15585: |23:15586:=|21:15587: |9:15588:false|
+20:15594:OptionPane.maxCharactersPerLine|21:15625: |23:15626:=|21:15627: |10:15628:80|
+20:15631:OptionPane.iconMessageGap|21:15656: |23:15657:=|21:15658: |10:15659:16|
+20:15662:OptionPane.messagePadding|21:15687: |23:15688:=|21:15689: |10:15690:3|
+20:15692:OptionPane.buttonPadding|21:15716: |23:15717:=|21:15718: |10:15719:8|
+20:15721:OptionPane.buttonMinimumWidth|21:15750: |23:15751:=|21:15752: |16:15753:{scaledInteger}|10:15768:72|
+20:15771:OptionPane.sameSizeButtons|21:15797: |23:15798:=|21:15799: |9:15800:true|
+20:15805:OptionPane.setButtonMargin|21:15831: |23:15832:=|21:15833: |9:15834:false|
+20:15840:OptionPane.buttonOrientation|21:15868: |23:15869:=|21:15870: |10:15871:4|
+20:15873:[mac]OptionPane.isYesLast|21:15898: |23:15899:=|21:15900: |9:15901:true|
+
+20:15907:OptionPane.errorIcon|21:15927: |23:15928:=|21:15929: |13:15930:com.formdev.flatlaf.icons.FlatOptionPaneErrorIcon|
+20:15980:OptionPane.informationIcon|21:16006: |23:16007:=|21:16008: |13:16009:com.formdev.flatlaf.icons.FlatOptionPaneInformationIcon|
+20:16065:OptionPane.questionIcon|21:16088: |23:16089:=|21:16090: |13:16091:com.formdev.flatlaf.icons.FlatOptionPaneQuestionIcon|
+20:16144:OptionPane.warningIcon|21:16166: |23:16167:=|21:16168: |13:16169:com.formdev.flatlaf.icons.FlatOptionPaneWarningIcon|
+
+
+1:16223:#---- PasswordField ----|
+
+20:16249:PasswordField.border|21:16269: |23:16270:=|21:16271: |13:16272:com.formdev.flatlaf.ui.FlatTextBorder|
+20:16310:PasswordField.margin|21:16330: |23:16331:=|21:16332: |17:16333:@componentMargin|
+20:16350:PasswordField.background|21:16374: |23:16375:=|21:16376: |17:16377:@componentBackground|
+20:16398:PasswordField.placeholderForeground|21:16433: |23:16434:=|21:16435: |17:16436:@disabledForeground|
+20:16456:PasswordField.iconTextGap|21:16481: |23:16482:=|21:16483: |10:16484:4|
+20:16486:PasswordField.echoChar|21:16508: |23:16509:=|21:16510: |13:16511:\u2022|
+20:16518:PasswordField.showCapsLock|21:16544: |23:16545:=|21:16546: |9:16547:true|
+20:16552:PasswordField.showRevealButton|21:16582: |23:16583:=|21:16584: |9:16585:false|
+20:16591:PasswordField.capsLockIcon|21:16617: |23:16618:=|21:16619: |13:16620:com.formdev.flatlaf.icons.FlatCapsLockIcon|
+20:16663:PasswordField.revealIcon|21:16687: |23:16688:=|21:16689: |13:16690:com.formdev.flatlaf.icons.FlatRevealIcon|
+
+
+1:16733:#---- Popup ----|
+
+20:16751:Popup.borderCornerRadius|21:16775: |23:16776:=|21:16777: |10:16778:4|
+20:16780:[mac]Popup.roundedBorderWidth|21:16809: |23:16810:=|21:16811: |10:16812:0|
+20:16814:Popup.dropShadowPainted|21:16837: |23:16838:=|21:16839: |9:16840:true|
+20:16845:Popup.dropShadowInsets|21:16867: |23:16868:=|21:16869: |13:16870:-4|23:16872:,|13:16873:-4|23:16875:,|10:16876:4|23:16877:,|10:16878:4|
+
+
+1:16882:#---- PopupMenu ----|
+
+20:16904:PopupMenu.border|21:16920: |23:16921:=|21:16922: |13:16923:com.formdev.flatlaf.ui.FlatPopupMenuBorder|
+20:16966:PopupMenu.borderInsets|21:16988: |23:16989:=|21:16990: |10:16991:4|23:16992:,|10:16993:1|23:16994:,|10:16995:4|23:16996:,|10:16997:1|
+20:16999:PopupMenu.borderCornerRadius|21:17027: |23:17028:=|21:17029: |23:17030:$|20:17031:Popup.borderCornerRadius|
+20:17056:[mac]PopupMenu.roundedBorderWidth|21:17089: |23:17090:=|21:17091: |23:17092:$|20:17093:Popup.roundedBorderWidth|
+20:17118:PopupMenu.background|21:17138: |23:17139:=|21:17140: |17:17141:@menuBackground|
+20:17157:PopupMenu.scrollArrowColor|21:17183: |23:17184:=|21:17185: |17:17186:@buttonArrowColor|
+
+
+1:17206:#---- PopupMenuSeparator ----|
+
+20:17237:PopupMenuSeparator.height|21:17262: |23:17263:=|21:17264: |10:17265:9|
+20:17267:PopupMenuSeparator.stripeWidth|21:17297: |23:17298:=|21:17299: |10:17300:1|
+20:17302:PopupMenuSeparator.stripeIndent|21:17333: |23:17334:=|21:17335: |10:17336:4|
+
+
+1:17340:#---- ProgressBar ----|
+
+20:17364:ProgressBar.border|21:17382: |23:17383:=|21:17384: |13:17385:com.formdev.flatlaf.ui.FlatEmptyBorder|
+20:17424:ProgressBar.arc|21:17439: |23:17440:=|21:17441: |10:17442:4|
+20:17444:ProgressBar.horizontalSize|21:17470: |23:17471:=|21:17472: |10:17473:146|23:17476:,|10:17477:4|
+20:17479:ProgressBar.verticalSize|21:17503: |23:17504:=|21:17505: |10:17506:4|23:17507:,|10:17508:146|
+20:17512:ProgressBar.cycleTime|21:17533: |23:17534:=|21:17535: |10:17536:4000|
+20:17541:ProgressBar.repaintInterval|21:17568: |23:17569:=|21:17570: |10:17571:15|
+20:17574:ProgressBar.font|21:17590: |23:17591:=|21:17592: |13:17593:-2|
+
+
+1:17598:#---- RadioButton ----|
+
+20:17622:RadioButton.border|21:17640: |23:17641:=|21:17642: |13:17643:com.formdev.flatlaf.ui.FlatMarginBorder|
+20:17683:RadioButton.icon|21:17699: |23:17700:=|21:17701: |13:17702:com.formdev.flatlaf.icons.FlatRadioButtonIcon|
+20:17748:RadioButton.icon.centerDiameter|21:17779: |23:17780:=|21:17781: |10:17782:8|
+20:17784:RadioButton.icon[filled].centerDiameter|21:17823: |23:17824:=|21:17825: |10:17826:5|
+20:17828:RadioButton.margin|21:17846: |23:17847:=|21:17848: |10:17849:2|23:17850:,|10:17851:2|23:17852:,|10:17853:2|23:17854:,|10:17855:2|
+20:17857:RadioButton.iconTextGap|21:17880: |23:17881:=|21:17882: |10:17883:4|
+20:17885:RadioButton.rollover|21:17905: |23:17906:=|21:17907: |9:17908:true|
+
+
+1:17915:#---- RadioButtonMenuItem ----|
+
+20:17947:RadioButtonMenuItem.border|21:17973: |23:17974:=|21:17975: |13:17976:com.formdev.flatlaf.ui.FlatMenuItemBorder|
+20:18018:RadioButtonMenuItem.checkIcon|21:18047: |23:18048:=|21:18049: |13:18050:com.formdev.flatlaf.icons.FlatRadioButtonMenuItemIcon|
+20:18104:RadioButtonMenuItem.arrowIcon|21:18133: |23:18134:=|21:18135: |13:18136:com.formdev.flatlaf.icons.FlatMenuItemArrowIcon|
+20:18184:RadioButtonMenuItem.margin|21:18210: |23:18211:=|21:18212: |17:18213:@menuItemMargin|
+20:18229:RadioButtonMenuItem.opaque|21:18255: |23:18256:=|21:18257: |9:18258:false|
+20:18264:RadioButtonMenuItem.borderPainted|21:18297: |23:18298:=|21:18299: |9:18300:true|
+20:18305:RadioButtonMenuItem.background|21:18335: |23:18336:=|21:18337: |17:18338:@menuBackground|
+
+
+1:18356:#---- RootPane ----|
+
+20:18377:RootPane.border|21:18392: |23:18393:=|21:18394: |13:18395:com.formdev.flatlaf.ui.FlatRootPaneUI|23:18432:$|20:18433:FlatWindowBorder|
+20:18450:RootPane.borderDragThickness|21:18478: |23:18479:=|21:18480: |10:18481:6|
+20:18483:RootPane.cornerDragWidth|21:18507: |23:18508:=|21:18509: |10:18510:32|
+20:18513:RootPane.honorFrameMinimumSizeOnResize|21:18551: |23:18552:=|21:18553: |9:18554:false|
+20:18560:RootPane.honorDialogMinimumSizeOnResize|21:18599: |23:18600:=|21:18601: |9:18602:true|
+
+
+1:18609:#---- ScrollBar ----|
+
+20:18631:ScrollBar.width|21:18646: |23:18647:=|21:18648: |10:18649:10|
+20:18652:ScrollBar.minimumButtonSize|21:18679: |23:18680:=|21:18681: |10:18682:12|23:18684:,|10:18685:12|
+20:18688:ScrollBar.minimumThumbSize|21:18714: |23:18715:=|21:18716: |10:18717:18|23:18719:,|10:18720:18|
+20:18723:ScrollBar.maximumThumbSize|21:18749: |23:18750:=|21:18751: |10:18752:100000|23:18758:,|10:18759:100000|
+20:18766:ScrollBar.trackInsets|21:18787: |23:18788:=|21:18789: |10:18790:0|23:18791:,|10:18792:0|23:18793:,|10:18794:0|23:18795:,|10:18796:0|
+20:18798:ScrollBar.thumbInsets|21:18819: |23:18820:=|21:18821: |10:18822:2|23:18823:,|10:18824:2|23:18825:,|10:18826:2|23:18827:,|10:18828:2|
+20:18830:ScrollBar.trackArc|21:18848: |23:18849:=|21:18850: |10:18851:0|
+20:18853:ScrollBar.thumbArc|21:18871: |23:18872:=|21:18873: |10:18874:999|
+20:18878:ScrollBar.hoverThumbWithTrack|21:18907: |23:18908:=|21:18909: |9:18910:false|
+20:18916:ScrollBar.pressedThumbWithTrack|21:18947: |23:18948:=|21:18949: |9:18950:false|
+20:18956:ScrollBar.showButtons|21:18977: |23:18978:=|21:18979: |9:18980:false|
+20:18986:ScrollBar.squareButtons|21:19009: |23:19010:=|21:19011: |9:19012:false|
+20:19018:ScrollBar.buttonArrowColor|21:19044: |23:19045:=|21:19046: |17:19047:@buttonArrowColor|
+20:19065:ScrollBar.buttonDisabledArrowColor|21:19099: |23:19100:=|21:19101: |17:19102:@buttonDisabledArrowColor|
+20:19128:ScrollBar.allowsAbsolutePositioning|21:19163: |23:19164:=|21:19165: |9:19166:true|
+
+20:19172:[mac]ScrollBar.hoverThumbWithTrack|21:19206: |23:19207:=|21:19208: |9:19209:true|
+
+
+1:19216:#---- ScrollPane ----|
+
+20:19239:ScrollPane.border|21:19256: |23:19257:=|21:19258: |13:19259:com.formdev.flatlaf.ui.FlatScrollPaneBorder|
+20:19303:ScrollPane.background|21:19324: |23:19325:=|21:19326: |23:19327:$|20:19328:ScrollBar.track|
+20:19344:ScrollPane.fillUpperCorner|21:19370: |23:19371:=|21:19372: |9:19373:true|
+20:19378:ScrollPane.smoothScrolling|21:19404: |23:19405:=|21:19406: |9:19407:true|
+20:19412:ScrollPane.arc|21:19426: |23:19427:=|21:19428: |10:19429:0|
+1:19431:#ScrollPane.List.arc = -1|
+1:19457:#ScrollPane.Table.arc = -1|
+1:19484:#ScrollPane.TextComponent.arc = -1|
+1:19519:#ScrollPane.Tree.arc = -1|
+
+
+1:19547:#---- SearchField ----|
+
+20:19571:SearchField.searchIconColor|21:19598: |23:19599:=|21:19600: |8:19601:fade|22:19605:(|20:19606:Actions.GreyInline|23:19624:,|10:19625:90|23:19627:%,|8:19629:lazy|22:19633:)|
+20:19635:SearchField.searchIconHoverColor|21:19667: |23:19668:=|21:19669: |8:19670:fade|22:19674:(|20:19675:Actions.GreyInline|23:19693:,|10:19694:70|23:19696:%,|8:19698:lazy|22:19702:)|
+20:19704:SearchField.searchIconPressedColor|21:19738: |23:19739:=|21:19740: |8:19741:fade|22:19745:(|20:19746:Actions.GreyInline|23:19764:,|10:19765:50|23:19767:%,|8:19769:lazy|22:19773:)|
+
+20:19776:SearchField.clearIconColor|21:19802: |23:19803:=|21:19804: |8:19805:fade|22:19809:(|20:19810:Actions.GreyInline|23:19828:,|10:19829:50|23:19831:%,|8:19833:lazy|22:19837:)|
+20:19839:SearchField.clearIconHoverColor|21:19870: |23:19871:=|21:19872: |23:19873:$|20:19874:SearchField.clearIconColor|
+20:19901:SearchField.clearIconPressedColor|21:19934: |23:19935:=|21:19936: |8:19937:fade|22:19941:(|20:19942:Actions.GreyInline|23:19960:,|10:19961:80|23:19963:%,|8:19965:lazy|22:19969:)|
+
+
+1:19973:#---- Separator ----|
+
+20:19995:Separator.height|21:20011: |23:20012:=|21:20013: |10:20014:3|
+20:20016:Separator.stripeWidth|21:20037: |23:20038:=|21:20039: |10:20040:1|
+20:20042:Separator.stripeIndent|21:20064: |23:20065:=|21:20066: |10:20067:1|
+
+
+1:20071:#---- Slider ----|
+
+20:20090:Slider.focusInsets|21:20108: |23:20109:=|21:20110: |10:20111:0|23:20112:,|10:20113:0|23:20114:,|10:20115:0|23:20116:,|10:20117:0|
+20:20119:Slider.trackWidth|21:20136: |23:20137:=|21:20138: |10:20139:2|
+20:20141:Slider.thumbSize|21:20157: |23:20158:=|21:20159: |10:20160:12|23:20162:,|10:20163:12|
+20:20166:Slider.focusWidth|21:20183: |23:20184:=|21:20185: |10:20186:4|
+20:20188:Slider.trackArc|21:20203: |23:20204:=|21:20205: |10:20206:999|
+20:20210:Slider.thumbArc|21:20225: |23:20226:=|21:20227: |10:20228:999|
+
+
+1:20234:#---- Spinner ----|
+
+20:20254:Spinner.border|21:20268: |23:20269:=|21:20270: |13:20271:com.formdev.flatlaf.ui.FlatRoundBorder|
+20:20310:Spinner.background|21:20328: |23:20329:=|21:20330: |17:20331:@componentBackground|
+20:20352:Spinner.buttonBackground|21:20376: |23:20377:=|21:20378: |8:20379:darken|22:20385:(|23:20386:$|20:20387:Spinner.background|23:20405:,|10:20406:2|23:20407:%|22:20408:)|
+20:20410:Spinner.buttonSeparatorColor|21:20438: |23:20439:=|21:20440: |23:20441:$|20:20442:Component.borderColor|
+20:20464:Spinner.buttonDisabledSeparatorColor|21:20500: |23:20501:=|21:20502: |23:20503:$|20:20504:Component.disabledBorderColor|
+20:20534:Spinner.buttonArrowColor|21:20558: |23:20559:=|21:20560: |17:20561:@buttonArrowColor|
+20:20579:Spinner.buttonDisabledArrowColor|21:20611: |23:20612:=|21:20613: |17:20614:@buttonDisabledArrowColor|
+20:20640:Spinner.buttonHoverArrowColor|21:20669: |23:20670:=|21:20671: |17:20672:@buttonHoverArrowColor|
+20:20695:Spinner.buttonPressedArrowColor|21:20726: |23:20727:=|21:20728: |17:20729:@buttonPressedArrowColor|
+20:20754:Spinner.padding|21:20769: |23:20770:=|21:20771: |17:20772:@componentMargin|
+20:20789:Spinner.editorBorderPainted|21:20816: |23:20817:=|21:20818: |9:20819:false|
+1:20825:# allowed values: button or none|
+20:20858:Spinner.buttonStyle|21:20877: |23:20878:=|21:20879: |13:20880:button|
+
+
+1:20889:#---- SplitPane ----|
+
+20:20911:SplitPane.dividerSize|21:20932: |23:20933:=|21:20934: |10:20935:5|
+20:20937:SplitPane.continuousLayout|21:20963: |23:20964:=|21:20965: |9:20966:true|
+20:20971:SplitPane.border|21:20987: |23:20988:=|21:20989: |6:20990:null|
+20:20995:SplitPane.centerOneTouchButtons|21:21026: |23:21027:=|21:21028: |9:21029:true|
+20:21034:SplitPane.oneTouchButtonSize|21:21062: |23:21063:=|21:21064: |16:21065:{scaledInteger}|10:21080:6|
+20:21082:SplitPane.oneTouchButtonOffset|21:21112: |23:21113:=|21:21114: |16:21115:{scaledInteger}|10:21130:2|
+
+20:21133:SplitPaneDivider.border|21:21156: |23:21157:=|21:21158: |6:21159:null|
+20:21164:SplitPaneDivider.oneTouchArrowColor|21:21199: |23:21200:=|21:21201: |17:21202:@buttonArrowColor|
+20:21220:SplitPaneDivider.oneTouchHoverArrowColor|21:21260: |23:21261:=|21:21262: |17:21263:@buttonHoverArrowColor|
+20:21286:SplitPaneDivider.oneTouchPressedArrowColor|21:21328: |23:21329:=|21:21330: |17:21331:@buttonPressedArrowColor|
+1:21356:# allowed values: leading, center or trailing|
+20:21402:SplitPaneDivider.oneTouchButtonsPlacement|21:21443: |23:21444:=|21:21445: |13:21446:leading|
+1:21454:# allowed values: grip or plain|
+20:21486:SplitPaneDivider.style|21:21508: |23:21509:=|21:21510: |13:21511:grip|
+20:21516:SplitPaneDivider.gripColor|21:21542: |23:21543:=|21:21544: |17:21545:@icon|
+20:21551:SplitPaneDivider.gripDotCount|21:21580: |23:21581:=|21:21582: |10:21583:3|
+20:21585:SplitPaneDivider.gripDotSize|21:21613: |23:21614:=|21:21615: |10:21616:3|
+20:21618:SplitPaneDivider.gripGap|21:21642: |23:21643:=|21:21644: |10:21645:2|
+
+
+1:21649:#---- TabbedPane ----|
+
+20:21672:TabbedPane.tabHeight|21:21692: |23:21693:=|21:21694: |10:21695:32|
+20:21698:TabbedPane.tabSelectionHeight|21:21727: |23:21728:=|21:21729: |10:21730:3|
+20:21732:TabbedPane.cardTabSelectionHeight|21:21765: |23:21766:=|21:21767: |10:21768:3|
+20:21770:TabbedPane.tabArc|21:21787: |23:21788:=|21:21789: |10:21790:0|
+20:21792:TabbedPane.tabSelectionArc|21:21818: |23:21819:=|21:21820: |10:21821:0|
+20:21823:TabbedPane.cardTabArc|21:21844: |23:21845:=|21:21846: |10:21847:12|
+20:21850:TabbedPane.selectedInsets|21:21875: |23:21876:=|21:21877: |10:21878:0|23:21879:,|10:21880:0|23:21881:,|10:21882:0|23:21883:,|10:21884:0|
+20:21886:TabbedPane.tabSelectionInsets|21:21915: |23:21916:=|21:21917: |10:21918:0|23:21919:,|10:21920:0|23:21921:,|10:21922:0|23:21923:,|10:21924:0|
+20:21926:TabbedPane.contentSeparatorHeight|21:21959: |23:21960:=|21:21961: |10:21962:1|
+20:21964:TabbedPane.showTabSeparators|21:21992: |23:21993:=|21:21994: |9:21995:false|
+20:22001:TabbedPane.tabSeparatorsFullHeight|21:22035: |23:22036:=|21:22037: |9:22038:false|
+20:22044:TabbedPane.hasFullBorder|21:22068: |23:22069:=|21:22070: |9:22071:false|
+20:22077:TabbedPane.tabInsets|21:22097: |23:22098:=|21:22099: |10:22100:4|23:22101:,|10:22102:12|23:22104:,|10:22105:4|23:22106:,|10:22107:12|
+20:22110:TabbedPane.tabAreaInsets|21:22134: |23:22135:=|21:22136: |10:22137:0|23:22138:,|10:22139:0|23:22140:,|10:22141:0|23:22142:,|10:22143:0|
+20:22145:TabbedPane.selectedTabPadInsets|21:22176: |23:22177:=|21:22178: |10:22179:0|23:22180:,|10:22181:0|23:22182:,|10:22183:0|23:22184:,|10:22185:0|
+20:22187:TabbedPane.tabRunOverlay|21:22211: |23:22212:=|21:22213: |10:22214:0|
+20:22216:TabbedPane.tabsOverlapBorder|21:22244: |23:22245:=|21:22246: |9:22247:false|
+20:22253:TabbedPane.disabledForeground|21:22282: |23:22283:=|21:22284: |17:22285:@disabledForeground|
+20:22305:TabbedPane.shadow|21:22322: |23:22323:=|21:22324: |17:22325:@background|
+20:22337:TabbedPane.contentBorderInsets|21:22367: |23:22368:=|21:22369: |6:22370:null|
+1:22375:# allowed values: moreTabsButton or arrowButtons|
+20:22424:TabbedPane.hiddenTabsNavigation|21:22455: |23:22456:=|21:22457: |13:22458:moreTabsButton|
+1:22473:# allowed values: leading, trailing, center or fill|
+20:22525:TabbedPane.tabAreaAlignment|21:22552: |23:22553:=|21:22554: |13:22555:leading|
+1:22563:# allowed values: leading, trailing or center|
+20:22609:TabbedPane.tabAlignment|21:22632: |23:22633:=|21:22634: |13:22635:center|
+1:22642:# allowed values: preferred, equal, compact or iconsOnly|
+20:22699:TabbedPane.tabWidthMode|21:22722: |23:22723:=|21:22724: |13:22725:preferred|
+1:22735:# allowed values: none, auto, left or right|
+20:22779:TabbedPane.tabRotation|21:22801: |23:22802:=|21:22803: |13:22804:none|
+
+1:22810:# allowed values: underlined or card|
+20:22847:TabbedPane.tabType|21:22865: |23:22866:=|21:22867: |13:22868:underlined|
+
+1:22880:# allowed values: chevron or triangle|
+20:22918:TabbedPane.arrowType|21:22938: |23:22939:=|21:22940: |13:22941:chevron|
+20:22949:TabbedPane.buttonInsets|21:22972: |23:22973:=|21:22974: |10:22975:2|23:22976:,|10:22977:1|23:22978:,|10:22979:2|23:22980:,|10:22981:1|
+20:22983:TabbedPane.buttonArc|21:23003: |23:23004:=|21:23005: |23:23006:$|20:23007:Button.arc|
+
+1:23019:# allowed values: wrap or scroll|
+1:23052:#TabbedPane.tabLayoutPolicy = scroll|
+1:23089:# allowed values: never or asNeeded |
+20:23126:TabbedPane.tabsPopupPolicy|21:23152: |23:23153:=|21:23154: |13:23155:asNeeded|
+1:23164:# allowed values: never, asNeeded or asNeededSingle|
+20:23216:TabbedPane.scrollButtonsPolicy|21:23246: |23:23247:=|21:23248: |13:23249:asNeededSingle|
+1:23264:# allowed values: both or trailing|
+20:23299:TabbedPane.scrollButtonsPlacement|21:23332: |23:23333:=|21:23334: |13:23335:both|
+
+20:23341:TabbedPane.closeIcon|21:23361: |23:23362:=|21:23363: |13:23364:com.formdev.flatlaf.icons.FlatTabbedPaneCloseIcon|
+20:23414:TabbedPane.closeSize|21:23434: |23:23435:=|21:23436: |10:23437:16|23:23439:,|10:23440:16|
+20:23443:TabbedPane.closeArc|21:23462: |23:23463:=|21:23464: |10:23465:4|
+20:23467:TabbedPane.closeCrossPlainSize|21:23497: |23:23498:=|21:23499: |10:23500:7.5|
+20:23504:TabbedPane.closeCrossFilledSize|21:23535: |23:23536:=|21:23537: |23:23538:$|20:23539:TabbedPane.closeCrossPlainSize|
+20:23570:TabbedPane.closeCrossLineWidth|21:23600: |23:23601:=|21:23602: |10:23603:1|
+
+
+1:23607:#---- Table ----|
+
+20:23625:Table.rowHeight|21:23640: |23:23641:=|21:23642: |10:23643:20|
+20:23646:Table.showHorizontalLines|21:23671: |23:23672:=|21:23673: |9:23674:false|
+20:23680:Table.showVerticalLines|21:23703: |23:23704:=|21:23705: |9:23706:false|
+20:23712:Table.showTrailingVerticalLine|21:23742: |23:23743:=|21:23744: |9:23745:false|
+20:23751:Table.paintOutsideAlternateRows|21:23782: |23:23783:=|21:23784: |9:23785:false|
+20:23791:Table.editorSelectAllOnStartEditing|21:23826: |23:23827:=|21:23828: |9:23829:true|
+20:23834:Table.consistentHomeEndKeyBehavior|21:23868: |23:23869:=|21:23870: |9:23871:true|
+20:23876:Table.intercellSpacing|21:23898: |23:23899:=|21:23900: |10:23901:0|23:23902:,|10:23903:0|
+20:23905:Table.scrollPaneBorder|21:23927: |23:23928:=|21:23929: |13:23930:com.formdev.flatlaf.ui.FlatScrollPaneBorder|
+20:23974:Table.ascendingSortIcon|21:23997: |23:23998:=|21:23999: |13:24000:com.formdev.flatlaf.icons.FlatAscendingSortIcon|
+20:24048:Table.descendingSortIcon|21:24072: |23:24073:=|21:24074: |13:24075:com.formdev.flatlaf.icons.FlatDescendingSortIcon|
+20:24124:Table.sortIconColor|21:24143: |23:24144:=|21:24145: |17:24146:@icon|
+20:24152:Table.cellMargins|21:24169: |23:24170:=|21:24171: |10:24172:2|23:24173:,|10:24174:3|23:24175:,|10:24176:2|23:24177:,|10:24178:3|
+20:24180:Table.cellFocusColor|21:24200: |23:24201:=|21:24202: |17:24203:@cellFocusColor|
+20:24219:Table.cellNoFocusBorder|21:24242: |23:24243:=|21:24244: |13:24245:com.formdev.flatlaf.ui.FlatTableCellBorder|23:24287:$|20:24288:Default|
+20:24296:Table.focusCellHighlightBorder|21:24326: |23:24327:=|21:24328: |13:24329:com.formdev.flatlaf.ui.FlatTableCellBorder|23:24371:$|20:24372:Focused|
+20:24380:Table.focusSelectedCellHighlightBorder|21:24418: |23:24419:=|21:24420: |13:24421:com.formdev.flatlaf.ui.FlatTableCellBorder|23:24463:$|20:24464:Selected|
+20:24473:Table.focusCellBackground|21:24498: |23:24499:=|21:24500: |23:24501:$|20:24502:Table.background|
+20:24519:Table.focusCellForeground|21:24544: |23:24545:=|21:24546: |23:24547:$|20:24548:Table.foreground|
+20:24565:Table.background|21:24581: |23:24582:=|21:24583: |17:24584:@componentBackground|
+20:24605:Table.selectionInactiveBackground|21:24638: |23:24639:=|21:24640: |17:24641:@selectionInactiveBackground|
+20:24670:Table.selectionInactiveForeground|21:24703: |23:24704:=|21:24705: |17:24706:@selectionInactiveForeground|
+20:24735:Table.dropCellBackground|21:24759: |23:24760:=|21:24761: |17:24762:@dropCellBackground|
+20:24782:Table.dropCellForeground|21:24806: |23:24807:=|21:24808: |17:24809:@dropCellForeground|
+20:24829:Table.dropLineColor|21:24848: |23:24849:=|21:24850: |17:24851:@dropLineColor|
+20:24866:Table.dropLineShortColor|21:24890: |23:24891:=|21:24892: |17:24893:@dropLineShortColor|
+
+
+1:24915:#---- TableHeader ----|
+
+20:24939:TableHeader.height|21:24957: |23:24958:=|21:24959: |10:24960:25|
+20:24963:TableHeader.cellBorder|21:24985: |23:24986:=|21:24987: |13:24988:com.formdev.flatlaf.ui.FlatTableHeaderBorder|
+20:25033:TableHeader.cellMargins|21:25056: |23:25057:=|21:25058: |10:25059:2|23:25060:,|10:25061:3|23:25062:,|10:25063:2|23:25064:,|10:25065:3|
+20:25067:TableHeader.focusCellBackground|21:25098: |23:25099:=|21:25100: |23:25101:$|20:25102:TableHeader.background|
+20:25125:TableHeader.background|21:25147: |23:25148:=|21:25149: |17:25150:@componentBackground|
+20:25171:TableHeader.showTrailingVerticalLine|21:25207: |23:25208:=|21:25209: |9:25210:false|
+
+
+1:25218:#---- TextArea ----|
+
+20:25239:TextArea.border|21:25254: |23:25255:=|21:25256: |13:25257:com.formdev.flatlaf.ui.FlatMarginBorder|
+20:25297:TextArea.margin|21:25312: |23:25313:=|21:25314: |17:25315:@componentMargin|
+20:25332:TextArea.background|21:25351: |23:25352:=|21:25353: |17:25354:@componentBackground|
+
+
+1:25377:#---- TextComponent ----|
+
+1:25403:# allowed values: never, once or always|
+20:25443:TextComponent.selectAllOnFocusPolicy|21:25479: |23:25480:=|21:25481: |13:25482:once|
+20:25487:TextComponent.selectAllOnMouseClick|21:25522: |23:25523:=|21:25524: |9:25525:false|
+20:25531:TextComponent.arc|21:25548: |23:25549:=|21:25550: |10:25551:0|
+
+
+1:25555:#---- TextField ----|
+
+20:25577:TextField.border|21:25593: |23:25594:=|21:25595: |13:25596:com.formdev.flatlaf.ui.FlatTextBorder|
+20:25634:TextField.margin|21:25650: |23:25651:=|21:25652: |17:25653:@componentMargin|
+20:25670:TextField.background|21:25690: |23:25691:=|21:25692: |17:25693:@componentBackground|
+20:25714:TextField.placeholderForeground|21:25745: |23:25746:=|21:25747: |17:25748:@disabledForeground|
+20:25768:TextField.iconTextGap|21:25789: |23:25790:=|21:25791: |10:25792:4|
+
+
+1:25796:#---- TextPane ----|
+
+20:25817:TextPane.border|21:25832: |23:25833:=|21:25834: |13:25835:com.formdev.flatlaf.ui.FlatMarginBorder|
+20:25875:TextPane.margin|21:25890: |23:25891:=|21:25892: |17:25893:@componentMargin|
+20:25910:TextPane.background|21:25929: |23:25930:=|21:25931: |17:25932:@componentBackground|
+
+
+1:25955:#---- TitledBorder ----|
+
+20:25980:TitledBorder.titleColor|21:26003: |23:26004:=|21:26005: |17:26006:@foreground|
+20:26018:TitledBorder.border|21:26037: |23:26038:=|21:26039: |8:26040:line|22:26044:(|23:26045:$|20:26046:Separator.foreground|22:26066:)|
+
+
+1:26070:#---- TitlePane ----|
+
+20:26092:TitlePane.useWindowDecorations|21:26122: |23:26123:=|21:26124: |9:26125:true|
+20:26130:TitlePane.menuBarEmbedded|21:26155: |23:26156:=|21:26157: |9:26158:true|
+20:26163:TitlePane.unifiedBackground|21:26190: |23:26191:=|21:26192: |9:26193:true|
+20:26198:TitlePane.showIcon|21:26216: |23:26217:=|21:26218: |9:26219:true|
+20:26224:TitlePane.showIconInDialogs|21:26251: |23:26252:=|21:26253: |9:26254:true|
+20:26259:TitlePane.noIconLeftGap|21:26282: |23:26283:=|21:26284: |10:26285:8|
+20:26287:TitlePane.iconSize|21:26305: |23:26306:=|21:26307: |10:26308:16|23:26310:,|10:26311:16|
+20:26314:TitlePane.iconMargins|21:26335: |23:26336:=|21:26337: |10:26338:3|23:26339:,|10:26340:8|23:26341:,|10:26342:3|23:26343:,|10:26344:8|
+20:26346:TitlePane.titleMargins|21:26368: |23:26369:=|21:26370: |10:26371:3|23:26372:,|10:26373:0|23:26374:,|10:26375:3|23:26376:,|10:26377:0|
+20:26379:TitlePane.titleMinimumWidth|21:26406: |23:26407:=|21:26408: |10:26409:60|
+20:26412:TitlePane.buttonSize|21:26432: |23:26433:=|21:26434: |10:26435:44|23:26437:,|10:26438:30|
+20:26441:TitlePane.buttonInsets|21:26463: |23:26464:=|21:26465: |10:26466:0|23:26467:,|10:26468:0|23:26469:,|10:26470:0|23:26471:,|10:26472:0|
+20:26474:TitlePane.buttonArc|21:26493: |23:26494:=|21:26495: |10:26496:0|
+20:26498:TitlePane.buttonMinimumWidth|21:26526: |23:26527:=|21:26528: |10:26529:30|
+20:26532:TitlePane.buttonMaximizedHeight|21:26563: |23:26564:=|21:26565: |10:26566:22|
+20:26569:TitlePane.buttonSymbolHeight|21:26597: |23:26598:=|21:26599: |10:26600:10|
+20:26603:TitlePane.buttonsGap|21:26623: |23:26624:=|21:26625: |10:26626:0|
+20:26628:TitlePane.buttonsMargins|21:26652: |23:26653:=|21:26654: |10:26655:0|23:26656:,|10:26657:0|23:26658:,|10:26659:0|23:26660:,|10:26661:0|
+20:26663:TitlePane.buttonsFillVertically|21:26694: |23:26695:=|21:26696: |9:26697:true|
+20:26702:TitlePane.centerTitle|21:26723: |23:26724:=|21:26725: |9:26726:false|
+20:26732:TitlePane.centerTitleIfMenuBarEmbedded|21:26770: |23:26771:=|21:26772: |9:26773:true|
+20:26778:TitlePane.showIconBesideTitle|21:26807: |23:26808:=|21:26809: |9:26810:false|
+20:26816:TitlePane.menuBarTitleGap|21:26841: |23:26842:=|21:26843: |10:26844:40|
+20:26847:TitlePane.menuBarTitleMinimumGap|21:26879: |23:26880:=|21:26881: |10:26882:12|
+20:26885:TitlePane.closeIcon|21:26904: |23:26905:=|21:26906: |13:26907:com.formdev.flatlaf.icons.FlatWindowCloseIcon|
+20:26953:TitlePane.iconifyIcon|21:26974: |23:26975:=|21:26976: |13:26977:com.formdev.flatlaf.icons.FlatWindowIconifyIcon|
+20:27025:TitlePane.maximizeIcon|21:27047: |23:27048:=|21:27049: |13:27050:com.formdev.flatlaf.icons.FlatWindowMaximizeIcon|
+20:27099:TitlePane.restoreIcon|21:27120: |23:27121:=|21:27122: |13:27123:com.formdev.flatlaf.icons.FlatWindowRestoreIcon|
+
+20:27172:TitlePane.background|21:27192: |23:27193:=|21:27194: |23:27195:$|20:27196:MenuBar.background|
+20:27215:TitlePane.inactiveBackground|21:27243: |23:27244:=|21:27245: |23:27246:$|20:27247:TitlePane.background|
+20:27268:TitlePane.foreground|21:27288: |23:27289:=|21:27290: |17:27291:@foreground|
+20:27303:TitlePane.inactiveForeground|21:27331: |23:27332:=|21:27333: |17:27334:@disabledForeground|
+
+20:27355:TitlePane.closeHoverBackground|21:27385: |23:27386:=|21:27387: |12:27388:#c42b1c|
+20:27396:TitlePane.closePressedBackground|21:27428: |23:27429:=|21:27430: |8:27431:fade|22:27435:(|23:27436:$|20:27437:TitlePane.closeHoverBackground|23:27467:,|10:27468:90|23:27470:%|22:27471:)|
+20:27473:TitlePane.closeHoverForeground|21:27503: |23:27504:=|21:27505: |12:27506:#fff|
+20:27511:TitlePane.closePressedForeground|21:27543: |23:27544:=|21:27545: |12:27546:#fff|
+
+1:27552:# window style "small"|
+20:27575:TitlePane.small.font|21:27595: |23:27596:=|21:27597: |13:27598:-1|
+20:27601:TitlePane.small.showIcon|21:27625: |23:27626:=|21:27627: |9:27628:false|
+20:27634:TitlePane.small.buttonSize|21:27660: |23:27661:=|21:27662: |10:27663:30|23:27665:,|10:27666:20|
+20:27669:TitlePane.small.buttonSymbolHeight|21:27703: |23:27704:=|21:27705: |10:27706:8|
+20:27708:TitlePane.small.closeIcon|21:27733: |23:27734:=|21:27735: |13:27736:com.formdev.flatlaf.icons.FlatWindowCloseIcon|23:27781:,|21:27782: |13:27783:small|
+20:27789:TitlePane.small.iconifyIcon|21:27816: |23:27817:=|21:27818: |13:27819:com.formdev.flatlaf.icons.FlatWindowIconifyIcon|23:27866:,|21:27867: |13:27868:small|
+20:27874:TitlePane.small.maximizeIcon|21:27902: |23:27903:=|21:27904: |13:27905:com.formdev.flatlaf.icons.FlatWindowMaximizeIcon|23:27953:,|21:27954: |13:27955:small|
+20:27961:TitlePane.small.restoreIcon|21:27988: |23:27989:=|21:27990: |13:27991:com.formdev.flatlaf.icons.FlatWindowRestoreIcon|23:28038:,|21:28039: |13:28040:small|
+
+1:28047:# Linux|
+20:28055:[linux]TitlePane.buttonSize|21:28082: |23:28083:=|21:28084: |10:28085:26|23:28087:,|10:28088:26|
+20:28091:[linux]TitlePane.buttonInsets|21:28120: |23:28121:=|21:28122: |10:28123:2|23:28124:,|10:28125:2|23:28126:,|10:28127:2|23:28128:,|10:28129:2|
+20:28131:[linux]TitlePane.buttonArc|21:28157: |23:28158:=|21:28159: |10:28160:999|
+20:28164:[linux]TitlePane.buttonMaximizedHeight|21:28202: |23:28203:=|21:28204: |13:28205:-1|
+20:28208:[linux]TitlePane.buttonSymbolHeight|21:28243: |23:28244:=|21:28245: |10:28246:8|
+20:28248:[linux]TitlePane.buttonsGap|21:28275: |23:28276:=|21:28277: |10:28278:8|
+20:28280:[linux]TitlePane.buttonsMargins|21:28311: |23:28312:=|21:28313: |10:28314:4|23:28315:,|10:28316:4|23:28317:,|10:28318:4|23:28319:,|10:28320:4|
+20:28322:[linux]TitlePane.buttonsFillVertically|21:28360: |23:28361:=|21:28362: |9:28363:false|
+20:28369:[linux]TitlePane.small.buttonSize|21:28402: |23:28403:=|21:28404: |10:28405:20|23:28407:,|10:28408:20|
+20:28411:[linux]TitlePane.small.buttonInsets|21:28446: |23:28447:=|21:28448: |10:28449:1|23:28450:,|10:28451:1|23:28452:,|10:28453:1|23:28454:,|10:28455:1|
+20:28457:[linux]TitlePane.small.buttonSymbolHeight|21:28498: |23:28499:=|21:28500: |10:28501:6|
+20:28503:[linux]TitlePane.small.buttonsGap|21:28536: |23:28537:=|21:28538: |10:28539:4|
+20:28541:[linux]TitlePane.small.buttonsMargins|21:28578: |23:28579:=|21:28580: |10:28581:2|23:28582:,|10:28583:2|23:28584:,|10:28585:2|23:28586:,|10:28587:2|
+20:28589:[linux]TitlePane.closeBackground|21:28621: |23:28622:=|21:28623: |23:28624:$|20:28625:|13:28625:?TitlePane.buttonBackground|
+20:28653:[linux]TitlePane.closeInactiveBackground|21:28693: |23:28694:=|21:28695: |23:28696:$|20:28697:|13:28697:?TitlePane.buttonInactiveBackground|
+20:28733:[linux]TitlePane.closeHoverBackground|21:28770: |23:28771:=|21:28772: |23:28773:$|20:28774:|13:28774:?TitlePane.buttonHoverBackground|
+20:28807:[linux]TitlePane.closePressedBackground|21:28846: |23:28847:=|21:28848: |23:28849:$|20:28850:|13:28850:?TitlePane.buttonPressedBackground|
+20:28885:[linux]TitlePane.closeHoverForeground|21:28922: |23:28923:=|21:28924: |23:28925:$|20:28926:|13:28926:?TitlePane.foreground|
+20:28948:[linux]TitlePane.closePressedForeground|21:28987: |23:28988:=|21:28989: |23:28990:$|20:28991:|13:28991:?TitlePane.foreground|
+
+
+1:29015:#---- ToggleButton ----|
+
+20:29040:ToggleButton.border|21:29059: |23:29060:=|21:29061: |23:29062:$|20:29063:Button.border|
+20:29077:ToggleButton.margin|21:29096: |23:29097:=|21:29098: |23:29099:$|20:29100:Button.margin|
+20:29114:ToggleButton.iconTextGap|21:29138: |23:29139:=|21:29140: |23:29141:$|20:29142:Button.iconTextGap|
+20:29161:ToggleButton.rollover|21:29182: |23:29183:=|21:29184: |23:29185:$|20:29186:Button.rollover|
+
+20:29203:ToggleButton.background|21:29226: |23:29227:=|21:29228: |23:29229:$|20:29230:Button.background|
+20:29248:ToggleButton.pressedBackground|21:29278: |23:29279:=|21:29280: |23:29281:$|20:29282:Button.pressedBackground|
+20:29307:ToggleButton.selectedForeground|21:29338: |23:29339:=|21:29340: |23:29341:$|20:29342:ToggleButton.foreground|
+
+20:29367:ToggleButton.toolbar.hoverBackground|21:29403: |23:29404:=|21:29405: |23:29406:$|20:29407:Button.toolbar.hoverBackground|
+20:29438:ToggleButton.toolbar.pressedBackground|21:29476: |23:29477:=|21:29478: |23:29479:$|20:29480:Button.toolbar.pressedBackground|
+
+1:29514:# button type "tab"|
+20:29534:ToggleButton.tab.underlineHeight|21:29566: |23:29567:=|21:29568: |10:29569:2|
+20:29571:ToggleButton.tab.underlineColor|21:29602: |23:29603:=|21:29604: |23:29605:$|20:29606:TabbedPane.underlineColor|
+20:29632:ToggleButton.tab.disabledUnderlineColor|21:29671: |23:29672:=|21:29673: |23:29674:$|20:29675:TabbedPane.disabledUnderlineColor|
+20:29709:ToggleButton.tab.selectedBackground|21:29744: |23:29745:=|21:29746: |23:29747:$|20:29748:|13:29748:?TabbedPane.selectedBackground|
+20:29779:ToggleButton.tab.selectedForeground|21:29814: |23:29815:=|21:29816: |23:29817:$|20:29818:|13:29818:?TabbedPane.selectedForeground|
+20:29849:ToggleButton.tab.hoverBackground|21:29881: |23:29882:=|21:29883: |23:29884:$|20:29885:TabbedPane.hoverColor|
+20:29907:ToggleButton.tab.focusBackground|21:29939: |23:29940:=|21:29941: |23:29942:$|20:29943:TabbedPane.focusColor|
+
+
+1:29967:#---- ToolBar ----|
+
+20:29987:ToolBar.border|21:30001: |23:30002:=|21:30003: |13:30004:com.formdev.flatlaf.ui.FlatToolBarBorder|
+20:30045:ToolBar.borderMargins|21:30066: |23:30067:=|21:30068: |10:30069:2|23:30070:,|10:30071:2|23:30072:,|10:30073:2|23:30074:,|10:30075:2|
+20:30077:ToolBar.isRollover|21:30095: |23:30096:=|21:30097: |9:30098:true|
+20:30103:ToolBar.focusableButtons|21:30127: |23:30128:=|21:30129: |9:30130:false|
+20:30136:ToolBar.arrowKeysOnlyNavigation|21:30167: |23:30168:=|21:30169: |9:30170:true|
+20:30175:ToolBar.hoverButtonGroupArc|21:30202: |23:30203:=|21:30204: |10:30205:8|
+20:30207:ToolBar.floatable|21:30224: |23:30225:=|21:30226: |9:30227:false|
+20:30233:ToolBar.gripColor|21:30250: |23:30251:=|21:30252: |17:30253:@icon|
+20:30259:ToolBar.dockingBackground|21:30284: |23:30285:=|21:30286: |8:30287:darken|22:30293:(|23:30294:$|20:30295:ToolBar.background|23:30313:,|10:30314:5|23:30315:%|22:30316:)|
+20:30318:ToolBar.dockingForeground|21:30343: |23:30344:=|21:30345: |23:30346:$|20:30347:Component.borderColor|
+20:30369:ToolBar.floatingBackground|21:30395: |23:30396:=|21:30397: |23:30398:$|20:30399:ToolBar.background|
+20:30418:ToolBar.floatingForeground|21:30444: |23:30445:=|21:30446: |23:30447:$|20:30448:Component.borderColor|
+
+20:30471:ToolBar.separatorSize|21:30492: |23:30493:=|21:30494: |6:30495:null|
+20:30500:ToolBar.separatorWidth|21:30522: |23:30523:=|21:30524: |10:30525:7|
+20:30527:ToolBar.separatorColor|21:30549: |23:30550:=|21:30551: |23:30552:$|20:30553:Separator.foreground|
+
+1:30575:# not used in FlatLaf; intended for custom components in toolbar|
+1:30640:# https://github.com/JFormDesigner/FlatLaf/issues/56#issuecomment-586297814|
+20:30716:ToolBar.spacingBorder|21:30737: |23:30738:=|21:30739: |23:30740:$|20:30741:Button.toolbar.spacingInsets|
+
+
+1:30772:#---- ToolTipManager ----|
+
+20:30799:ToolTipManager.enableToolTipMode|21:30831: |23:30832:=|21:30833: |13:30834:activeApplication|
+
+
+1:30854:#---- ToolTip ----|
+
+20:30874:ToolTip.borderCornerRadius|21:30900: |23:30901:=|21:30902: |23:30903:$|20:30904:Popup.borderCornerRadius|
+20:30929:[mac]ToolTip.roundedBorderWidth|21:30960: |23:30961:=|21:30962: |23:30963:$|20:30964:Popup.roundedBorderWidth|
+
+
+1:30991:#---- Tree ----|
+
+20:31008:Tree.border|21:31019: |23:31020:=|21:31021: |8:31022:empty|22:31027:(|10:31028:1|23:31029:,|10:31030:1|23:31031:,|10:31032:1|23:31033:,|10:31034:1|22:31035:)|
+20:31037:Tree.editorBorder|21:31054: |23:31055:=|21:31056: |8:31057:line|22:31061:(|17:31062:@cellFocusColor|22:31077:)|
+20:31079:Tree.background|21:31094: |23:31095:=|21:31096: |17:31097:@componentBackground|
+20:31118:Tree.selectionInactiveBackground|21:31150: |23:31151:=|21:31152: |17:31153:@selectionInactiveBackground|
+20:31182:Tree.selectionInactiveForeground|21:31214: |23:31215:=|21:31216: |17:31217:@selectionInactiveForeground|
+20:31246:Tree.textBackground|21:31265: |23:31266:=|21:31267: |23:31268:$|20:31269:Tree.background|
+20:31285:Tree.textForeground|21:31304: |23:31305:=|21:31306: |23:31307:$|20:31308:Tree.foreground|
+20:31324:Tree.selectionBorderColor|21:31349: |23:31350:=|21:31351: |17:31352:@cellFocusColor|
+20:31368:Tree.dropCellBackground|21:31391: |23:31392:=|21:31393: |17:31394:@dropCellBackground|
+20:31414:Tree.dropCellForeground|21:31437: |23:31438:=|21:31439: |17:31440:@dropCellForeground|
+20:31460:Tree.dropLineColor|21:31478: |23:31479:=|21:31480: |17:31481:@dropLineColor|
+20:31496:Tree.rendererFillBackground|21:31523: |23:31524:=|21:31525: |9:31526:false|
+20:31532:Tree.rendererMargins|21:31552: |23:31553:=|21:31554: |10:31555:1|23:31556:,|10:31557:2|23:31558:,|10:31559:1|23:31560:,|10:31561:2|
+20:31563:Tree.selectionInsets|21:31583: |23:31584:=|21:31585: |10:31586:0|23:31587:,|10:31588:0|23:31589:,|10:31590:0|23:31591:,|10:31592:0|
+20:31594:Tree.selectionArc|21:31611: |23:31612:=|21:31613: |10:31614:0|
+20:31616:Tree.wideSelection|21:31634: |23:31635:=|21:31636: |9:31637:true|
+20:31642:Tree.wideCellRenderer|21:31663: |23:31664:=|21:31665: |9:31666:false|
+20:31672:Tree.repaintWholeRow|21:31692: |23:31693:=|21:31694: |9:31695:true|
+20:31700:Tree.paintLines|21:31715: |23:31716:=|21:31717: |9:31718:false|
+20:31724:Tree.showCellFocusIndicator|21:31751: |23:31752:=|21:31753: |9:31754:false|
+20:31760:Tree.showDefaultIcons|21:31781: |23:31782:=|21:31783: |9:31784:false|
+20:31790:Tree.leftChildIndent|21:31810: |23:31811:=|21:31812: |10:31813:7|
+20:31815:Tree.rightChildIndent|21:31836: |23:31837:=|21:31838: |10:31839:11|
+20:31842:Tree.rowHeight|21:31856: |23:31857:=|21:31858: |10:31859:0|
+
+20:31862:Tree.expandedIcon|21:31879: |23:31880:=|21:31881: |13:31882:com.formdev.flatlaf.icons.FlatTreeExpandedIcon|
+20:31929:Tree.collapsedIcon|21:31947: |23:31948:=|21:31949: |13:31950:com.formdev.flatlaf.icons.FlatTreeCollapsedIcon|
+20:31998:Tree.leafIcon|21:32011: |23:32012:=|21:32013: |13:32014:com.formdev.flatlaf.icons.FlatTreeLeafIcon|
+20:32057:Tree.closedIcon|21:32072: |23:32073:=|21:32074: |13:32075:com.formdev.flatlaf.icons.FlatTreeClosedIcon|
+20:32120:Tree.openIcon|21:32133: |23:32134:=|21:32135: |13:32136:com.formdev.flatlaf.icons.FlatTreeOpenIcon|
+
+20:32180:Tree.icon.expandedColor|21:32203: |23:32204:=|21:32205: |17:32206:@icon|
+20:32212:Tree.icon.collapsedColor|21:32236: |23:32237:=|21:32238: |17:32239:@icon|
+20:32245:Tree.icon.leafColor|21:32264: |23:32265:=|21:32266: |17:32267:@icon|
+20:32273:Tree.icon.closedColor|21:32294: |23:32295:=|21:32296: |17:32297:@icon|
+20:32303:Tree.icon.openColor|21:32322: |23:32323:=|21:32324: |17:32325:@icon|
+
+
+1:32333:#---- Styles ------------------------------------------------------------------|
+
+1:32414:#---- scale icons ----|
+
+17:32438:@largeScale|21:32449: |23:32450:=|21:32451: |10:32452:1.125|
+17:32458:@mediumScale|21:32470: |23:32471:=|21:32472: |10:32473:0.875|
+17:32479:@smallScale|21:32490: |23:32491:=|21:32492: |10:32493:0.8125|
+17:32500:@miniScale|21:32510: |23:32511:=|21:32512: |10:32513:0.75|
+
+20:32519:[style]CheckBox.large|21:32540: |23:32541:=|21:32542: |13:32543:icon.scale:|21:32554: |17:32555:@largeScale|13:32566:;|21:32567: |13:32568:iconTextGap:|21:32580: |10:32581:5|
+20:32583:[style]CheckBox.medium|21:32605: |23:32606:=|21:32607: |13:32608:icon.scale:|21:32619: |17:32620:@mediumScale|
+20:32633:[style]CheckBox.small|21:32654: |23:32655:=|21:32656: |13:32657:icon.scale:|21:32668: |17:32669:@smallScale|13:32680:;|21:32681: |13:32682:iconTextGap:|21:32694: |10:32695:3|
+20:32697:[style]CheckBox.mini|21:32717: |23:32718:=|21:32719: |13:32720:icon.scale:|21:32731: |17:32732:@miniScale|13:32742:;|21:32743: |13:32744:iconTextGap:|21:32756: |10:32757:3|
+
+20:32760:[style]RadioButton.large|21:32784: |23:32785:=|21:32786: |13:32787:icon.scale:|21:32798: |17:32799:@largeScale|13:32810:;|21:32811: |13:32812:iconTextGap:|21:32824: |10:32825:5|
+20:32827:[style]RadioButton.medium|21:32852: |23:32853:=|21:32854: |13:32855:icon.scale:|21:32866: |17:32867:@mediumScale|
+20:32880:[style]RadioButton.small|21:32904: |23:32905:=|21:32906: |13:32907:icon.scale:|21:32918: |17:32919:@smallScale|13:32930:;|21:32931: |13:32932:iconTextGap:|21:32944: |10:32945:3|
+20:32947:[style]RadioButton.mini|21:32970: |23:32971:=|21:32972: |13:32973:icon.scale:|21:32984: |17:32985:@miniScale|13:32995:;|21:32996: |13:32997:iconTextGap:|21:33009: |10:33010:3|
+
+
+1:33014:#---- inTextField ----|
+1:33037:# for leading/trailing components in text fields|
+
+20:33087:[style]ToggleButton.inTextField|21:33118: |23:33119:=|21:33120: |23:33121:$|20:33122:|13:33122:[style]Button.inTextField|
+
+20:33149:[style]ToolBar.inTextField|21:33175: |23:33176:=|21:33177: |13:33178:\|
+21:33180:\t|13:33181:floatable:|21:33191: |13:33192:false;|21:33198: |13:33199:\|
+21:33201:\t|13:33202:opaque:|21:33209: |13:33210:false;|21:33216: |13:33217:\|
+21:33219:\t|13:33220:borderMargins:|21:33234: |10:33235:0|23:33236:,|10:33237:0|23:33238:,|10:33239:0|23:33240:,|10:33241:0|
+
+20:33244:[style]ToolBarSeparator.inTextField|21:33279: |23:33280:=|21:33281: |13:33282:\|
+21:33284:\t|13:33285:separatorWidth:|21:33300: |10:33301:3|
+
+
+1:33305:#---- clearButton ----|
+1:33328:# for clear/cancel button in text fields|
+
+20:33370:[style]Button.clearButton|21:33395: |23:33396:=|21:33397: |13:33398:\|
+21:33400:\t|13:33401:icon:|21:33406: |13:33407:com.formdev.flatlaf.icons.FlatClearIcon;|21:33447: |13:33448:\|
+21:33450:\t|13:33451:focusable:|21:33461: |13:33462:false;|21:33468: |13:33469:\|
+21:33471:\t|13:33472:toolbar.margin:|21:33487: |10:33488:1|23:33489:,|10:33490:1|23:33491:,|10:33492:1|23:33493:,|10:33494:1|13:33495:;|21:33496: |13:33497:\|
+21:33499:\t|13:33500:toolbar.spacingInsets:|21:33522: |10:33523:1|23:33524:,|10:33525:1|23:33526:,|10:33527:1|23:33528:,|10:33529:1|13:33530:;|21:33531: |13:33532:\|
+21:33534:\t|13:33535:toolbar.hoverBackground:|21:33559: |13:33560:null;|21:33565: |13:33566:\|
+21:33568:\t|13:33569:toolbar.pressedBackground:|21:33595: |6:33596:null|
+

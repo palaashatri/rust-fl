@@ -422,6 +422,13 @@ impl Document {
         u.done.clear();
         u.undone.clear();
     }
+    /// Runs a function without recording edits. The function must leave the text in a state
+    /// that recorded edits can be applied to (e.g. for a live preview that is reverted later).
+    pub fn without_undo(&self, f: impl FnOnce()) {
+        let old = std::mem::replace(&mut self.undo.borrow_mut().active, true);
+        f();
+        self.undo.borrow_mut().active = old;
+    }
     pub fn can_undo(&self) -> bool {
         !self.undo.borrow().done.is_empty()
     }
@@ -473,6 +480,13 @@ mod tests {
         assert!(!d.can_undo());
         assert_eq!(d.redo(), Some(4));
         assert_eq!(d.text(), "abcd");
+        d.without_undo(|| {
+            d.insert(0, "x");
+            d.remove(0, 1);
+        });
+        assert!(d.can_redo());
+        d.undo();
+        assert_eq!(d.text(), "ab");
     }
 
     #[test]

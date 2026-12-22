@@ -1,0 +1,1156 @@
+typed ( | a = ^ | a = (^
+typed ( | a = ^b | a = (^b
+typed ( | a = b^ | a = b(^
+typed ( | a = ~foo^ x | a = (~foo^) x
+typed ( | ^ | (^
+typed ( | a = f(^) | a = f((^)
+typed ( | a = "^" | a = "(^"
+typed ( | a = (b^)c | a = (b(^)c
+typed ( |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z(^ foo
+typed ( |   ab^ |   ab(^
+typed ( | ^  ab | (^  ab
+typed ( |   ^ab |   (^ab
+typed ( |    ^   ab |    (^   ab
+typed ( | a = #ff^f | a = #ff(^f
+typed ( | one\ntw^o\nthree | one\ntw(^o\nthree
+typed ( | one\nt~wo\nthr^ee\nfour | one\nt(~wo\nthr^)ee\nfour
+typed ( | one\n~two\n^three | one\n(~two\n^)three
+typed ( | on^e\ntwo\n | on(^e\ntwo\n
+typed ( | one\ntw^o | one\ntw(^o
+typed ( | # on^e\ntwo | # on(^e\ntwo
+typed ( | # o~ne\n# tw^o\nthree | # o(~ne\n# tw^)o\nthree
+typed ( | # o~ne\ntw^o\nthree | # o(~ne\ntw^)o\nthree
+typed ( |   # on^e\ntwo |   # on(^e\ntwo
+typed ( | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo(^
+typed ( | a = f(b^,(c)) | a = f(b(^,(c))
+typed ( | a = ^f(b,(c)) | a = (^f(b,(c))
+typed ( | a = f(b,(c)^) | a = f(b,(c)(^)
+typed ( | a = f(b,(c))^ | a = f(b,(c))(^
+typed ( | foo foo\n~foo^ foo | foo foo\n(~foo^) foo
+typed ( | a\tb^ | a\tb(^
+typed ( | \t^a | \t(^a
+typed ( |      ^a |      (^a
+typed ( |   ~a\n   b^ |   (~a\n   b^)
+typed ( | \t~a\n\tb^\n | \t(~a\n\tb^)\n
+typed ( | a = 9^ | a = 9(^
+typed ( | a = ^10 | a = (^10
+typed ( | a = x^ | a = x(^
+typed ( | a = #f^0f | a = #f(^0f
+typed ( | a = #ff00f^f | a = #ff00f(^f
+typed ( | a = ^#ff00ff | a = (^#ff00ff
+typed ( | a = #ff00ff00^ | a = #ff00ff00(^
+typed ( | a = #12345^ | a = #12345(^
+typed ( | {^ | {(^
+typed ( | {a = 1\n  ^ | {a = 1\n  (^
+typed ( | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)(^
+typed ( | ^a.b.c = @x-y #abc$z  ,(foo) | (^a.b.c = @x-y #abc$z  ,(foo)
+typed ) | a = ^ | a = )^
+typed ) | a = ^b | a = )^b
+typed ) | a = b^ | a = b)^
+typed ) | a = ~foo^ x | a = )^ x
+typed ) | ^ | )^
+typed ) | a = f(^) | a = f()^)
+typed ) | a = "^" | a = ")^"
+typed ) | a = (b^)c | a = (b)^)c
+typed ) |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z)^ foo
+typed ) |   ab^ |   ab)^
+typed ) | ^  ab | )^  ab
+typed ) |   ^ab |   )^ab
+typed ) |    ^   ab |    )^   ab
+typed ) | a = #ff^f | a = #ff)^f
+typed ) | one\ntw^o\nthree | one\ntw)^o\nthree
+typed ) | one\nt~wo\nthr^ee\nfour | one\nt)^ee\nfour
+typed ) | one\n~two\n^three | one\n)^three
+typed ) | on^e\ntwo\n | on)^e\ntwo\n
+typed ) | one\ntw^o | one\ntw)^o
+typed ) | # on^e\ntwo | # on)^e\ntwo
+typed ) | # o~ne\n# tw^o\nthree | # o)^o\nthree
+typed ) | # o~ne\ntw^o\nthree | # o)^o\nthree
+typed ) |   # on^e\ntwo |   # on)^e\ntwo
+typed ) | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo)^
+typed ) | a = f(b^,(c)) | a = f(b)^,(c))
+typed ) | a = ^f(b,(c)) | a = )^f(b,(c))
+typed ) | a = f(b,(c)^) | a = f(b,(c))^)
+typed ) | a = f(b,(c))^ | a = f(b,(c)))^
+typed ) | foo foo\n~foo^ foo | foo foo\n)^ foo
+typed ) | a\tb^ | a\tb)^
+typed ) | \t^a | \t)^a
+typed ) |      ^a |      )^a
+typed ) |   ~a\n   b^ |   )^
+typed ) | \t~a\n\tb^\n | \t)^\n
+typed ) | a = 9^ | a = 9)^
+typed ) | a = ^10 | a = )^10
+typed ) | a = x^ | a = x)^
+typed ) | a = #f^0f | a = #f)^0f
+typed ) | a = #ff00f^f | a = #ff00f)^f
+typed ) | a = ^#ff00ff | a = )^#ff00ff
+typed ) | a = #ff00ff00^ | a = #ff00ff00)^
+typed ) | a = #12345^ | a = #12345)^
+typed ) | {^ | {)^
+typed ) | {a = 1\n  ^ | {a = 1\n  )^
+typed ) | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo))^
+typed ) | ^a.b.c = @x-y #abc$z  ,(foo) | )^a.b.c = @x-y #abc$z  ,(foo)
+typed [ | a = ^ | a = [^
+typed [ | a = ^b | a = [^b
+typed [ | a = b^ | a = b[^
+typed [ | a = ~foo^ x | a = [~foo^] x
+typed [ | ^ | [^
+typed [ | a = f(^) | a = f([^)
+typed [ | a = "^" | a = "[^"
+typed [ | a = (b^)c | a = (b[^)c
+typed [ |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z[^ foo
+typed [ |   ab^ |   ab[^
+typed [ | ^  ab | [^  ab
+typed [ |   ^ab |   [^ab
+typed [ |    ^   ab |    [^   ab
+typed [ | a = #ff^f | a = #ff[^f
+typed [ | one\ntw^o\nthree | one\ntw[^o\nthree
+typed [ | one\nt~wo\nthr^ee\nfour | one\nt[~wo\nthr^]ee\nfour
+typed [ | one\n~two\n^three | one\n[~two\n^]three
+typed [ | on^e\ntwo\n | on[^e\ntwo\n
+typed [ | one\ntw^o | one\ntw[^o
+typed [ | # on^e\ntwo | # on[^e\ntwo
+typed [ | # o~ne\n# tw^o\nthree | # o[~ne\n# tw^]o\nthree
+typed [ | # o~ne\ntw^o\nthree | # o[~ne\ntw^]o\nthree
+typed [ |   # on^e\ntwo |   # on[^e\ntwo
+typed [ | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo[^
+typed [ | a = f(b^,(c)) | a = f(b[^,(c))
+typed [ | a = ^f(b,(c)) | a = [^f(b,(c))
+typed [ | a = f(b,(c)^) | a = f(b,(c)[^)
+typed [ | a = f(b,(c))^ | a = f(b,(c))[^
+typed [ | foo foo\n~foo^ foo | foo foo\n[~foo^] foo
+typed [ | a\tb^ | a\tb[^
+typed [ | \t^a | \t[^a
+typed [ |      ^a |      [^a
+typed [ |   ~a\n   b^ |   [~a\n   b^]
+typed [ | \t~a\n\tb^\n | \t[~a\n\tb^]\n
+typed [ | a = 9^ | a = 9[^
+typed [ | a = ^10 | a = [^10
+typed [ | a = x^ | a = x[^
+typed [ | a = #f^0f | a = #f[^0f
+typed [ | a = #ff00f^f | a = #ff00f[^f
+typed [ | a = ^#ff00ff | a = [^#ff00ff
+typed [ | a = #ff00ff00^ | a = #ff00ff00[^
+typed [ | a = #12345^ | a = #12345[^
+typed [ | {^ | {[^
+typed [ | {a = 1\n  ^ | {a = 1\n  [^
+typed [ | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)[^
+typed [ | ^a.b.c = @x-y #abc$z  ,(foo) | [^a.b.c = @x-y #abc$z  ,(foo)
+typed { | a = ^ | a = {^
+typed { | a = ^b | a = {^b
+typed { | a = b^ | a = b{^
+typed { | a = ~foo^ x | a = {~foo^} x
+typed { | ^ | {^
+typed { | a = f(^) | a = f({^)
+typed { | a = "^" | a = "{^"
+typed { | a = (b^)c | a = (b{^)c
+typed { |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z{^ foo
+typed { |   ab^ |   ab{^
+typed { | ^  ab | {^  ab
+typed { |   ^ab |   {^ab
+typed { |    ^   ab |    {^   ab
+typed { | a = #ff^f | a = #ff{^f
+typed { | one\ntw^o\nthree | one\ntw{^o\nthree
+typed { | one\nt~wo\nthr^ee\nfour | one\nt{~wo\nthr^}ee\nfour
+typed { | one\n~two\n^three | one\n{~two\n^}three
+typed { | on^e\ntwo\n | on{^e\ntwo\n
+typed { | one\ntw^o | one\ntw{^o
+typed { | # on^e\ntwo | # on{^e\ntwo
+typed { | # o~ne\n# tw^o\nthree | # o{~ne\n# tw^}o\nthree
+typed { | # o~ne\ntw^o\nthree | # o{~ne\ntw^}o\nthree
+typed { |   # on^e\ntwo |   # on{^e\ntwo
+typed { | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo{^
+typed { | a = f(b^,(c)) | a = f(b{^,(c))
+typed { | a = ^f(b,(c)) | a = {^f(b,(c))
+typed { | a = f(b,(c)^) | a = f(b,(c){^)
+typed { | a = f(b,(c))^ | a = f(b,(c)){^
+typed { | foo foo\n~foo^ foo | foo foo\n{~foo^} foo
+typed { | a\tb^ | a\tb{^
+typed { | \t^a | \t{^a
+typed { |      ^a |      {^a
+typed { |   ~a\n   b^ |   {~a\n   b^}
+typed { | \t~a\n\tb^\n | \t{~a\n\tb^}\n
+typed { | a = 9^ | a = 9{^
+typed { | a = ^10 | a = {^10
+typed { | a = x^ | a = x{^
+typed { | a = #f^0f | a = #f{^0f
+typed { | a = #ff00f^f | a = #ff00f{^f
+typed { | a = ^#ff00ff | a = {^#ff00ff
+typed { | a = #ff00ff00^ | a = #ff00ff00{^
+typed { | a = #12345^ | a = #12345{^
+typed { | {^ | {{^
+typed { | {a = 1\n  ^ | {a = 1\n  {^
+typed { | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo){^
+typed { | ^a.b.c = @x-y #abc$z  ,(foo) | {^a.b.c = @x-y #abc$z  ,(foo)
+typed } | a = ^ | a = }^
+typed } | a = ^b | a = }^b
+typed } | a = b^ | a = b}^
+typed } | a = ~foo^ x | a = }^ x
+typed } | ^ | }^
+typed } | a = f(^) | a = f(}^)
+typed } | a = "^" | a = "}^"
+typed } | a = (b^)c | a = (b}^)c
+typed } |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z}^ foo
+typed } |   ab^ |   ab}^
+typed } | ^  ab | }^  ab
+typed } |   ^ab |   }^ab
+typed } |    ^   ab |    }^   ab
+typed } | a = #ff^f | a = #ff}^f
+typed } | one\ntw^o\nthree | one\ntw}^o\nthree
+typed } | one\nt~wo\nthr^ee\nfour | one\nt}^ee\nfour
+typed } | one\n~two\n^three | one\n}^three
+typed } | on^e\ntwo\n | on}^e\ntwo\n
+typed } | one\ntw^o | one\ntw}^o
+typed } | # on^e\ntwo | # on}^e\ntwo
+typed } | # o~ne\n# tw^o\nthree | # o}^o\nthree
+typed } | # o~ne\ntw^o\nthree | # o}^o\nthree
+typed } |   # on^e\ntwo |   # on}^e\ntwo
+typed } | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo}^
+typed } | a = f(b^,(c)) | a = f(b}^,(c))
+typed } | a = ^f(b,(c)) | a = }^f(b,(c))
+typed } | a = f(b,(c)^) | a = f(b,(c)}^)
+typed } | a = f(b,(c))^ | a = f(b,(c))}^
+typed } | foo foo\n~foo^ foo | foo foo\n}^ foo
+typed } | a\tb^ | a\tb}^
+typed } | \t^a | \t}^a
+typed } |      ^a |      }^a
+typed } |   ~a\n   b^ |   }^
+typed } | \t~a\n\tb^\n | \t}^\n
+typed } | a = 9^ | a = 9}^
+typed } | a = ^10 | a = }^10
+typed } | a = x^ | a = x}^
+typed } | a = #f^0f | a = #f}^0f
+typed } | a = #ff00f^f | a = #ff00f}^f
+typed } | a = ^#ff00ff | a = }^#ff00ff
+typed } | a = #ff00ff00^ | a = #ff00ff00}^
+typed } | a = #12345^ | a = #12345}^
+typed } | {^ | {}^
+typed } | {a = 1\n  ^ | {a = 1\n  }^
+typed } | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)}^
+typed } | ^a.b.c = @x-y #abc$z  ,(foo) | }^a.b.c = @x-y #abc$z  ,(foo)
+typed " | a = ^ | a = "^
+typed " | a = b^ | a = b"^
+typed " | a = ~foo^ x | a = "~foo^" x
+typed " | ^ | "^
+typed " | a = f(^) | a = f("^)
+typed " | a = "^" | a = ""^"
+typed " | a = (b^)c | a = (b"^)c
+typed " |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z"^ foo
+typed " |   ab^ |   ab"^
+typed " | ^  ab | "^  ab
+typed " |   ^ab |   "^ab
+typed " |    ^   ab |    "^   ab
+typed " | one\ntw^o\nthree | one\ntw"^o\nthree
+typed " | one\nt~wo\nthr^ee\nfour | one\nt"~wo\nthr^"ee\nfour
+typed " | one\n~two\n^three | one\n"~two\n^"three
+typed " | on^e\ntwo\n | on"^e\ntwo\n
+typed " | one\ntw^o | one\ntw"^o
+typed " | # on^e\ntwo | # on"^e\ntwo
+typed " | # o~ne\n# tw^o\nthree | # o"~ne\n# tw^"o\nthree
+typed " | # o~ne\ntw^o\nthree | # o"~ne\ntw^"o\nthree
+typed " |   # on^e\ntwo |   # on"^e\ntwo
+typed " | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo"^
+typed " | a = f(b^,(c)) | a = f(b"^,(c))
+typed " | a = f(b,(c)^) | a = f(b,(c)"^)
+typed " | a = f(b,(c))^ | a = f(b,(c))"^
+typed " | foo foo\n~foo^ foo | foo foo\n"~foo^" foo
+typed " | a\tb^ | a\tb"^
+typed " | \t^a | \t"^a
+typed " |      ^a |      "^a
+typed " |   ~a\n   b^ |   "~a\n   b^"
+typed " | \t~a\n\tb^\n | \t"~a\n\tb^"\n
+typed " | a = 9^ | a = 9"^
+typed " | a = ^10 | a = "^10
+typed " | a = x^ | a = x"^
+typed " | a = #f^0f | a = #f"^0f
+typed " | a = ^#ff00ff | a = "^#ff00ff
+typed " | a = #ff00ff00^ | a = #ff00ff00"^
+typed " | a = #12345^ | a = #12345"^
+typed " | {^ | {"^
+typed " | {a = 1\n  ^ | {a = 1\n  "^
+typed " | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)"^
+typed " | ^a.b.c = @x-y #abc$z  ,(foo) | "^a.b.c = @x-y #abc$z  ,(foo)
+typed ' | a = ^ | a = '^
+typed ' | a = b^ | a = b'^
+typed ' | a = ~foo^ x | a = '~foo^' x
+typed ' | ^ | '^
+typed ' | a = f(^) | a = f('^)
+typed ' | a = "^" | a = "'^"
+typed ' | a = (b^)c | a = (b'^)c
+typed ' |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z'^ foo
+typed ' |   ab^ |   ab'^
+typed ' | ^  ab | '^  ab
+typed ' |   ^ab |   '^ab
+typed ' |    ^   ab |    '^   ab
+typed ' | one\ntw^o\nthree | one\ntw'^o\nthree
+typed ' | one\nt~wo\nthr^ee\nfour | one\nt'~wo\nthr^'ee\nfour
+typed ' | one\n~two\n^three | one\n'~two\n^'three
+typed ' | on^e\ntwo\n | on'^e\ntwo\n
+typed ' | one\ntw^o | one\ntw'^o
+typed ' | # on^e\ntwo | # on'^e\ntwo
+typed ' | # o~ne\n# tw^o\nthree | # o'~ne\n# tw^'o\nthree
+typed ' | # o~ne\ntw^o\nthree | # o'~ne\ntw^'o\nthree
+typed ' |   # on^e\ntwo |   # on'^e\ntwo
+typed ' | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo'^
+typed ' | a = f(b^,(c)) | a = f(b'^,(c))
+typed ' | a = f(b,(c)^) | a = f(b,(c)'^)
+typed ' | a = f(b,(c))^ | a = f(b,(c))'^
+typed ' | foo foo\n~foo^ foo | foo foo\n'~foo^' foo
+typed ' | a\tb^ | a\tb'^
+typed ' | \t^a | \t'^a
+typed ' |      ^a |      '^a
+typed ' |   ~a\n   b^ |   '~a\n   b^'
+typed ' | \t~a\n\tb^\n | \t'~a\n\tb^'\n
+typed ' | a = 9^ | a = 9'^
+typed ' | a = ^10 | a = '^10
+typed ' | a = x^ | a = x'^
+typed ' | a = #f^0f | a = #f'^0f
+typed ' | a = ^#ff00ff | a = '^#ff00ff
+typed ' | a = #ff00ff00^ | a = #ff00ff00'^
+typed ' | a = #12345^ | a = #12345'^
+typed ' | {^ | {'^
+typed ' | {a = 1\n  ^ | {a = 1\n  '^
+typed ' | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)'^
+typed ' | ^a.b.c = @x-y #abc$z  ,(foo) | '^a.b.c = @x-y #abc$z  ,(foo)
+typed ` | a = ^ | a = `^
+typed ` | a = b^ | a = b`^
+typed ` | a = ~foo^ x | a = `~foo^` x
+typed ` | ^ | `^
+typed ` | a = f(^) | a = f(`^)
+typed ` | a = "^" | a = "`^"
+typed ` | a = (b^)c | a = (b`^)c
+typed ` |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z`^ foo
+typed ` |   ab^ |   ab`^
+typed ` | ^  ab | `^  ab
+typed ` |   ^ab |   `^ab
+typed ` |    ^   ab |    `^   ab
+typed ` | one\ntw^o\nthree | one\ntw`^o\nthree
+typed ` | one\nt~wo\nthr^ee\nfour | one\nt`~wo\nthr^`ee\nfour
+typed ` | one\n~two\n^three | one\n`~two\n^`three
+typed ` | on^e\ntwo\n | on`^e\ntwo\n
+typed ` | one\ntw^o | one\ntw`^o
+typed ` | # on^e\ntwo | # on`^e\ntwo
+typed ` | # o~ne\n# tw^o\nthree | # o`~ne\n# tw^`o\nthree
+typed ` | # o~ne\ntw^o\nthree | # o`~ne\ntw^`o\nthree
+typed ` |   # on^e\ntwo |   # on`^e\ntwo
+typed ` | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo`^
+typed ` | a = f(b^,(c)) | a = f(b`^,(c))
+typed ` | a = f(b,(c)^) | a = f(b,(c)`^)
+typed ` | a = f(b,(c))^ | a = f(b,(c))`^
+typed ` | foo foo\n~foo^ foo | foo foo\n`~foo^` foo
+typed ` | a\tb^ | a\tb`^
+typed ` | \t^a | \t`^a
+typed ` |      ^a |      `^a
+typed ` |   ~a\n   b^ |   `~a\n   b^`
+typed ` | \t~a\n\tb^\n | \t`~a\n\tb^`\n
+typed ` | a = 9^ | a = 9`^
+typed ` | a = ^10 | a = `^10
+typed ` | a = x^ | a = x`^
+typed ` | a = #f^0f | a = #f`^0f
+typed ` | a = ^#ff00ff | a = `^#ff00ff
+typed ` | a = #ff00ff00^ | a = #ff00ff00`^
+typed ` | a = #12345^ | a = #12345`^
+typed ` | {^ | {`^
+typed ` | {a = 1\n  ^ | {a = 1\n  `^
+typed ` | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)`^
+typed ` | ^a.b.c = @x-y #abc$z  ,(foo) | `^a.b.c = @x-y #abc$z  ,(foo)
+typed / | a = ^ | a = /^
+typed / | a = ^b | a = /^b
+typed / | a = b^ | a = b/^
+typed / | a = ~foo^ x | a = /^ x
+typed / | ^ | /^
+typed / | a = f(^) | a = f(/^)
+typed / | a = "^" | a = "/^"
+typed / | a = (b^)c | a = (b/^)c
+typed / |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z/^ foo
+typed / |   ab^ |   ab/^
+typed / | ^  ab | /^  ab
+typed / |   ^ab |   /^ab
+typed / |    ^   ab |    /^   ab
+typed / | a = #ff^f | a = #ff/^f
+typed / | one\ntw^o\nthree | one\ntw/^o\nthree
+typed / | one\nt~wo\nthr^ee\nfour | one\nt/^ee\nfour
+typed / | one\n~two\n^three | one\n/^three
+typed / | on^e\ntwo\n | on/^e\ntwo\n
+typed / | one\ntw^o | one\ntw/^o
+typed / | # on^e\ntwo | # on/^e\ntwo
+typed / | # o~ne\n# tw^o\nthree | # o/^o\nthree
+typed / | # o~ne\ntw^o\nthree | # o/^o\nthree
+typed / |   # on^e\ntwo |   # on/^e\ntwo
+typed / | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo/^
+typed / | a = f(b^,(c)) | a = f(b/^,(c))
+typed / | a = ^f(b,(c)) | a = /^f(b,(c))
+typed / | a = f(b,(c)^) | a = f(b,(c)/^)
+typed / | a = f(b,(c))^ | a = f(b,(c))/^
+typed / | foo foo\n~foo^ foo | foo foo\n/^ foo
+typed / | a\tb^ | a\tb/^
+typed / | \t^a | \t/^a
+typed / |      ^a |      /^a
+typed / |   ~a\n   b^ |   /^
+typed / | \t~a\n\tb^\n | \t/^\n
+typed / | a = 9^ | a = 9/^
+typed / | a = ^10 | a = /^10
+typed / | a = x^ | a = x/^
+typed / | a = #f^0f | a = #f/^0f
+typed / | a = #ff00f^f | a = #ff00f/^f
+typed / | a = ^#ff00ff | a = /^#ff00ff
+typed / | a = #ff00ff00^ | a = #ff00ff00/^
+typed / | a = #12345^ | a = #12345/^
+typed / | {^ | {/^
+typed / | {a = 1\n  ^ | {a = 1\n  /^
+typed / | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)/^
+typed / | ^a.b.c = @x-y #abc$z  ,(foo) | /^a.b.c = @x-y #abc$z  ,(foo)
+insert-break | a = ^ | a = \n^
+insert-break | a = ^b | a = \n^b
+insert-break | a = b^ | a = b\n^
+insert-break | a = ~foo^ x | a = \n^ x
+insert-break | ^ | \n^
+insert-break | a = f(^) | a = f(\n^)
+insert-break | a = "^" | a = "\n^"
+insert-break | a = (b^)c | a = (b\n^)c
+insert-break |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z\n  ^foo
+insert-break |   ab^ |   ab\n  ^
+insert-break | ^  ab | \n^ab
+insert-break |   ^ab | \n  ^ab
+insert-break |    ^   ab | \n   ^ab
+insert-break | a = #ff^f | a = #ff\n^f
+insert-break | one\ntw^o\nthree | one\ntw\n^o\nthree
+insert-break | one\nt~wo\nthr^ee\nfour | one\nt\n^ee\nfour
+insert-break | one\n~two\n^three | one\n\n^three
+insert-break | on^e\ntwo\n | on\n^e\ntwo\n
+insert-break | one\ntw^o | one\ntw\n^o
+insert-break | # on^e\ntwo | # on\n^e\ntwo
+insert-break | # o~ne\n# tw^o\nthree | # o\n^o\nthree
+insert-break | # o~ne\ntw^o\nthree | # o\n^o\nthree
+insert-break |   # on^e\ntwo |   # on\n  ^e\ntwo
+insert-break | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo\n^
+insert-break | a = f(b^,(c)) | a = f(b\n^,(c))
+insert-break | a = ^f(b,(c)) | a = \n^f(b,(c))
+insert-break | a = f(b,(c)^) | a = f(b,(c)\n^)
+insert-break | a = f(b,(c))^ | a = f(b,(c))\n^
+insert-break | foo foo\n~foo^ foo | foo foo\n\n^ foo
+insert-break | a\tb^ | a\tb\n^
+insert-break | \t^a | \n\t^a
+insert-break |      ^a | \n     ^a
+insert-break |   ~a\n   b^ |   \n^
+insert-break | \t~a\n\tb^\n | \t\n^\n
+insert-break | a = 9^ | a = 9\n^
+insert-break | a = ^10 | a = \n^10
+insert-break | a = x^ | a = x\n^
+insert-break | a = #f^0f | a = #f\n^0f
+insert-break | a = #ff00f^f | a = #ff00f\n^f
+insert-break | a = ^#ff00ff | a = \n^#ff00ff
+insert-break | a = #ff00ff00^ | a = #ff00ff00\n^
+insert-break | a = #12345^ | a = #12345\n^
+insert-break | {^ | {\n^
+insert-break | {a = 1\n  ^ | {a = 1\n\n  ^
+insert-break | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)\n^
+insert-break | ^a.b.c = @x-y #abc$z  ,(foo) | \n^a.b.c = @x-y #abc$z  ,(foo)
+caret-begin-line | a = ^ | ^a = 
+caret-begin-line | a = ^b | ^a = b
+caret-begin-line | a = b^ | ^a = b
+caret-begin-line | a = ~foo^ x | ^a = foo x
+caret-begin-line | a = f(^) | ^a = f()
+caret-begin-line | a = "^" | ^a = ""
+caret-begin-line | a = (b^)c | ^a = (b)c
+caret-begin-line |   ab.c-d = $x.y_z^ foo |   ^ab.c-d = $x.y_z foo
+caret-begin-line |   ab^ |   ^ab
+caret-begin-line | ^  ab |   ^ab
+caret-begin-line |   ^ab | ^  ab
+caret-begin-line |    ^   ab |       ^ab
+caret-begin-line | a = #ff^f | ^a = #fff
+caret-begin-line | one\ntw^o\nthree | one\n^two\nthree
+caret-begin-line | one\nt~wo\nthr^ee\nfour | one\ntwo\n^three\nfour
+caret-begin-line | one\n~two\n^three | one\ntwo\n^three
+caret-begin-line | on^e\ntwo\n | ^one\ntwo\n
+caret-begin-line | one\ntw^o | one\n^two
+caret-begin-line | # on^e\ntwo | ^# one\ntwo
+caret-begin-line | # o~ne\n# tw^o\nthree | # one\n^# two\nthree
+caret-begin-line | # o~ne\ntw^o\nthree | # one\n^two\nthree
+caret-begin-line |   # on^e\ntwo |   ^# one\ntwo
+caret-begin-line | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n^fo
+caret-begin-line | a = f(b^,(c)) | ^a = f(b,(c))
+caret-begin-line | a = ^f(b,(c)) | ^a = f(b,(c))
+caret-begin-line | a = f(b,(c)^) | ^a = f(b,(c))
+caret-begin-line | a = f(b,(c))^ | ^a = f(b,(c))
+caret-begin-line | foo foo\n~foo^ foo | foo foo\n^foo foo
+caret-begin-line | a\tb^ | ^a\tb
+caret-begin-line | \t^a | ^\ta
+caret-begin-line |      ^a | ^     a
+caret-begin-line |   ~a\n   b^ |   a\n   ^b
+caret-begin-line | \t~a\n\tb^\n | \ta\n\t^b\n
+caret-begin-line | a = 9^ | ^a = 9
+caret-begin-line | a = ^10 | ^a = 10
+caret-begin-line | a = x^ | ^a = x
+caret-begin-line | a = #f^0f | ^a = #f0f
+caret-begin-line | a = #ff00f^f | ^a = #ff00ff
+caret-begin-line | a = ^#ff00ff | ^a = #ff00ff
+caret-begin-line | a = #ff00ff00^ | ^a = #ff00ff00
+caret-begin-line | a = #12345^ | ^a = #12345
+caret-begin-line | {^ | ^{
+caret-begin-line | {a = 1\n  ^ | {a = 1\n^  
+caret-begin-line | a.b.c = @x-y #abc$z  ,(foo)^ | ^a.b.c = @x-y #abc$z  ,(foo)
+caret-end-line | a = ^b | a = b^
+caret-end-line | a = ~foo^ x | a = foo x^
+caret-end-line | a = f(^) | a = f()^
+caret-end-line | a = "^" | a = ""^
+caret-end-line | a = (b^)c | a = (b)c^
+caret-end-line |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z foo^
+caret-end-line | ^  ab |   ab^
+caret-end-line |   ^ab |   ab^
+caret-end-line |    ^   ab |       ab^
+caret-end-line | a = #ff^f | a = #fff^
+caret-end-line | one\ntw^o\nthree | one\ntwo^\nthree
+caret-end-line | one\nt~wo\nthr^ee\nfour | one\ntwo\nthree^\nfour
+caret-end-line | one\n~two\n^three | one\ntwo\nthree^
+caret-end-line | on^e\ntwo\n | one^\ntwo\n
+caret-end-line | one\ntw^o | one\ntwo^
+caret-end-line | # on^e\ntwo | # one^\ntwo
+caret-end-line | # o~ne\n# tw^o\nthree | # one\n# two^\nthree
+caret-end-line | # o~ne\ntw^o\nthree | # one\ntwo^\nthree
+caret-end-line |   # on^e\ntwo |   # one^\ntwo
+caret-end-line | a = f(b^,(c)) | a = f(b,(c))^
+caret-end-line | a = ^f(b,(c)) | a = f(b,(c))^
+caret-end-line | a = f(b,(c)^) | a = f(b,(c))^
+caret-end-line | foo foo\n~foo^ foo | foo foo\nfoo foo^
+caret-end-line | \t^a | \ta^
+caret-end-line |      ^a |      a^
+caret-end-line |   ~a\n   b^ |   a\n   b^
+caret-end-line | \t~a\n\tb^\n | \ta\n\tb^\n
+caret-end-line | a = ^10 | a = 10^
+caret-end-line | a = #f^0f | a = #f0f^
+caret-end-line | a = #ff00f^f | a = #ff00ff^
+caret-end-line | a = ^#ff00ff | a = #ff00ff^
+caret-end-line | ^a.b.c = @x-y #abc$z  ,(foo) | a.b.c = @x-y #abc$z  ,(foo)^
+selection-begin-line | a = ^ | ^a = ~
+selection-begin-line | a = ^b | ^a = ~b
+selection-begin-line | a = b^ | ^a = b~
+selection-begin-line | a = ~foo^ x | ^a = ~foo x
+selection-begin-line | a = f(^) | ^a = f(~)
+selection-begin-line | a = "^" | ^a = "~"
+selection-begin-line | a = (b^)c | ^a = (b~)c
+selection-begin-line |   ab.c-d = $x.y_z^ foo |   ^ab.c-d = $x.y_z~ foo
+selection-begin-line |   ab^ |   ^ab~
+selection-begin-line | ^  ab | ~  ^ab
+selection-begin-line |   ^ab | ^  ~ab
+selection-begin-line |    ^   ab |    ~   ^ab
+selection-begin-line | a = #ff^f | ^a = #ff~f
+selection-begin-line | one\ntw^o\nthree | one\n^tw~o\nthree
+selection-begin-line | one\nt~wo\nthr^ee\nfour | one\nt~wo\n^three\nfour
+selection-begin-line | on^e\ntwo\n | ^on~e\ntwo\n
+selection-begin-line | one\ntw^o | one\n^tw~o
+selection-begin-line | # on^e\ntwo | ^# on~e\ntwo
+selection-begin-line | # o~ne\n# tw^o\nthree | # o~ne\n^# two\nthree
+selection-begin-line | # o~ne\ntw^o\nthree | # o~ne\n^two\nthree
+selection-begin-line |   # on^e\ntwo |   ^# on~e\ntwo
+selection-begin-line | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n^fo~
+selection-begin-line | a = f(b^,(c)) | ^a = f(b~,(c))
+selection-begin-line | a = ^f(b,(c)) | ^a = ~f(b,(c))
+selection-begin-line | a = f(b,(c)^) | ^a = f(b,(c)~)
+selection-begin-line | a = f(b,(c))^ | ^a = f(b,(c))~
+selection-begin-line | foo foo\n~foo^ foo | foo foo\n^foo foo
+selection-begin-line | a\tb^ | ^a\tb~
+selection-begin-line | \t^a | ^\t~a
+selection-begin-line |      ^a | ^     ~a
+selection-begin-line |   ~a\n   b^ |   ~a\n   ^b
+selection-begin-line | \t~a\n\tb^\n | \t~a\n\t^b\n
+selection-begin-line | a = 9^ | ^a = 9~
+selection-begin-line | a = ^10 | ^a = ~10
+selection-begin-line | a = x^ | ^a = x~
+selection-begin-line | a = #f^0f | ^a = #f~0f
+selection-begin-line | a = #ff00f^f | ^a = #ff00f~f
+selection-begin-line | a = ^#ff00ff | ^a = ~#ff00ff
+selection-begin-line | a = #ff00ff00^ | ^a = #ff00ff00~
+selection-begin-line | a = #12345^ | ^a = #12345~
+selection-begin-line | {^ | ^{~
+selection-begin-line | {a = 1\n  ^ | {a = 1\n^  ~
+selection-begin-line | a.b.c = @x-y #abc$z  ,(foo)^ | ^a.b.c = @x-y #abc$z  ,(foo)~
+RTA.DeleteLineAction | a = ^ | ^
+RTA.DeleteLineAction | a = ^b | ^
+RTA.DeleteLineAction | a = b^ | ^
+RTA.DeleteLineAction | a = ~foo^ x | ^
+RTA.DeleteLineAction | a = f(^) | ^
+RTA.DeleteLineAction | a = "^" | ^
+RTA.DeleteLineAction | a = (b^)c | ^
+RTA.DeleteLineAction |   ab.c-d = $x.y_z^ foo | ^
+RTA.DeleteLineAction |   ab^ | ^
+RTA.DeleteLineAction | ^  ab | ^
+RTA.DeleteLineAction |   ^ab | ^
+RTA.DeleteLineAction |    ^   ab | ^
+RTA.DeleteLineAction | a = #ff^f | ^
+RTA.DeleteLineAction | one\ntw^o\nthree | one\n^three
+RTA.DeleteLineAction | one\nt~wo\nthr^ee\nfour | one\n^four
+RTA.DeleteLineAction | one\n~two\n^three | one\n^three
+RTA.DeleteLineAction | on^e\ntwo\n | ^two\n
+RTA.DeleteLineAction | one\ntw^o | one\n^
+RTA.DeleteLineAction | # on^e\ntwo | ^two
+RTA.DeleteLineAction | # o~ne\n# tw^o\nthree | ^three
+RTA.DeleteLineAction | # o~ne\ntw^o\nthree | ^three
+RTA.DeleteLineAction |   # on^e\ntwo | ^two
+RTA.DeleteLineAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n^
+RTA.DeleteLineAction | a = f(b^,(c)) | ^
+RTA.DeleteLineAction | a = ^f(b,(c)) | ^
+RTA.DeleteLineAction | a = f(b,(c)^) | ^
+RTA.DeleteLineAction | a = f(b,(c))^ | ^
+RTA.DeleteLineAction | foo foo\n~foo^ foo | foo foo\n^
+RTA.DeleteLineAction | a\tb^ | ^
+RTA.DeleteLineAction | \t^a | ^
+RTA.DeleteLineAction |      ^a | ^
+RTA.DeleteLineAction |   ~a\n   b^ | ^
+RTA.DeleteLineAction | \t~a\n\tb^\n | ^
+RTA.DeleteLineAction | a = 9^ | ^
+RTA.DeleteLineAction | a = ^10 | ^
+RTA.DeleteLineAction | a = x^ | ^
+RTA.DeleteLineAction | a = #f^0f | ^
+RTA.DeleteLineAction | a = #ff00f^f | ^
+RTA.DeleteLineAction | a = ^#ff00ff | ^
+RTA.DeleteLineAction | a = #ff00ff00^ | ^
+RTA.DeleteLineAction | a = #12345^ | ^
+RTA.DeleteLineAction | {^ | ^
+RTA.DeleteLineAction | {a = 1\n  ^ | {a = 1\n^
+RTA.DeleteLineAction | a.b.c = @x-y #abc$z  ,(foo)^ | ^
+RTA.DeleteLineAction | ^a.b.c = @x-y #abc$z  ,(foo) | ^
+RTA.JoinLinesAction | one\ntw^o\nthree | one\ntwo^three
+RTA.JoinLinesAction | one\nt~wo\nthr^ee\nfour | one\ntwo\nthree^four
+RTA.JoinLinesAction | on^e\ntwo\n | one^two\n
+RTA.JoinLinesAction | # on^e\ntwo | # one^two
+RTA.JoinLinesAction | # o~ne\n# tw^o\nthree | # one\n# two^three
+RTA.JoinLinesAction | # o~ne\ntw^o\nthree | # one\ntwo^three
+RTA.JoinLinesAction |   # on^e\ntwo |   # one^two
+RTA.JoinLinesAction | \t~a\n\tb^\n | \ta\n\tb^
+RTA.LineUpAction | one\ntw^o\nthree | ~two^\none\nthree
+RTA.LineUpAction | one\nt~wo\nthr^ee\nfour | ~two\nthree^\none\nfour
+RTA.LineUpAction | one\n~two\n^three | ~two^\none\nthree
+RTA.LineUpAction | one\ntw^o | ~two^\none
+RTA.LineUpAction | foo = 1\nfood = 2\nfo^ | foo = 1\n~fo^\nfood = 2
+RTA.LineUpAction | foo foo\n~foo^ foo | ~foo foo^\nfoo foo
+RTA.LineUpAction | {a = 1\n  ^ | ~  ^\n{a = 1
+RTA.LineDownAction | one\ntw^o\nthree | one\nthree\n~two^
+RTA.LineDownAction | one\nt~wo\nthr^ee\nfour | one\nfour\n~two\nthree^
+RTA.LineDownAction | on^e\ntwo\n | two\n~one^\n
+RTA.LineDownAction | # on^e\ntwo | two\n~# one^
+RTA.LineDownAction | # o~ne\n# tw^o\nthree | three\n~# one\n# two^
+RTA.LineDownAction | # o~ne\ntw^o\nthree | three\n~# one\ntwo^
+RTA.LineDownAction |   # on^e\ntwo | two\n~  # one^
+RTA.LineDownAction | \t~a\n\tb^\n | \n~\ta\n\tb^
+RTA.DeletePrevWordAction | a = ^ | a ^
+RTA.DeletePrevWordAction | a = ^b | a ^b
+RTA.DeletePrevWordAction | a = b^ | a = ^
+RTA.DeletePrevWordAction | a = ~foo^ x | a ~foo^ x
+RTA.DeletePrevWordAction | a = f(^) | a = f^)
+RTA.DeletePrevWordAction | a = "^" | a = ^"
+RTA.DeletePrevWordAction | a = (b^)c | a = (^)c
+RTA.DeletePrevWordAction |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.^ foo
+RTA.DeletePrevWordAction |   ab^ |   ^
+RTA.DeletePrevWordAction |   ^ab | ^ab
+RTA.DeletePrevWordAction |    ^   ab | ^   ab
+RTA.DeletePrevWordAction | a = #ff^f | a = #^f
+RTA.DeletePrevWordAction | one\ntw^o\nthree | one\n^o\nthree
+RTA.DeletePrevWordAction | one\nt~wo\nthr^ee\nfour | one\n~wo\nthr^ee\nfour
+RTA.DeletePrevWordAction | one\n~two\n^three | one~two\n^three
+RTA.DeletePrevWordAction | on^e\ntwo\n | ^e\ntwo\n
+RTA.DeletePrevWordAction | one\ntw^o | one\n^o
+RTA.DeletePrevWordAction | # on^e\ntwo | # ^e\ntwo
+RTA.DeletePrevWordAction | # o~ne\n# tw^o\nthree | # ~ne\n# tw^o\nthree
+RTA.DeletePrevWordAction | # o~ne\ntw^o\nthree | # ~ne\ntw^o\nthree
+RTA.DeletePrevWordAction |   # on^e\ntwo |   # ^e\ntwo
+RTA.DeletePrevWordAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n^
+RTA.DeletePrevWordAction | a = f(b^,(c)) | a = f(^,(c))
+RTA.DeletePrevWordAction | a = ^f(b,(c)) | a ^f(b,(c))
+RTA.DeletePrevWordAction | a = f(b,(c)^) | a = f(b,(c^)
+RTA.DeletePrevWordAction | a = f(b,(c))^ | a = f(b,(c^
+RTA.DeletePrevWordAction | foo foo\n~foo^ foo | foo foo~foo^ foo
+RTA.DeletePrevWordAction | a\tb^ | a\t^
+RTA.DeletePrevWordAction | \t^a | ^a
+RTA.DeletePrevWordAction |      ^a | ^a
+RTA.DeletePrevWordAction |   ~a\n   b^ | ~a\n   b^
+RTA.DeletePrevWordAction | \t~a\n\tb^\n | ~a\n\tb^\n
+RTA.DeletePrevWordAction | a = 9^ | a = ^
+RTA.DeletePrevWordAction | a = ^10 | a ^10
+RTA.DeletePrevWordAction | a = x^ | a = ^
+RTA.DeletePrevWordAction | a = #f^0f | a = #^0f
+RTA.DeletePrevWordAction | a = #ff00f^f | a = #^f
+RTA.DeletePrevWordAction | a = ^#ff00ff | a ^#ff00ff
+RTA.DeletePrevWordAction | a = #ff00ff00^ | a = #^
+RTA.DeletePrevWordAction | a = #12345^ | a = #^
+RTA.DeletePrevWordAction | {^ | ^
+RTA.DeletePrevWordAction | {a = 1\n  ^ | {a = 1\n^
+RTA.DeletePrevWordAction | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo^
+RTA.DeleteRestOfLineAction | a = ^b | a = ^
+RTA.DeleteRestOfLineAction | a = ~foo^ x | a = ~foo^
+RTA.DeleteRestOfLineAction | a = f(^) | a = f(^
+RTA.DeleteRestOfLineAction | a = "^" | a = "^
+RTA.DeleteRestOfLineAction | a = (b^)c | a = (b^
+RTA.DeleteRestOfLineAction |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z^
+RTA.DeleteRestOfLineAction | ^  ab | ^
+RTA.DeleteRestOfLineAction |   ^ab |   ^
+RTA.DeleteRestOfLineAction |    ^   ab |    ^
+RTA.DeleteRestOfLineAction | a = #ff^f | a = #ff^
+RTA.DeleteRestOfLineAction | one\ntw^o\nthree | one\ntw^\nthree
+RTA.DeleteRestOfLineAction | one\nt~wo\nthr^ee\nfour | one\nt~wo\nthr^\nfour
+RTA.DeleteRestOfLineAction | one\n~two\n^three | one\n~two\n^
+RTA.DeleteRestOfLineAction | on^e\ntwo\n | on^\ntwo\n
+RTA.DeleteRestOfLineAction | one\ntw^o | one\ntw^
+RTA.DeleteRestOfLineAction | # on^e\ntwo | # on^\ntwo
+RTA.DeleteRestOfLineAction | # o~ne\n# tw^o\nthree | # o~ne\n# tw^\nthree
+RTA.DeleteRestOfLineAction | # o~ne\ntw^o\nthree | # o~ne\ntw^\nthree
+RTA.DeleteRestOfLineAction |   # on^e\ntwo |   # on^\ntwo
+RTA.DeleteRestOfLineAction | a = f(b^,(c)) | a = f(b^
+RTA.DeleteRestOfLineAction | a = ^f(b,(c)) | a = ^
+RTA.DeleteRestOfLineAction | a = f(b,(c)^) | a = f(b,(c)^
+RTA.DeleteRestOfLineAction | foo foo\n~foo^ foo | foo foo\n~foo^
+RTA.DeleteRestOfLineAction | \t^a | \t^
+RTA.DeleteRestOfLineAction |      ^a |      ^
+RTA.DeleteRestOfLineAction | a = ^10 | a = ^
+RTA.DeleteRestOfLineAction | a = #f^0f | a = #f^
+RTA.DeleteRestOfLineAction | a = #ff00f^f | a = #ff00f^
+RTA.DeleteRestOfLineAction | a = ^#ff00ff | a = ^
+RTA.DeleteRestOfLineAction | ^a.b.c = @x-y #abc$z  ,(foo) | ^
+RSTA.ToggleCommentAction | a = ^ | #a = ^
+RSTA.ToggleCommentAction | a = ^b | #a = ^b
+RSTA.ToggleCommentAction | a = b^ | #a = b^
+RSTA.ToggleCommentAction | a = ~foo^ x | #a = ~foo^ x
+RSTA.ToggleCommentAction | ^ | #^
+RSTA.ToggleCommentAction | a = f(^) | #a = f(^)
+RSTA.ToggleCommentAction | a = "^" | #a = "^"
+RSTA.ToggleCommentAction | a = (b^)c | #a = (b^)c
+RSTA.ToggleCommentAction |   ab.c-d = $x.y_z^ foo | #  ab.c-d = $x.y_z^ foo
+RSTA.ToggleCommentAction |   ab^ | #  ab^
+RSTA.ToggleCommentAction | ^  ab | #^  ab
+RSTA.ToggleCommentAction |   ^ab | #  ^ab
+RSTA.ToggleCommentAction |    ^   ab | #   ^   ab
+RSTA.ToggleCommentAction | a = #ff^f | #a = #ff^f
+RSTA.ToggleCommentAction | one\ntw^o\nthree | one\n#tw^o\nthree
+RSTA.ToggleCommentAction | one\nt~wo\nthr^ee\nfour | one\n#t~wo\n#thr^ee\nfour
+RSTA.ToggleCommentAction | one\n~two\n^three | one\n#~two\n^three
+RSTA.ToggleCommentAction | on^e\ntwo\n | #on^e\ntwo\n
+RSTA.ToggleCommentAction | one\ntw^o | one\n#tw^o
+RSTA.ToggleCommentAction | # on^e\ntwo |  on^e\ntwo
+RSTA.ToggleCommentAction | # o~ne\n# tw^o\nthree |  o~ne\n tw^o\nthree
+RSTA.ToggleCommentAction | # o~ne\ntw^o\nthree | ## o~ne\n#tw^o\nthree
+RSTA.ToggleCommentAction |   # on^e\ntwo | #  # on^e\ntwo
+RSTA.ToggleCommentAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n#fo^
+RSTA.ToggleCommentAction | a = f(b^,(c)) | #a = f(b^,(c))
+RSTA.ToggleCommentAction | a = ^f(b,(c)) | #a = ^f(b,(c))
+RSTA.ToggleCommentAction | a = f(b,(c)^) | #a = f(b,(c)^)
+RSTA.ToggleCommentAction | a = f(b,(c))^ | #a = f(b,(c))^
+RSTA.ToggleCommentAction | foo foo\n~foo^ foo | foo foo\n#~foo^ foo
+RSTA.ToggleCommentAction | a\tb^ | #a\tb^
+RSTA.ToggleCommentAction | \t^a | #\t^a
+RSTA.ToggleCommentAction |      ^a | #     ^a
+RSTA.ToggleCommentAction |   ~a\n   b^ | #  ~a\n#   b^
+RSTA.ToggleCommentAction | \t~a\n\tb^\n | #\t~a\n#\tb^\n
+RSTA.ToggleCommentAction | a = 9^ | #a = 9^
+RSTA.ToggleCommentAction | a = ^10 | #a = ^10
+RSTA.ToggleCommentAction | a = x^ | #a = x^
+RSTA.ToggleCommentAction | a = #f^0f | #a = #f^0f
+RSTA.ToggleCommentAction | a = #ff00f^f | #a = #ff00f^f
+RSTA.ToggleCommentAction | a = ^#ff00ff | #a = ^#ff00ff
+RSTA.ToggleCommentAction | a = #ff00ff00^ | #a = #ff00ff00^
+RSTA.ToggleCommentAction | a = #12345^ | #a = #12345^
+RSTA.ToggleCommentAction | {^ | #{^
+RSTA.ToggleCommentAction | {a = 1\n  ^ | {a = 1\n#  ^
+RSTA.ToggleCommentAction | a.b.c = @x-y #abc$z  ,(foo)^ | #a.b.c = @x-y #abc$z  ,(foo)^
+RSTA.ToggleCommentAction | ^a.b.c = @x-y #abc$z  ,(foo) | #^a.b.c = @x-y #abc$z  ,(foo)
+insert-tab | a = ^ | a = \t^
+insert-tab | a = ^b | a = \t^b
+insert-tab | a = b^ | a = b\t^
+insert-tab | a = ~foo^ x | \ta = ~foo^ x
+insert-tab | ^ | \t^
+insert-tab | a = f(^) | a = f(\t^)
+insert-tab | a = "^" | a = "\t^"
+insert-tab | a = (b^)c | a = (b\t^)c
+insert-tab |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z\t^ foo
+insert-tab |   ab^ |   ab\t^
+insert-tab | ^  ab | \t^  ab
+insert-tab |   ^ab |   \t^ab
+insert-tab |    ^   ab |    \t^   ab
+insert-tab | a = #ff^f | a = #ff\t^f
+insert-tab | one\ntw^o\nthree | one\ntw\t^o\nthree
+insert-tab | one\nt~wo\nthr^ee\nfour | one\n\tt~wo\n\tthr^ee\nfour
+insert-tab | one\n~two\n^three | one\n\t~two\n^three
+insert-tab | on^e\ntwo\n | on\t^e\ntwo\n
+insert-tab | one\ntw^o | one\ntw\t^o
+insert-tab | # on^e\ntwo | # on\t^e\ntwo
+insert-tab | # o~ne\n# tw^o\nthree | \t# o~ne\n\t# tw^o\nthree
+insert-tab | # o~ne\ntw^o\nthree | \t# o~ne\n\ttw^o\nthree
+insert-tab |   # on^e\ntwo |   # on\t^e\ntwo
+insert-tab | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo\t^
+insert-tab | a = f(b^,(c)) | a = f(b\t^,(c))
+insert-tab | a = ^f(b,(c)) | a = \t^f(b,(c))
+insert-tab | a = f(b,(c)^) | a = f(b,(c)\t^)
+insert-tab | a = f(b,(c))^ | a = f(b,(c))\t^
+insert-tab | foo foo\n~foo^ foo | foo foo\n\t~foo^ foo
+insert-tab | a\tb^ | a\tb\t^
+insert-tab | \t^a | \t\t^a
+insert-tab |      ^a |      \t^a
+insert-tab |   ~a\n   b^ | \t  ~a\n\t   b^
+insert-tab | \t~a\n\tb^\n | \t\t~a\n\t\tb^\n
+insert-tab | a = 9^ | a = 9\t^
+insert-tab | a = ^10 | a = \t^10
+insert-tab | a = x^ | a = x\t^
+insert-tab | a = #f^0f | a = #f\t^0f
+insert-tab | a = #ff00f^f | a = #ff00f\t^f
+insert-tab | a = ^#ff00ff | a = \t^#ff00ff
+insert-tab | a = #ff00ff00^ | a = #ff00ff00\t^
+insert-tab | a = #12345^ | a = #12345\t^
+insert-tab | {^ | {\t^
+insert-tab | {a = 1\n  ^ | {a = 1\n  \t^
+insert-tab | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)\t^
+insert-tab | ^a.b.c = @x-y #abc$z  ,(foo) | \t^a.b.c = @x-y #abc$z  ,(foo)
+RSTA.DecreaseIndentAction |   ab.c-d = $x.y_z^ foo | ab.c-d = $x.y_z^ foo
+RSTA.DecreaseIndentAction |   ab^ | ab^
+RSTA.DecreaseIndentAction | ^  ab | ^ab
+RSTA.DecreaseIndentAction |   ^ab | ^ab
+RSTA.DecreaseIndentAction |    ^   ab | ^ ab
+RSTA.DecreaseIndentAction |   # on^e\ntwo | # on^e\ntwo
+RSTA.DecreaseIndentAction | \t^a | ^a
+RSTA.DecreaseIndentAction |      ^a | ^a
+RSTA.DecreaseIndentAction |   ~a\n   b^ | ~a\nb^
+RSTA.DecreaseIndentAction | \t~a\n\tb^\n | ~a\nb^\n
+RSTA.DecreaseIndentAction | {a = 1\n  ^ | {a = 1\n^
+RTA.DumbCompleteWordAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfood^
+caret-previous-word | a = ^ | a ^= 
+caret-previous-word | a = ^b | a ^= b
+caret-previous-word | a = b^ | a = ^b
+caret-previous-word | a = ~foo^ x | a = ^foo x
+caret-previous-word | a = f(^) | a = f^()
+caret-previous-word | a = "^" | a = ^""
+caret-previous-word | a = (b^)c | a = (^b)c
+caret-previous-word |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.^y_z foo
+caret-previous-word |   ab^ |   ^ab
+caret-previous-word |   ^ab | ^  ab
+caret-previous-word |    ^   ab | ^      ab
+caret-previous-word | a = #ff^f | a = #^fff
+caret-previous-word | one\ntw^o\nthree | one\n^two\nthree
+caret-previous-word | one\nt~wo\nthr^ee\nfour | one\ntwo\n^three\nfour
+caret-previous-word | one\n~two\n^three | one\ntwo^\nthree
+caret-previous-word | on^e\ntwo\n | ^one\ntwo\n
+caret-previous-word | one\ntw^o | one\n^two
+caret-previous-word | # on^e\ntwo | # ^one\ntwo
+caret-previous-word | # o~ne\n# tw^o\nthree | # one\n# ^two\nthree
+caret-previous-word | # o~ne\ntw^o\nthree | # one\n^two\nthree
+caret-previous-word |   # on^e\ntwo |   # ^one\ntwo
+caret-previous-word | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n^fo
+caret-previous-word | a = f(b^,(c)) | a = f(^b,(c))
+caret-previous-word | a = ^f(b,(c)) | a ^= f(b,(c))
+caret-previous-word | a = f(b,(c)^) | a = f(b,(c^))
+caret-previous-word | a = f(b,(c))^ | a = f(b,(c^))
+caret-previous-word | foo foo\n~foo^ foo | foo foo\n^foo foo
+caret-previous-word | a\tb^ | a\t^b
+caret-previous-word | \t^a | ^\ta
+caret-previous-word |      ^a | ^     a
+caret-previous-word |   ~a\n   b^ |   a\n   ^b
+caret-previous-word | \t~a\n\tb^\n | \ta\n\t^b\n
+caret-previous-word | a = 9^ | a = ^9
+caret-previous-word | a = ^10 | a ^= 10
+caret-previous-word | a = x^ | a = ^x
+caret-previous-word | a = #f^0f | a = #^f0f
+caret-previous-word | a = #ff00f^f | a = #^ff00ff
+caret-previous-word | a = ^#ff00ff | a ^= #ff00ff
+caret-previous-word | a = #ff00ff00^ | a = #^ff00ff00
+caret-previous-word | a = #12345^ | a = #^12345
+caret-previous-word | {^ | ^{
+caret-previous-word | {a = 1\n  ^ | {a = 1\n^  
+caret-previous-word | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo^)
+caret-next-word | a = ^b | a = b^
+caret-next-word | a = ~foo^ x | a = foo ^x
+caret-next-word | a = f(^) | a = f()^
+caret-next-word | a = "^" | a = ""^
+caret-next-word | a = (b^)c | a = (b)^c
+caret-next-word |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z ^foo
+caret-next-word | ^  ab |   ^ab
+caret-next-word |   ^ab |   ab^
+caret-next-word |    ^   ab |       ^ab
+caret-next-word | a = #ff^f | a = #fff^
+caret-next-word | one\ntw^o\nthree | one\ntwo^\nthree
+caret-next-word | one\nt~wo\nthr^ee\nfour | one\ntwo\nthree^\nfour
+caret-next-word | one\n~two\n^three | one\ntwo\nthree^
+caret-next-word | on^e\ntwo\n | one^\ntwo\n
+caret-next-word | one\ntw^o | one\ntwo^
+caret-next-word | # on^e\ntwo | # one^\ntwo
+caret-next-word | # o~ne\n# tw^o\nthree | # one\n# two^\nthree
+caret-next-word | # o~ne\ntw^o\nthree | # one\ntwo^\nthree
+caret-next-word |   # on^e\ntwo |   # one^\ntwo
+caret-next-word | a = f(b^,(c)) | a = f(b,(^c))
+caret-next-word | a = ^f(b,(c)) | a = f^(b,(c))
+caret-next-word | a = f(b,(c)^) | a = f(b,(c))^
+caret-next-word | foo foo\n~foo^ foo | foo foo\nfoo ^foo
+caret-next-word | \t^a | \ta^
+caret-next-word |      ^a |      a^
+caret-next-word |   ~a\n   b^ |   a\n   b^
+caret-next-word | \t~a\n\tb^\n | \ta\n\tb\n^
+caret-next-word | a = ^10 | a = 10^
+caret-next-word | a = #f^0f | a = #f0f^
+caret-next-word | a = #ff00f^f | a = #ff00ff^
+caret-next-word | a = ^#ff00ff | a = #^ff00ff
+caret-next-word | ^a.b.c = @x-y #abc$z  ,(foo) | a^.b.c = @x-y #abc$z  ,(foo)
+select-word | a = ^ | a =~ ^
+select-word | a = ^b | a = ~b^
+select-word | a = b^ | a = ~b^
+select-word | a = ~foo^ x | a = foo~ ^x
+select-word |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z~ ^foo
+select-word |   ab^ |   ~ab^
+select-word | ^  ab | ~  ^ab
+select-word |   ^ab |   ~ab^
+select-word |    ^   ab | ~      ^ab
+select-word | a = #ff^f | a = #~fff^
+select-word | one\ntw^o\nthree | one\n~two^\nthree
+select-word | one\nt~wo\nthr^ee\nfour | one\ntwo\n~three^\nfour
+select-word | one\n~two\n^three | one\ntwo\n~three^
+select-word | on^e\ntwo\n | ~one^\ntwo\n
+select-word | one\ntw^o | one\n~two^
+select-word | # on^e\ntwo | # ~one^\ntwo
+select-word | # o~ne\n# tw^o\nthree | # one\n# ~two^\nthree
+select-word | # o~ne\ntw^o\nthree | # one\n~two^\nthree
+select-word |   # on^e\ntwo |   # ~one^\ntwo
+select-word | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n~fo^
+select-word | a = ^f(b,(c)) | a = ~f^(b,(c))
+select-word | foo foo\n~foo^ foo | foo foo\nfoo~ ^foo
+select-word | a\tb^ | a\t~b^
+select-word | \t^a | \t~a^
+select-word |      ^a |      ~a^
+select-word |   ~a\n   b^ |   a\n   ~b^
+select-word | \t~a\n\tb^\n | \ta\n\t~b^\n
+select-word | a = 9^ | a = ~9^
+select-word | a = ^10 | a = ~10^
+select-word | a = x^ | a = ~x^
+select-word | a = #f^0f | a = #~f0f^
+select-word | a = #ff00f^f | a = #~ff00ff^
+select-word | a = #ff00ff00^ | a = #~ff00ff00^
+select-word | a = #12345^ | a = #~12345^
+select-word | {a = 1\n  ^ | {a = 1\n~  ^
+select-word | ^a.b.c = @x-y #abc$z  ,(foo) | ~a^.b.c = @x-y #abc$z  ,(foo)
+select-line | a = ^ | ~a = ^
+select-line | a = ^b | ~a = b^
+select-line | a = b^ | ~a = b^
+select-line | a = ~foo^ x | ~a = foo x^
+select-line | a = f(^) | ~a = f()^
+select-line | a = "^" | ~a = ""^
+select-line | a = (b^)c | ~a = (b)c^
+select-line |   ab.c-d = $x.y_z^ foo | ~  ab.c-d = $x.y_z foo^
+select-line |   ab^ | ~  ab^
+select-line | ^  ab | ~  ab^
+select-line |   ^ab | ~  ab^
+select-line |    ^   ab | ~      ab^
+select-line | a = #ff^f | ~a = #fff^
+select-line | one\ntw^o\nthree | one\n~two^\nthree
+select-line | one\nt~wo\nthr^ee\nfour | one\ntwo\n~three^\nfour
+select-line | one\n~two\n^three | one\ntwo\n~three^
+select-line | on^e\ntwo\n | ~one^\ntwo\n
+select-line | one\ntw^o | one\n~two^
+select-line | # on^e\ntwo | ~# one^\ntwo
+select-line | # o~ne\n# tw^o\nthree | # one\n~# two^\nthree
+select-line | # o~ne\ntw^o\nthree | # one\n~two^\nthree
+select-line |   # on^e\ntwo | ~  # one^\ntwo
+select-line | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n~fo^
+select-line | a = f(b^,(c)) | ~a = f(b,(c))^
+select-line | a = ^f(b,(c)) | ~a = f(b,(c))^
+select-line | a = f(b,(c)^) | ~a = f(b,(c))^
+select-line | a = f(b,(c))^ | ~a = f(b,(c))^
+select-line | foo foo\n~foo^ foo | foo foo\n~foo foo^
+select-line | a\tb^ | ~a\tb^
+select-line | \t^a | ~\ta^
+select-line |      ^a | ~     a^
+select-line |   ~a\n   b^ |   a\n~   b^
+select-line | \t~a\n\tb^\n | \ta\n~\tb^\n
+select-line | a = 9^ | ~a = 9^
+select-line | a = ^10 | ~a = 10^
+select-line | a = x^ | ~a = x^
+select-line | a = #f^0f | ~a = #f0f^
+select-line | a = #ff00f^f | ~a = #ff00ff^
+select-line | a = ^#ff00ff | ~a = #ff00ff^
+select-line | a = #ff00ff00^ | ~a = #ff00ff00^
+select-line | a = #12345^ | ~a = #12345^
+select-line | {^ | ~{^
+select-line | {a = 1\n  ^ | {a = 1\n~  ^
+select-line | a.b.c = @x-y #abc$z  ,(foo)^ | ~a.b.c = @x-y #abc$z  ,(foo)^
+select-line | ^a.b.c = @x-y #abc$z  ,(foo) | ~a.b.c = @x-y #abc$z  ,(foo)^
+RSTA.GoToMatchingBracketAction | a = f(^) | a = f()^
+RSTA.GoToMatchingBracketAction | a = (b^)c | a = (^b)c
+RSTA.GoToMatchingBracketAction | a = f(b,(c)^) | a = f(b,(^c))
+RSTA.GoToMatchingBracketAction | a = f(b,(c))^ | a = f(^b,(c))
+RSTA.GoToMatchingBracketAction | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(^foo)
+RTA.NextOccurrenceAction | foo foo\n~foo^ foo | foo foo\nfoo ~foo^
+RTA.PrevOccurrenceAction | foo foo\n~foo^ foo | foo ~foo^\nfoo foo
+FlatLaf.DuplicateLinesUpAction | a = ^ | ~a = ^\na = 
+FlatLaf.DuplicateLinesUpAction | a = ^b | ~a = b^\na = b
+FlatLaf.DuplicateLinesUpAction | a = b^ | ~a = b^\na = b
+FlatLaf.DuplicateLinesUpAction | a = ~foo^ x | ~a = foo x^\na = foo x
+FlatLaf.DuplicateLinesUpAction | ^ | ^\n
+FlatLaf.DuplicateLinesUpAction | a = f(^) | ~a = f()^\na = f()
+FlatLaf.DuplicateLinesUpAction | a = "^" | ~a = ""^\na = ""
+FlatLaf.DuplicateLinesUpAction | a = (b^)c | ~a = (b)c^\na = (b)c
+FlatLaf.DuplicateLinesUpAction |   ab.c-d = $x.y_z^ foo | ~  ab.c-d = $x.y_z foo^\n  ab.c-d = $x.y_z foo
+FlatLaf.DuplicateLinesUpAction |   ab^ | ~  ab^\n  ab
+FlatLaf.DuplicateLinesUpAction | ^  ab | ~  ab^\n  ab
+FlatLaf.DuplicateLinesUpAction |   ^ab | ~  ab^\n  ab
+FlatLaf.DuplicateLinesUpAction |    ^   ab | ~      ab^\n      ab
+FlatLaf.DuplicateLinesUpAction | a = #ff^f | ~a = #fff^\na = #fff
+FlatLaf.DuplicateLinesUpAction | one\ntw^o\nthree | one\n~two^\ntwo\nthree
+FlatLaf.DuplicateLinesUpAction | one\nt~wo\nthr^ee\nfour | one\n~two\nthree^\ntwo\nthree\nfour
+FlatLaf.DuplicateLinesUpAction | one\n~two\n^three | one\n~two^\ntwo\nthree
+FlatLaf.DuplicateLinesUpAction | on^e\ntwo\n | ~one^\none\ntwo\n
+FlatLaf.DuplicateLinesUpAction | one\ntw^o | one\n~two^\ntwo
+FlatLaf.DuplicateLinesUpAction | # on^e\ntwo | ~# one^\n# one\ntwo
+FlatLaf.DuplicateLinesUpAction | # o~ne\n# tw^o\nthree | ~# one\n# two^\n# one\n# two\nthree
+FlatLaf.DuplicateLinesUpAction | # o~ne\ntw^o\nthree | ~# one\ntwo^\n# one\ntwo\nthree
+FlatLaf.DuplicateLinesUpAction |   # on^e\ntwo | ~  # one^\n  # one\ntwo
+FlatLaf.DuplicateLinesUpAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\n~fo^\nfo
+FlatLaf.DuplicateLinesUpAction | a = f(b^,(c)) | ~a = f(b,(c))^\na = f(b,(c))
+FlatLaf.DuplicateLinesUpAction | a = ^f(b,(c)) | ~a = f(b,(c))^\na = f(b,(c))
+FlatLaf.DuplicateLinesUpAction | a = f(b,(c)^) | ~a = f(b,(c))^\na = f(b,(c))
+FlatLaf.DuplicateLinesUpAction | a = f(b,(c))^ | ~a = f(b,(c))^\na = f(b,(c))
+FlatLaf.DuplicateLinesUpAction | foo foo\n~foo^ foo | foo foo\n~foo foo^\nfoo foo
+FlatLaf.DuplicateLinesUpAction | a\tb^ | ~a\tb^\na\tb
+FlatLaf.DuplicateLinesUpAction | \t^a | ~\ta^\n\ta
+FlatLaf.DuplicateLinesUpAction |      ^a | ~     a^\n     a
+FlatLaf.DuplicateLinesUpAction |   ~a\n   b^ | ~  a\n   b^\n  a\n   b
+FlatLaf.DuplicateLinesUpAction | \t~a\n\tb^\n | ~\ta\n\tb^\n\ta\n\tb\n
+FlatLaf.DuplicateLinesUpAction | a = 9^ | ~a = 9^\na = 9
+FlatLaf.DuplicateLinesUpAction | a = ^10 | ~a = 10^\na = 10
+FlatLaf.DuplicateLinesUpAction | a = x^ | ~a = x^\na = x
+FlatLaf.DuplicateLinesUpAction | a = #f^0f | ~a = #f0f^\na = #f0f
+FlatLaf.DuplicateLinesUpAction | a = #ff00f^f | ~a = #ff00ff^\na = #ff00ff
+FlatLaf.DuplicateLinesUpAction | a = ^#ff00ff | ~a = #ff00ff^\na = #ff00ff
+FlatLaf.DuplicateLinesUpAction | a = #ff00ff00^ | ~a = #ff00ff00^\na = #ff00ff00
+FlatLaf.DuplicateLinesUpAction | a = #12345^ | ~a = #12345^\na = #12345
+FlatLaf.DuplicateLinesUpAction | {^ | ~{^\n{
+FlatLaf.DuplicateLinesUpAction | {a = 1\n  ^ | {a = 1\n~  ^\n  
+FlatLaf.DuplicateLinesUpAction | a.b.c = @x-y #abc$z  ,(foo)^ | ~a.b.c = @x-y #abc$z  ,(foo)^\na.b.c = @x-y #abc$z  ,(foo)
+FlatLaf.DuplicateLinesUpAction | ^a.b.c = @x-y #abc$z  ,(foo) | ~a.b.c = @x-y #abc$z  ,(foo)^\na.b.c = @x-y #abc$z  ,(foo)
+FlatLaf.DuplicateLinesDownAction | a = ^ | a = \n~a = ^
+FlatLaf.DuplicateLinesDownAction | a = ^b | a = b\n~a = b^
+FlatLaf.DuplicateLinesDownAction | a = b^ | a = b\n~a = b^
+FlatLaf.DuplicateLinesDownAction | a = ~foo^ x | a = foo x\n~a = foo x^
+FlatLaf.DuplicateLinesDownAction | ^ | \n^
+FlatLaf.DuplicateLinesDownAction | a = f(^) | a = f()\n~a = f()^
+FlatLaf.DuplicateLinesDownAction | a = "^" | a = ""\n~a = ""^
+FlatLaf.DuplicateLinesDownAction | a = (b^)c | a = (b)c\n~a = (b)c^
+FlatLaf.DuplicateLinesDownAction |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z foo\n~  ab.c-d = $x.y_z foo^
+FlatLaf.DuplicateLinesDownAction |   ab^ |   ab\n~  ab^
+FlatLaf.DuplicateLinesDownAction | ^  ab |   ab\n~  ab^
+FlatLaf.DuplicateLinesDownAction |   ^ab |   ab\n~  ab^
+FlatLaf.DuplicateLinesDownAction |    ^   ab |       ab\n~      ab^
+FlatLaf.DuplicateLinesDownAction | a = #ff^f | a = #fff\n~a = #fff^
+FlatLaf.DuplicateLinesDownAction | one\ntw^o\nthree | one\ntwo\n~two^\nthree
+FlatLaf.DuplicateLinesDownAction | one\nt~wo\nthr^ee\nfour | one\ntwo\nthree\n~two\nthree^\nfour
+FlatLaf.DuplicateLinesDownAction | one\n~two\n^three | one\ntwo\n~two^\nthree
+FlatLaf.DuplicateLinesDownAction | on^e\ntwo\n | one\n~one^\ntwo\n
+FlatLaf.DuplicateLinesDownAction | one\ntw^o | one\ntwo\n~two^
+FlatLaf.DuplicateLinesDownAction | # on^e\ntwo | # one\n~# one^\ntwo
+FlatLaf.DuplicateLinesDownAction | # o~ne\n# tw^o\nthree | # one\n# two\n~# one\n# two^\nthree
+FlatLaf.DuplicateLinesDownAction | # o~ne\ntw^o\nthree | # one\ntwo\n~# one\ntwo^\nthree
+FlatLaf.DuplicateLinesDownAction |   # on^e\ntwo |   # one\n~  # one^\ntwo
+FlatLaf.DuplicateLinesDownAction | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nfo\n~fo^
+FlatLaf.DuplicateLinesDownAction | a = f(b^,(c)) | a = f(b,(c))\n~a = f(b,(c))^
+FlatLaf.DuplicateLinesDownAction | a = ^f(b,(c)) | a = f(b,(c))\n~a = f(b,(c))^
+FlatLaf.DuplicateLinesDownAction | a = f(b,(c)^) | a = f(b,(c))\n~a = f(b,(c))^
+FlatLaf.DuplicateLinesDownAction | a = f(b,(c))^ | a = f(b,(c))\n~a = f(b,(c))^
+FlatLaf.DuplicateLinesDownAction | foo foo\n~foo^ foo | foo foo\nfoo foo\n~foo foo^
+FlatLaf.DuplicateLinesDownAction | a\tb^ | a\tb\n~a\tb^
+FlatLaf.DuplicateLinesDownAction | \t^a | \ta\n~\ta^
+FlatLaf.DuplicateLinesDownAction |      ^a |      a\n~     a^
+FlatLaf.DuplicateLinesDownAction |   ~a\n   b^ |   a\n   b\n~  a\n   b^
+FlatLaf.DuplicateLinesDownAction | \t~a\n\tb^\n | \ta\n\tb\n~\ta\n\tb^\n
+FlatLaf.DuplicateLinesDownAction | a = 9^ | a = 9\n~a = 9^
+FlatLaf.DuplicateLinesDownAction | a = ^10 | a = 10\n~a = 10^
+FlatLaf.DuplicateLinesDownAction | a = x^ | a = x\n~a = x^
+FlatLaf.DuplicateLinesDownAction | a = #f^0f | a = #f0f\n~a = #f0f^
+FlatLaf.DuplicateLinesDownAction | a = #ff00f^f | a = #ff00ff\n~a = #ff00ff^
+FlatLaf.DuplicateLinesDownAction | a = ^#ff00ff | a = #ff00ff\n~a = #ff00ff^
+FlatLaf.DuplicateLinesDownAction | a = #ff00ff00^ | a = #ff00ff00\n~a = #ff00ff00^
+FlatLaf.DuplicateLinesDownAction | a = #12345^ | a = #12345\n~a = #12345^
+FlatLaf.DuplicateLinesDownAction | {^ | {\n~{^
+FlatLaf.DuplicateLinesDownAction | {a = 1\n  ^ | {a = 1\n  \n~  ^
+FlatLaf.DuplicateLinesDownAction | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo)\n~a.b.c = @x-y #abc$z  ,(foo)^
+FlatLaf.DuplicateLinesDownAction | ^a.b.c = @x-y #abc$z  ,(foo) | a.b.c = @x-y #abc$z  ,(foo)\n~a.b.c = @x-y #abc$z  ,(foo)^
+FlatLaf.IncrementNumberAction | a = #ff^f | a = #f0^f
+FlatLaf.IncrementNumberAction | a = 9^ | a = 10^
+FlatLaf.IncrementNumberAction | a = ^10 | a = 11^
+FlatLaf.IncrementNumberAction | a = #f^0f | a = #0^0f
+FlatLaf.IncrementNumberAction | a = #ff00f^f | a = #ff0000^
+FlatLaf.IncrementNumberAction | a = #ff00ff00^ | a = #ff00ff01^
+FlatLaf.IncrementNumberAction | a = #12345^ | a = #12346^
+FlatLaf.DecrementNumberAction | a = #ff^f | a = #fe^f
+FlatLaf.DecrementNumberAction | a = 9^ | a = 8^
+FlatLaf.DecrementNumberAction | a = ^10 | a = 9^
+FlatLaf.DecrementNumberAction | a = #f^0f | a = #e^0f
+FlatLaf.DecrementNumberAction | a = #ff00f^f | a = #ff00fe^
+FlatLaf.DecrementNumberAction | a = #ff00ff00^ | a = #ff00ffff^
+FlatLaf.DecrementNumberAction | a = #12345^ | a = #12344^
+delete-previous | a = ^ | a =^
+delete-previous | a = ^b | a =^b
+delete-previous | a = b^ | a = ^
+delete-previous | a = ~foo^ x | a = ^ x
+delete-previous | a = f(^) | a = f^)
+delete-previous | a = "^" | a = ^"
+delete-previous | a = (b^)c | a = (^)c
+delete-previous |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_^ foo
+delete-previous |   ab^ |   a^
+delete-previous |   ^ab |  ^ab
+delete-previous |    ^   ab |   ^   ab
+delete-previous | a = #ff^f | a = #f^f
+delete-previous | one\ntw^o\nthree | one\nt^o\nthree
+delete-previous | one\nt~wo\nthr^ee\nfour | one\nt^ee\nfour
+delete-previous | one\n~two\n^three | one\n^three
+delete-previous | on^e\ntwo\n | o^e\ntwo\n
+delete-previous | one\ntw^o | one\nt^o
+delete-previous | # on^e\ntwo | # o^e\ntwo
+delete-previous | # o~ne\n# tw^o\nthree | # o^o\nthree
+delete-previous | # o~ne\ntw^o\nthree | # o^o\nthree
+delete-previous |   # on^e\ntwo |   # o^e\ntwo
+delete-previous | foo = 1\nfood = 2\nfo^ | foo = 1\nfood = 2\nf^
+delete-previous | a = f(b^,(c)) | a = f(^,(c))
+delete-previous | a = ^f(b,(c)) | a =^f(b,(c))
+delete-previous | a = f(b,(c)^) | a = f(b,(c^)
+delete-previous | a = f(b,(c))^ | a = f(b,(c)^
+delete-previous | foo foo\n~foo^ foo | foo foo\n^ foo
+delete-previous | a\tb^ | a\t^
+delete-previous | \t^a | ^a
+delete-previous |      ^a |     ^a
+delete-previous |   ~a\n   b^ |   ^
+delete-previous | \t~a\n\tb^\n | \t^\n
+delete-previous | a = 9^ | a = ^
+delete-previous | a = ^10 | a =^10
+delete-previous | a = x^ | a = ^
+delete-previous | a = #f^0f | a = #^0f
+delete-previous | a = #ff00f^f | a = #ff00^f
+delete-previous | a = ^#ff00ff | a =^#ff00ff
+delete-previous | a = #ff00ff00^ | a = #ff00ff0^
+delete-previous | a = #12345^ | a = #1234^
+delete-previous | {^ | ^
+delete-previous | {a = 1\n  ^ | {a = 1\n ^
+delete-previous | a.b.c = @x-y #abc$z  ,(foo)^ | a.b.c = @x-y #abc$z  ,(foo^
+delete-next | a = ^b | a = ^
+delete-next | a = ~foo^ x | a = ^ x
+delete-next | a = f(^) | a = f(^
+delete-next | a = "^" | a = "^
+delete-next | a = (b^)c | a = (b^c
+delete-next |   ab.c-d = $x.y_z^ foo |   ab.c-d = $x.y_z^foo
+delete-next | ^  ab | ^ ab
+delete-next |   ^ab |   ^b
+delete-next |    ^   ab |    ^  ab
+delete-next | a = #ff^f | a = #ff^
+delete-next | one\ntw^o\nthree | one\ntw^\nthree
+delete-next | one\nt~wo\nthr^ee\nfour | one\nt^ee\nfour
+delete-next | one\n~two\n^three | one\n^three
+delete-next | on^e\ntwo\n | on^\ntwo\n
+delete-next | one\ntw^o | one\ntw^
+delete-next | # on^e\ntwo | # on^\ntwo
+delete-next | # o~ne\n# tw^o\nthree | # o^o\nthree
+delete-next | # o~ne\ntw^o\nthree | # o^o\nthree
+delete-next |   # on^e\ntwo |   # on^\ntwo
+delete-next | a = f(b^,(c)) | a = f(b^(c))
+delete-next | a = ^f(b,(c)) | a = ^(b,(c))
+delete-next | a = f(b,(c)^) | a = f(b,(c)^
+delete-next | foo foo\n~foo^ foo | foo foo\n^ foo
+delete-next | \t^a | \t^
+delete-next |      ^a |      ^
+delete-next |   ~a\n   b^ |   ^
+delete-next | \t~a\n\tb^\n | \t^\n
+delete-next | a = ^10 | a = ^0
+delete-next | a = #f^0f | a = #f^f
+delete-next | a = #ff00f^f | a = #ff00f^
+delete-next | a = ^#ff00ff | a = ^ff00ff
+delete-next | ^a.b.c = @x-y #abc$z  ,(foo) | ^.b.c = @x-y #abc$z  ,(foo)
