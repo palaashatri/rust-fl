@@ -83,6 +83,8 @@ pub struct FlatLaf {
     dark: bool,
     /// Simple class names whose properties are loaded (in order).
     laf_classes: Vec<String>,
+    /// Properties of own look and feel classes (key is the simple class name).
+    class_properties: Vec<(String, String)>,
     pub(crate) source: ThemeSource,
     extra_defaults: RefCell<Option<IndexMap<String, String>>>,
 }
@@ -94,6 +96,7 @@ impl FlatLaf {
             class_name: class_name.to_string(),
             dark,
             laf_classes: laf_classes.iter().map(|s| s.to_string()).collect(),
+            class_properties: Vec::new(),
             source: ThemeSource::Core,
             extra_defaults: RefCell::new(None),
         }
@@ -105,9 +108,38 @@ impl FlatLaf {
             class_name: class_name.to_string(),
             dark,
             laf_classes,
+            class_properties: Vec::new(),
             source,
             extra_defaults: RefCell::new(None),
         }
+    }
+
+    /// Creates an own theme that is based on `FlatLaf.properties` only
+    /// (like a Java class that extends `FlatLaf`).
+    ///
+    /// `properties` is the text of the properties file of the theme.
+    /// It has to define all colors that the core themes define.
+    /// Use [`extend`](FlatLaf::extend) to create a theme that is based on another theme.
+    pub fn custom(name: &str, class_name: &str, dark: bool, properties: &str) -> FlatLaf {
+        FlatLaf::new_core("", "", dark, &["FlatLaf"]).extend(name, class_name, properties)
+    }
+
+    /// Creates an own theme that is based on this theme (like a Java class that extends e.g. `FlatLightLaf`).
+    ///
+    /// `properties` is the text of the properties file of the theme.
+    ///
+    /// ```
+    /// use flatlaf::laf::{themes::FlatLightLaf, LookAndFeel};
+    /// let laf = FlatLightLaf::new().extend("My Theme", "com.myapp.MyTheme", "Button.arc = 10");
+    /// assert_eq!(laf.get_defaults().get_raw("Button.arc").and_then(|v| v.as_int()), Some(10));
+    /// ```
+    pub fn extend(mut self, name: &str, class_name: &str, properties: &str) -> FlatLaf {
+        let simple_name = class_name.rsplit('.').next().unwrap_or(class_name).to_string();
+        self.name = name.to_string();
+        self.class_name = class_name.to_string();
+        self.laf_classes.push(simple_name.clone());
+        self.class_properties.push((simple_name, properties.to_string()));
+        self
     }
 
     /// Classes (simple names) whose properties files are loaded.
@@ -181,8 +213,9 @@ impl FlatLaf {
         if system_info::is_macos() {
             defaults.put("Menu.shortcutKeys", Value::List(Rc::new(vec![Value::Int(2 | 8)])));
         }
-        // the only Basic LaF border that FlatLaf does not replace
+        // Basic LaF borders that FlatLaf.properties does not replace
         defaults.put("List.noFocusBorder", Value::Border(Rc::new(crate::ui::border::EmptyBorder { insets: crate::util::geom::Insets::new(1, 1, 1, 1), ui_resource: true })));
+        defaults.put("ToolTip.border", Value::Border(Rc::new(crate::ui::border::LineBorder::new(Color::BLACK, 1))));
         resources::init_basic_resource_bundle(&mut defaults);
 
         defaults.put("laf.dark", dark);
@@ -212,6 +245,7 @@ impl FlatLaf {
         let hook = |p: &mut Properties| self.apply_additional_properties(p);
         let req = LoadRequest {
             laf_classes: &self.laf_classes,
+            class_properties: &self.class_properties,
             dark,
             intellij_themes_hook: Some(&hook),
             additional_defaults: self.additional_defaults(),

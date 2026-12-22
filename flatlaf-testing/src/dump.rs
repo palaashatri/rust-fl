@@ -218,6 +218,14 @@ fn matches(v: &str, items: &[String], actual: &Value) -> bool {
         }
         Value::Int(i) => first.parse::<i32>() == Ok(*i) && v == first,
         Value::Float(f) => first.contains('.') && first.parse::<f32>().map(|x| (x - f).abs() < 1e-5).unwrap_or(false),
+        // the dump contains fields of simple line borders
+        Value::Border(b) => match v.strip_prefix("line: ") {
+            Some(l) => {
+                let f: Vec<_> = l.split_whitespace().collect();
+                format!("{b:?}") == format!("LineBorder {{ color: {}, thickness: {} }}", f[0], f[6])
+            }
+            None => false,
+        },
         Value::Bool(b) => v == b.to_string(),
         Value::Char(c) => v == format!("'{c}'") || v == format!("'\\u{:04x}'", *c as u32),
         Value::GrayFilter(_) => v.contains("com.formdev.flatlaf.util.GrayFilter"),

@@ -7,6 +7,7 @@ use flatlaf::ui_manager as uim;
 use flatlaf::util::system_info::{self, Platform};
 use flatlaf::FlatLaf;
 use flatlaf_testing::dump::{self, Dump};
+use flatlaf_testing::test_laf::FlatTestLaf;
 use std::sync::Mutex;
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -92,4 +93,9 @@ fn light_mac() {
 fn dark_mac() {
     let base = dump::parse(dump_file!("FlatDarkLaf_1.8.0"));
     check("dark_mac", FlatDarkLaf::new(), &dump::apply_diff(&base, dump_file!("FlatDarkLaf_1.8.0-mac")), Platform::MacOS);
+}
+#[test]
+fn test_laf() {
+    FlatTestLaf::install_addons();
+    check("test", FlatTestLaf::new(), &dump::parse(dump_file!("FlatTestLaf_1.8.0")), Platform::Windows);
 }
