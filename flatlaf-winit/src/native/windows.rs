@@ -117,6 +117,22 @@ impl TitleBarButtons {
     }
 }
 
+/// Whether shadow and border of undecorated windows are created with [`extend_frame`].
+///
+/// `winit` moves the client area of undecorated windows down by one pixel instead, so that Windows adds shadow and border.
+/// But then the client area ends below the window, and Windows 11 does not show the snap layouts menu.
+/// On Windows 10, which has no snap layouts, the extended frame would be visible as white line.
+pub(crate) fn use_extended_frame() -> bool {
+    cfg!(windows) && flatlaf::util::system_info::is_windows_11_or_later()
+}
+
+/// Extends the frame of an undecorated window by one pixel into the client area, so that it gets shadow and border.
+pub(crate) fn extend_frame(w: &winit::window::Window, extend: bool) {
+    if let Some(h) = hwnd_of(w).filter(|_| use_extended_frame()) {
+        imp::extend_frame(h, i32::from(extend));
+    }
+}
+
 /// Changes the bounds of the title bar buttons of a window.
 pub(crate) fn set_title_bar_buttons(w: &winit::window::Window, buttons: TitleBarButtons) {
     if let Some(h) = hwnd_of(w) {
@@ -130,9 +146,9 @@ mod imp {
     use std::cell::RefCell;
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-    use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+    use windows_sys::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute};
     use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
-    use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
+    use windows_sys::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT};
     use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -235,6 +251,11 @@ mod imp {
         // SAFETY: `value` is valid for the duration of the call; an invalid window handle is reported as error.
         unsafe { DwmSetWindowAttribute(hwnd as _, attribute as _, (&raw const value).cast(), size_of::<u32>() as u32) == 0 }
     }
+    pub fn extend_frame(hwnd: isize, bottom: i32) {
+        let margins = MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: 0, cyBottomHeight: bottom };
+        // SAFETY: `margins` is valid for the duration of the call; an invalid window handle is reported as error.
+        unsafe { DwmExtendFrameIntoClientArea(hwnd as _, &margins) };
+    }
     pub fn is_remote_session() -> bool {
         // SAFETY: function has no preconditions
         unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
@@ -247,6 +268,7 @@ mod imp {
     pub fn set(_hwnd: isize, _attribute: u32, _value: u32) -> bool {
         false
     }
+    pub fn extend_frame(_hwnd: isize, _bottom: i32) {}
     pub fn is_remote_session() -> bool {
         false
     }

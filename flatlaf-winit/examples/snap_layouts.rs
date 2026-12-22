@@ -84,8 +84,12 @@ fn test(native: bool, folder: Option<PathBuf>, done: impl Fn(bool) + 'static) {
             // the menu is above the frame
             let ok = moved && before > 1000 && visible_pixels(&folder, &format!("{name}-after"), frame) < before * 95 / 100;
             println!("snap layouts ({name}): {ok}");
-            done(ok);
-            window::close(frame);
+            std::thread::spawn(|| move_mouse(1200, 900));
+            let done = done.clone();
+            timer::start(3000, None, move || {
+                done(ok);
+                window::close(frame);
+            });
         });
     });
 }
@@ -96,6 +100,8 @@ fn main() -> Result<(), flatlaf_winit::EventLoopError> {
         println!("requires Windows 11");
         return Ok(());
     }
+    // the menu must not be open at the beginning
+    move_mouse(1200, 900);
     flatlaf_winit::run(move || {
         FlatLightLaf::setup();
         test(true, folder.clone(), move |native| {

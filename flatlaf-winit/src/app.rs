@@ -299,7 +299,11 @@ impl App {
             attrs = attrs.with_position(LogicalPosition::new(b.x, b.y));
         }
         attrs = platform::window(attrs, w, window::owner(w).and_then(host::native_window), props.undecorated);
+        let undecorated = props.undecorated;
         self.open(el, attrs, Content::Window(w), b, props);
+        if let Some(n) = host::native_window(w).filter(|_| undecorated && !is_translucent(w)) {
+            windows::extend_frame(&n, true);
+        }
         self.sync_minimum_size(w);
         if let Some(n) = host::native_window(w).filter(|_| opacity < 1.0) {
             opacity::set_window_opacity(&n, opacity);
@@ -861,6 +865,7 @@ fn sync_window(n: &mut Native, w: Component) {
         }
         if old.undecorated != new.undecorated {
             n.window.set_decorations(!new.undecorated);
+            windows::extend_frame(&n.window, new.undecorated && !n.translucent);
         }
         if old.always_on_top != new.always_on_top {
             n.window.set_window_level(level(&new));
@@ -1005,7 +1010,7 @@ mod platform {
                 None => a,
             };
             // keep shadow and rounded corners if the title bar is painted by the look and feel
-            a.with_undecorated_shadow(undecorated && !is_translucent(w)).with_corner_preference(CornerPreference::Round)
+            a.with_undecorated_shadow(undecorated && !is_translucent(w) && !windows::use_extended_frame()).with_corner_preference(CornerPreference::Round)
         }
         pub fn popup(a: WindowAttributes, owner: &Window) -> WindowAttributes {
             let a = match hwnd(owner) {
