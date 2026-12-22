@@ -165,6 +165,7 @@ pub fn install() {
     set_repaint_hook(Some(Rc::new(mark_dirty)));
     // layout is validated before painting
     set_revalidate_hook(None);
+    crate::file_dialog::install();
     if let Ok(c) = arboard::Clipboard::new() {
         clipboard::set_provider(Some(Rc::new(Clipboard(RefCell::new(c)))));
     }
@@ -175,6 +176,7 @@ pub fn uninstall() {
     popup::set_popup_host(None);
     set_repaint_hook(None);
     clipboard::set_provider(None);
+    crate::file_dialog::uninstall();
     STATE.with(|s| {
         s.windows.borrow_mut().clear();
         s.dirty.borrow_mut().clear();

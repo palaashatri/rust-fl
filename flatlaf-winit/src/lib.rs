@@ -22,6 +22,7 @@
 //! ```
 
 mod app;
+mod file_dialog;
 mod host;
 pub mod keys;
 

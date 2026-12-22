@@ -161,6 +161,9 @@ pub(crate) struct ChooserModel {
     /// `true` if approved, `false` if canceled
     #[allow(clippy::type_complexity)]
     listeners: RefCell<Vec<Rc<dyn Fn(Component, bool)>>>,
+    /// Decides whether the selection is approved.
+    #[allow(clippy::type_complexity)]
+    approve_filter: RefCell<Option<Rc<dyn Fn(Component) -> bool>>>,
 }
 
 pub(crate) fn init(c: Component) {
@@ -182,6 +185,7 @@ pub(crate) fn init(c: Component) {
         file_view: RefCell::default(),
         details: Cell::new(false),
         listeners: RefCell::default(),
+        approve_filter: RefCell::default(),
     }));
     rescan_model(c);
 }
@@ -444,7 +448,15 @@ impl Component {
 
     /// The user has chosen files (`JFileChooser.approveSelection()`).
     pub fn approve_file_selection(self) {
-        self.fire_file_chooser(true);
+        let filter = model(self).approve_filter.borrow().clone();
+        if filter.is_none_or(|f| f(self)) {
+            self.fire_file_chooser(true);
+        }
+    }
+    /// Sets a function that is invoked if the user approves the selection (replacement for overriding
+    /// `JFileChooser.approveSelection()`). If it returns `false`, the file chooser stays open.
+    pub fn set_approve_filter(self, f: Option<Rc<dyn Fn(Component) -> bool>>) {
+        *model(self).approve_filter.borrow_mut() = f;
     }
     pub fn cancel_file_selection(self) {
         self.fire_file_chooser(false);

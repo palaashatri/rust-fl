@@ -21,6 +21,7 @@ pub mod scroll;
 pub mod selection;
 pub mod spinner;
 pub mod split_pane;
+pub mod system_file_chooser;
 pub mod tabbed_pane;
 pub mod table;
 pub mod table_header;

@@ -45,6 +45,8 @@ struct State {
     default_button: Cell<Option<Component>>,
     /// last mouse move event that was ignored
     ignored_move: RefCell<Option<(Component, Point, u32)>>,
+    /// `true` while a dialog of the operating system is shown
+    input_blocked: Cell<bool>,
 }
 
 thread_local! {
@@ -156,7 +158,14 @@ fn update_over(s: &State, target: Option<Component>, p: Point, mods: u32) {
     }
 }
 
+/// Ignores all mouse and keyboard input, e.g. while a dialog of the operating system is shown.
+pub fn set_input_blocked(blocked: bool) {
+    STATE.with(|s| s.input_blocked.set(blocked));
+}
 fn blocked(w: Component) -> bool {
+    if STATE.with(|s| s.input_blocked.get()) {
+        return true;
+    }
     window::modal_blocker(w).is_some()
 }
 
@@ -232,6 +241,9 @@ pub fn mouse_pressed_at(w: Component, p: Point, b: MouseButton, mods: u32, time:
         event::set_mouse_location(Some((w, p)));
         s.buttons.set(s.buttons.get() | button_mask(b));
         let mods = mods | s.buttons.get();
+        if s.input_blocked.get() {
+            return;
+        }
         if let Some(d) = window::modal_blocker(w) {
             if let Some(h) = window::host() {
                 h.window_to_front(d);
