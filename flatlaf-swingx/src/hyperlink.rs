@@ -16,7 +16,7 @@ use flatlaf::ui::component::Cursor;
 use flatlaf::ui::event::Event;
 use flatlaf::ui::flat::button::paint_text;
 use flatlaf::ui::flat_ui_utils as fuu;
-use flatlaf::ui::styling::StyleFields;
+use flatlaf::ui::styling::{self, StyleFields, StyleResult};
 use flatlaf::ui::{install_opaque, ComponentUI};
 use flatlaf::util::ui_scale::{scale, scale_f};
 use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Rectangle, Value};
@@ -184,6 +184,16 @@ impl ComponentUI for FlatHyperlinkUI {
     }
     fn style_fields(&self) -> Vec<&dyn StyleFields> {
         vec![&self.s]
+    }
+    fn apply_style_property(&self, c: Component, key: &str, value: &Value) -> StyleResult {
+        match JXHyperlink::of(c) {
+            Some(l) => {
+                let r = styling::apply_to_fields_or_component(&[&self.s, &l.data.colors.fields], c, key, value);
+                l.update_foreground();
+                r
+            }
+            None => styling::unknown(key),
+        }
     }
     fn as_any(&self) -> &dyn Any {
         self

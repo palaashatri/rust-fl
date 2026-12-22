@@ -1,4 +1,4 @@
-//! Tests bundled fonts and font families. Uses its own process because fonts are global.
+//! Tests bundled fonts and font families (port of `TestFlatInterFont`, `TestFlatJetBrainsMonoFont`, `TestFlatRobotoFont` and `TestFlatRobotoMonoFont`). Uses its own process because fonts are global.
 
 use flatlaf::fonts;
 use flatlaf::laf::themes::FlatLightLaf;

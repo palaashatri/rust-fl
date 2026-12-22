@@ -79,25 +79,26 @@ assert!(!theme.is_dark());
 | Crate | Port of | Content |
 |---|---|---|
 | `flatlaf` (folder `flatlaf-core`) | `flatlaf-core` | theme engine, Light, Dark, IntelliJ, Darcula, macOS Light and macOS Dark themes, icons, borders, UI delegates and the components |
-| `flatlaf-winit` | AWT, `flatlaf-natives` | native windows, popups, input, clipboard, file dialogs, screen capture |
+| `flatlaf-winit` | AWT, `flatlaf-natives` | native windows, popups, input, clipboard, native file and message dialogs, screen capture |
 | `flatlaf-extras` | `flatlaf-extras` | SVG icons, animated theme change, inspectors, tri-state check box, preferences |
 | `flatlaf-intellij-themes` | `flatlaf-intellij-themes` | 46 themes for IntelliJ based IDEs |
 | `flatlaf-fonts-*` | `flatlaf-fonts` | Inter, JetBrains Mono, Roboto and Roboto Mono |
-| `flatlaf-swingx` | `flatlaf-swingx` | busy label, date picker, month view, header, hyperlink, search field, task pane, tip of the day, titled panel |
-| `flatlaf-jide-oss` | `flatlaf-jide-oss` | JIDE button, split button, label, popup, range slider, styled label, tabbed pane, tri-state check box |
+| `flatlaf-swingx` | `flatlaf-swingx` | busy label, date picker, month view, header, hyperlink, search field, status bar, table, task pane, tip of the day, titled panel, tree, tree table |
+| `flatlaf-jide-oss` | `flatlaf-jide-oss` | check box list, check box tree, JIDE button, split button, label, popup, range slider, styled label, tabbed pane, tri-state check box |
 | `flatlaf-demo` | `flatlaf-demo` | demo application |
 | `flatlaf-theme-editor` | `flatlaf-theme-editor` | editor for theme properties files with completion and preview |
-| `flatlaf-testing` | `flatlaf-testing` | tests and test windows |
+| `flatlaf-testing` | `flatlaf-testing` | tests, test windows and tools that dump UI defaults and generate files |
 
 Each add-on crate has examples in its documentation or its folder `examples`.
 
 ## Differences to Java
 
-Not included:
+Not included, because there is no counterpart in Rust:
 
-- SwingX `JXTable`, `JXTreeTable`, `JXTree` and `JXStatusBar`; JIDE `CheckBoxTree` and `CheckBoxList`
-- LCD (subpixel) text antialiasing, translucent windows, HTML in titles of titled borders
-- the tools of the demo and of the testing module that generate Java source code or test other Java look and feels
+- test programs for Java itself or for other Java libraries: class loaders, Java modules, plain AWT windows,
+  the NetBeans window system and Glazed Lists
+- the dump of Swing action maps, which lists Java classes
+- the loader for native libraries. The code for Windows, macOS and Linux is part of `flatlaf-winit`.
 
 Behaves differently:
 
@@ -116,8 +117,10 @@ Behaves differently:
   Small differences of text widths (1 to 2 pixels) remain.
 - The windows were used mostly on Linux with X11. The Windows version was tried with Wine.
   On Linux, Windows and macOS, CI runs the unit tests and a smoke test (`flatlaf-winit/examples/smoke.rs`)
-  that opens windows, dialogs and popups and searches for them in screenshots. On macOS, it also uses the screen menu bar.
-  Not tested on a screen: Wayland, input methods, and snap layouts of Windows 11.
+  that opens windows, dialogs and popups and searches for them in screenshots.
+  Further examples check maximized and translucent windows and native file dialogs. On macOS, it also uses the screen menu bar.
+  On Wayland, only a translucent window was tried, in a nested compositor.
+  Not tested on a screen: input methods and snap layouts of Windows 11.
 
 ```sh
 cargo test --workspace
@@ -127,6 +130,12 @@ The manual test windows of the Java version are available too. Without argument,
 
 ```sh
 cargo run -p flatlaf-testing --bin flatlaf-test FlatComponentsTest
+```
+
+The tools write UI defaults of all themes to files, show information about the desktop and update generated files:
+
+```sh
+cargo run -p flatlaf-testing --bin flatlaf-tools -- --help
 ```
 
 ## License

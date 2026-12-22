@@ -10,6 +10,7 @@ use flatlaf::laf::themes::{FlatDarkLaf, FlatLightLaf};
 use flatlaf::swing::layout::{BorderLayout, GridLayout};
 use flatlaf::swing::mig_layout::MigLayout;
 use flatlaf::swing::spinner::NumberModel;
+use flatlaf::swing::tree::DefaultTreeModel;
 use flatlaf::swing::window;
 use flatlaf::swing::constants::{BOTTOM, HORIZONTAL, LEFT, RIGHT, TOP, VERTICAL};
 use flatlaf::ui::border::EmptyBorder;
@@ -28,6 +29,7 @@ fn main() {
         tabs.add_tab("Components", components());
         tabs.add_tab("JideTabbedPane", tabbed_panes());
         tabs.add_tab("RangeSlider", range_sliders());
+        tabs.add_tab("CheckBoxTree and CheckBoxList", check_boxes());
         let f = window::frame("JIDE Test");
         window::set_close_operation(f, window::CloseOperation::Exit);
         window::set_content_pane(f, tabs);
@@ -405,4 +407,39 @@ fn set(sliders: &[Component], props: &[(&'static str, Value)]) {
         s.revalidate();
         s.repaint();
     }
+}
+
+fn check_boxes() -> Component {
+    let p = Component::panel(MigLayout::new("insets dialog", "[grow,fill][grow,fill]", "[][grow,fill][]"));
+    label(p, "CheckBoxTree:", "cell 0 0");
+    let model = DefaultTreeModel::new("Root");
+    let mut checked = Vec::new();
+    for folder in ["Fruits", "Vegetables"] {
+        let node = model.add(0, folder);
+        checked = (1..=3).map(|i| model.add(node, format!("{folder} {i}"))).collect();
+    }
+    let tree = CheckBoxTree::new(Rc::new(model));
+    for row in [2, 1] {
+        tree.component().expand_row(row);
+    }
+    tree.set_checked_nodes(&checked[..2]);
+    p.add_to(Component::scroll_pane(tree.component()), "cell 0 1");
+
+    label(p, "CheckBoxList:", "cell 1 0");
+    let list = CheckBoxList::new((1..=10).map(|i| format!("Item {i}")));
+    list.set_checked_indices(&[1, 3]);
+    p.add_to(Component::scroll_pane(list.component()), "cell 1 1");
+
+    let (t, l) = (tree.clone(), list.clone());
+    check(p, "Click in check box only", true, "cell 0 2", move |v| {
+        t.set_click_in_check_box_only(v);
+        l.set_click_in_check_box_only(v);
+    });
+    let t = tree.clone();
+    check(p, "Check children with parent (dig in)", true, "cell 0 2", move |v| t.set_dig_in(v));
+    check(p, "Check boxes enabled", true, "cell 1 2", move |v| {
+        tree.set_check_box_enabled(v);
+        list.set_check_box_enabled(v);
+    });
+    p
 }

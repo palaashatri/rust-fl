@@ -1,4 +1,5 @@
 //! Shows all supported SwingX components (port of `FlatSwingXTest`).
+//! The second tab contains tables, trees and the status bar.
 //!
 //! Pass `dark` as argument to use a dark theme.
 
@@ -7,6 +8,7 @@ use std::rc::Rc;
 use flatlaf::laf::themes::{FlatDarkLaf, FlatLightLaf};
 use flatlaf::swing::mig_layout::MigLayout;
 use flatlaf::swing::table::DefaultTableModel;
+use flatlaf::swing::tree::DefaultTreeModel;
 use flatlaf::swing::window;
 use flatlaf::{ui_manager, Component, Dimension};
 use flatlaf_swingx::*;
@@ -21,7 +23,10 @@ fn main() {
         }
         let f = window::frame("SwingX Test");
         window::set_close_operation(f, window::CloseOperation::Exit);
-        window::set_content_pane(f, create_panel());
+        let tabs = Component::tabbed_pane();
+        tabs.add_tab("Components", create_panel());
+        tabs.add_tab("Tables and trees", tables_and_trees());
+        window::set_content_pane(f, tabs);
         window::pack(f);
         window::set_location_relative_to(f, None);
         window::show(f);
@@ -175,5 +180,53 @@ fn create_panel() -> Component {
         JXTipOfTheDay::new(tips.clone()).show_dialog(Some(c), true, |show| println!("show tips on startup: {show}"));
     });
     p.add_to(show, "cell 1 12 3 1");
+    p
+}
+
+fn tables_and_trees() -> Component {
+    let p = Component::panel(MigLayout::new("insets dialog", "[grow,fill][grow,fill]", "[][grow,fill][][grow,fill][]"));
+
+    label(p, "JXTable:", "cell 0 0");
+    let model = DefaultTableModel::new(
+        &["Name", "City"],
+        vec![vec!["Alice".into(), "Berlin".into()], vec!["Bob".into(), "Paris".into()], vec!["Carol".into(), "Rome".into()]],
+    );
+    let table = JXTable::new(Rc::new(model));
+    table.set_column_control_visible(true);
+    table.set_visible_row_count(6);
+    table.set_highlighters(vec![highlighter::simple_striping()]);
+    p.add_to(Component::scroll_pane(table.component()), "cell 0 1");
+
+    label(p, "JXTree:", "cell 1 0");
+    let model = DefaultTreeModel::new("Root");
+    for folder in ["Fruits", "Vegetables"] {
+        let node = model.add(0, folder);
+        for i in 1..=3 {
+            model.add(node, format!("{folder} {i}"));
+        }
+    }
+    let tree = JXTree::new(Rc::new(model));
+    tree.set_rollover_enabled(true);
+    tree.expand_all();
+    p.add_to(Component::scroll_pane(tree.component()), "cell 1 1");
+
+    label(p, "JXTreeTable:", "cell 0 2 2 1");
+    let model = DefaultTreeTableModel::new(&["Name", "Size"], vec!["Root".into(), "".into()]);
+    for (folder, files) in [("src", ["main.rs", "lib.rs"]), ("tests", ["a.rs", "b.rs"])] {
+        let node = model.add(0, vec![folder.into(), "".into()]);
+        for (i, file) in files.into_iter().enumerate() {
+            model.add(node, vec![file.into(), format!("{} KB", i + 1).into()]);
+        }
+    }
+    let tree_table = JXTreeTable::new(Rc::new(model));
+    tree_table.set_root_visible(true);
+    tree_table.expand_all();
+    tree_table.table().set_visible_row_count(7);
+    p.add_to(Component::scroll_pane(tree_table.component()), "cell 0 3 2 1");
+
+    let status_bar = JXStatusBar::new();
+    status_bar.add_constrained(Component::label("JXStatusBar"), Constraint::fill());
+    status_bar.add_constrained(Component::label("fixed width"), Constraint::fixed_width(120));
+    p.add_to(status_bar.component(), "cell 0 4 2 1");
     p
 }
