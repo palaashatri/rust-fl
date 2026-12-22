@@ -7,6 +7,10 @@ license.workspace = true
 
 [dependencies]
 flatlaf.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+flatlaf-winit.workspace = true
 
 [lints]
 workspace = true

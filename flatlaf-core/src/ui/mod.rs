@@ -79,6 +79,11 @@ pub trait ComponentUI: Any {
     fn handle_event(&self, _c: Component, _e: &Event) -> bool {
         false
     }
+    /// Whether a custom component wants to receive mouse events
+    /// (otherwise they are dispatched to a component below or to an ancestor).
+    fn is_mouse_interested(&self, _c: Component) -> bool {
+        false
+    }
     /// Arc used by `FlatLineBorder` with arc `-1` (`FlatLabelUI.arc` / `FlatPanelUI.arc`).
     fn border_arc(&self) -> i32 {
         -1
@@ -221,6 +226,14 @@ pub fn create_ui(c: Component) -> Option<Rc<dyn ComponentUI>> {
     if id.is_empty() {
         return None;
     }
+    create_ui_for_class_id(c, id)
+}
+
+/// Creates the UI delegate for a UI class ID (e.g. `ButtonUI`).
+///
+/// Use this together with [`Component::set_ui_factory`] for components that are based on a
+/// standard component, but use another UI class ID (e.g. `HyperlinkUI` for a special button).
+pub fn create_ui_for_class_id(c: Component, id: &str) -> Option<Rc<dyn ComponentUI>> {
     let class_name = crate::defaults::ui_manager::get_string(id)?;
     match find_ui_factory(&class_name) {
         Some(f) => Some(f(c)),
@@ -256,8 +269,9 @@ pub fn is_mouse_interested(c: Component) -> bool {
         return true;
     }
     match c.kind() {
+        Custom(_) => c.ui().is_some_and(|ui| ui.is_mouse_interested(c)),
         Label | Panel | Viewport | RootPane | LayeredPane | DesktopPane | OptionPane | Separator | PopupMenuSeparator | ToolBarSeparator | ProgressBar | MenuBar
-        | PopupMenu | ToolTip | Window | Frame | Dialog | FileChooser | ColorChooser | Custom(_) => false,
+        | PopupMenu | ToolTip | Window | Frame | Dialog | FileChooser | ColorChooser => false,
         // scroll panes handle the mouse wheel only
         ScrollPane => false,
         _ => true,

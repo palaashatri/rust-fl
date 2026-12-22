@@ -1,0 +1,153 @@
+//! Button that controls the visible columns of a table (`ColumnControlButton`).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use flatlaf::swing::constants::HORIZONTAL;
+use flatlaf::swing::renderer::value_text;
+use flatlaf::swing::scroll::{ALWAYS, AS_NEEDED, UPPER_LEFT_CORNER, UPPER_RIGHT_CORNER};
+use flatlaf::swing::table::{self, TableColumn, AUTO_RESIZE_OFF, AUTO_RESIZE_SUBSEQUENT_COLUMNS};
+use flatlaf::swing::table_header;
+use flatlaf::ui::event::{Event, MouseEventKind};
+use flatlaf::{ui_manager, Component, Insets, Value};
+
+const HANDLER_KEY: &str = "__flatlaf.swingx.columnControl";
+
+/// Columns of a table including the invisible ones.
+struct Columns {
+    table: Component,
+    all: RefCell<Vec<Rc<TableColumn>>>,
+    /// resize mode before horizontal scrolling was enabled
+    resize_mode: RefCell<Option<i32>>,
+}
+
+impl Columns {
+    /// Takes over added, removed and moved columns.
+    fn sync(&self) {
+        let visible = self.table.table_columns();
+        let mut all = self.all.borrow_mut();
+        for c in &visible {
+            if !all.iter().any(|x| Rc::ptr_eq(x, c)) {
+                all.push(c.clone());
+            }
+        }
+        // use order of visible columns
+        let mut it = visible.iter();
+        for c in all.iter_mut() {
+            if visible.iter().any(|x| Rc::ptr_eq(x, c)) {
+                if let Some(v) = it.next() {
+                    *c = v.clone();
+                }
+            }
+        }
+    }
+    fn is_visible(&self, c: &Rc<TableColumn>) -> bool {
+        self.table.table_columns().iter().any(|x| Rc::ptr_eq(x, c))
+    }
+    fn set_visible(&self, c: &Rc<TableColumn>, visible: bool) {
+        self.sync();
+        let columns: Vec<_> = self.all.borrow().iter().filter(|x| if Rc::ptr_eq(x, c) { visible } else { self.is_visible(x) }).cloned().collect();
+        // the last column can not be hidden
+        if !columns.is_empty() {
+            self.table.set_table_columns(columns);
+        }
+    }
+    fn pack(&self, column: usize) {
+        if let Some(c) = self.table.table_columns().get(column) {
+            let t = self.table;
+            let mut w = t.table_header().map_or(0, |h| table_header::header_renderer(h, column).0.preferred_size().width);
+            for row in 0..t.row_count() {
+                w = w.max(table::prepare_renderer(t, row, column).preferred_size().width);
+            }
+            // SwingX adds a margin at both sides
+            let w = w + flatlaf::util::ui_scale::scale(2 * 4);
+            c.set_preferred_width(w);
+            c.set_width(w);
+            self.table.revalidate();
+            self.table.repaint();
+        }
+    }
+    fn popup(self: &Rc<Self>) -> Component {
+        self.sync();
+        let text = |key: &str, default: &str| ui_manager::get_string(key).unwrap_or_else(|| default.to_string());
+        let popup = Component::new_popup_menu();
+        for c in self.all.borrow().iter() {
+            let item = Component::check_box_menu_item(&value_text(&c.header_value.borrow()), self.is_visible(c));
+            let (this, c) = (self.clone(), c.clone());
+            item.on_action(move |i| this.set_visible(&c, i.is_selected()));
+            popup.add(item);
+        }
+        popup.add(Component::separator(HORIZONTAL));
+
+        let scroll = Component::check_box_menu_item(&text("JXTable.column.horizontalScroll", "Horizontal Scroll"), self.table.prop_int("autoResizeMode") == AUTO_RESIZE_OFF);
+        let this = self.clone();
+        scroll.on_action(move |i| {
+            let mode = if i.is_selected() {
+                *this.resize_mode.borrow_mut() = Some(this.table.prop_int("autoResizeMode"));
+                AUTO_RESIZE_OFF
+            } else {
+                this.resize_mode.take().filter(|m| *m != AUTO_RESIZE_OFF).unwrap_or(AUTO_RESIZE_SUBSEQUENT_COLUMNS)
+            };
+            this.table.set_prop("autoResizeMode", mode);
+            this.table.revalidate();
+        });
+        popup.add(scroll);
+
+        let pack_all = Component::menu_item(&text("JXTable.column.packAll", "Pack All Columns"));
+        let this = self.clone();
+        pack_all.on_action(move |_| (0..this.table.table_columns().len()).for_each(|i| this.pack(i)));
+        popup.add(pack_all);
+
+        let selected = self.table.column_selection().lead().filter(|_| self.table.row_selection().lead().is_some());
+        let pack = Component::menu_item(&text("JXTable.column.packSelected", "Pack Selected Column"));
+        pack.set_enabled(selected.is_some());
+        let this = self.clone();
+        pack.on_action(move |_| {
+            if let Some(i) = selected {
+                this.pack(i);
+            }
+        });
+        popup.add(pack);
+        popup.set_left_to_right_tree(self.table.is_left_to_right());
+        popup
+    }
+}
+
+/// Shows or removes a button, in the upper trailing corner of the scroll pane of a table, that
+/// opens a popup menu to show or hide columns (`JXTable.setColumnControlVisible()`).
+pub fn set_column_control_visible(table: Component, visible: bool) {
+    let Some(sp) = table.parent().and_then(|vp| vp.parent()) else { return };
+    let corner = if table.is_left_to_right() { UPPER_RIGHT_CORNER } else { UPPER_LEFT_CORNER };
+    if !visible {
+        sp.set_corner(corner, None);
+        sp.set_prop("verticalScrollBarPolicy", AS_NEEDED);
+        table.put_client_property(HANDLER_KEY, Value::Null);
+        return;
+    }
+    if !table.client_property(HANDLER_KEY).is_null() {
+        return;
+    }
+    let columns = Rc::new(Columns { table, all: RefCell::new(table.table_columns()), resize_mode: RefCell::default() });
+    table.put_client_property(HANDLER_KEY, Value::Object(columns.clone()));
+
+    let button = Component::button("");
+    button.set_icon(ui_manager::get_icon("ColumnControlButton.actionIcon"));
+    button.set_name(Some("ColumnControlButton"));
+    button.set_prop("margin", Insets::new(1, 2, 2, 1));
+    button.set_focusable(false);
+    flatlaf::ui::add_event_handler(
+        button,
+        Rc::new(move |b, e| {
+            if let Event::Mouse(e) = e {
+                if e.kind == MouseEventKind::Pressed && e.is_left() && b.is_enabled() {
+                    let popup = columns.popup();
+                    let w = popup.preferred_size().width;
+                    popup.show_popup(b, if b.is_left_to_right() { b.width() - w } else { 0 }, b.height());
+                }
+            }
+            false
+        }),
+    );
+    sp.set_prop("verticalScrollBarPolicy", ALWAYS);
+    sp.set_corner(corner, Some(button));
+}

@@ -883,6 +883,12 @@ fn activate_selected() {
 pub fn process_key_event(e: &KeyEvent) -> bool {
     let path = selected_path();
     let Some(first) = path.first().copied() else { return false };
+    // a component in a popup menu, which is not a menu item, may have the focus
+    if let Some(owner) = crate::ui::focus::focus_owner() {
+        if !owner.kind().is_menu_item() && path.iter().any(|p| p.kind() == Kind::PopupMenu && *p != owner && p.is_ancestor_of(owner)) && crate::ui::dispatch_event(owner, &Event::Key(e.clone())) {
+            return true;
+        }
+    }
     if e.kind == KeyEventKind::Pressed {
         // keys for combo box popups are processed by the combo box
         if first.invoker_kind() == Some(Kind::ComboBox) {

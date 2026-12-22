@@ -1,10 +1,42 @@
 //! SwingX add-on for FlatLaf (port of `flatlaf-swingx`).
 //!
+//! Contains the components of [SwingX](https://github.com/ebourg/swingx) that are
+//! supported by FlatLaf, and their UI delegates.
+//!
 //! Call [`install`] before setting up a look and feel.
 
 use std::sync::Arc;
 
 use flatlaf::laf::addons::{register_addon, FlatDefaultsAddon};
+
+mod busy_label;
+mod calendar;
+mod column_control;
+mod date_picker;
+mod header;
+mod hyperlink;
+pub mod icons;
+mod layout;
+mod month_view;
+mod search_field;
+mod task_pane;
+mod tip_of_the_day;
+mod titled_panel;
+mod util;
+
+pub use busy_label::{Direction, FlatBusyLabelUI, FlatBusyLabelUIStyle, JXBusyLabel};
+pub use calendar::{format_date, parse_date, today};
+pub use chrono::{NaiveDate, Weekday};
+pub use column_control::set_column_control_visible;
+pub use date_picker::{date_cell, date_cell_renderer, DatePickerCellEditor, FlatDatePickerUI, FlatDatePickerUIStyle, JXDatePicker};
+pub use header::{FlatHeaderUI, IconPosition, JXHeader};
+pub use hyperlink::{FlatHyperlinkUI, FlatHyperlinkUIStyle, JXHyperlink};
+pub use layout::VerticalLayout;
+pub use month_view::{FlatMonthViewUI, FlatMonthViewUIStyle, JXMonthView, SelectionMode};
+pub use search_field::JXSearchField;
+pub use task_pane::{task_pane_container, FlatTaskPaneUI, FlatTaskPaneUIStyle, JXTaskPane};
+pub use tip_of_the_day::{FlatTipOfTheDayUI, FlatTipOfTheDayUIStyle, JXTipOfTheDay, Tip, TipContent};
+pub use titled_panel::{FlatTitledPanelUI, FlatTitledPanelUIStyle, JXTitledPanel};
 
 /// UI defaults for SwingX components (port of `FlatSwingXDefaultsAddon`).
 pub struct FlatSwingXDefaultsAddon;
@@ -26,7 +58,20 @@ impl FlatDefaultsAddon for FlatSwingXDefaultsAddon {
     }
 }
 
-/// Registers the add-on (replaces Java's `ServiceLoader` discovery).
+/// Registers the add-on (replaces Java's `ServiceLoader` discovery) and the UI delegates.
 pub fn install() {
     register_addon(Arc::new(FlatSwingXDefaultsAddon));
+    icons::register_classes();
+    date_picker::register_classes();
+    fn reg(class: &str, f: flatlaf::ui::UIFactory) {
+        flatlaf::ui::register_ui(&format!("com.formdev.flatlaf.swingx.ui.{class}"), f);
+    }
+    reg("FlatBusyLabelUI", |_| std::rc::Rc::new(FlatBusyLabelUI::new()));
+    reg("FlatDatePickerUI", |_| std::rc::Rc::new(FlatDatePickerUI::new()));
+    reg("FlatHeaderUI", |_| std::rc::Rc::new(FlatHeaderUI));
+    reg("FlatHyperlinkUI", |_| std::rc::Rc::new(FlatHyperlinkUI::new()));
+    reg("FlatMonthViewUI", |_| std::rc::Rc::new(FlatMonthViewUI::new()));
+    reg("FlatTaskPaneUI", |_| std::rc::Rc::new(FlatTaskPaneUI::new()));
+    reg("FlatTipOfTheDayUI", |_| std::rc::Rc::new(FlatTipOfTheDayUI::new()));
+    reg("FlatTitledPanelUI", |_| std::rc::Rc::new(FlatTitledPanelUI::new()));
 }

@@ -638,7 +638,9 @@ dependencies = [
 name = "flatlaf-swingx"
 version = "3.8.0"
 dependencies = [
+ "chrono",
  "flatlaf",
+ "flatlaf-winit",
 ]
 
 [[package]]

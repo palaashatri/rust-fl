@@ -406,7 +406,7 @@ pub fn is_border_focused(c: Component) -> bool {
             }
             None => false,
         },
-        Kind::ComboBox | Kind::Spinner => fuu::is_permanent_focus_owner(c) || (c.has_focus_within() && fuu::is_in_active_window(c)),
+        Kind::ComboBox | Kind::Spinner | Kind::Custom(_) => fuu::is_permanent_focus_owner(c) || (c.has_focus_within() && fuu::is_in_active_window(c)),
         _ => fuu::is_permanent_focus_owner(c),
     }
 }

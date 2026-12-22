@@ -10,6 +10,7 @@ pub mod trees;
 mod menus;
 mod range;
 mod spinners;
+mod swingx;
 mod text;
 pub mod windows;
 
@@ -160,11 +161,21 @@ pub fn render(c: Component, scale: i32) -> Option<Image> {
     })
 }
 
+/// Renders the scenes. If the theme name starts with `x-`, then the SwingX components are rendered.
 pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
+    let (swingx, theme_name) = theme_name.strip_prefix("x-").map_or((false, theme_name), |t| (true, t));
+    if swingx {
+        flatlaf_swingx::install();
+    }
     setup(theme_name);
     std::fs::create_dir_all(dir).unwrap();
     let mut sizes = String::new();
-    let scenes = all();
+    let mut scenes = Scenes::default();
+    if swingx {
+        swingx::add(&mut scenes);
+    } else {
+        scenes = all();
+    }
     for (name, c) in scenes.0.clone() {
         scenes.set_defaults(&name, true);
         // alternating rows are configured with UI defaults
