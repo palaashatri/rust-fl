@@ -27,17 +27,24 @@ fn main() {
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(60));
         eprintln!("timeout");
+        #[cfg(target_os = "macos")]
+        {
+            // stack traces of this process
+            let _ = std::process::Command::new("/usr/bin/sample").args([&std::process::id().to_string(), "1"]).status();
+        }
         std::process::exit(2);
     });
     let failed = Rc::new(Cell::new(false));
     let f = failed.clone();
     let result = flatlaf_winit::run(move || {
         FlatLightLaf::setup();
+        println!("window below");
         let below = window(Rectangle::new(100, 100, 600, 300), Color::WHITE);
         // changes after the window was shown must also work
         let (background, opacity) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
         let (b, o) = (background.clone(), opacity.clone());
         timer::start(1500, None, move || {
+            println!("windows above");
             let w = window(Rectangle::new(150, 150, 200, 200), Color::RED);
             let label = Component::label("");
             label.set_opaque(true);
@@ -49,10 +56,12 @@ fn main() {
         });
         let (b, o) = (background.clone(), opacity.clone());
         timer::start(3000, None, move || {
+            println!("translucent background and opacity");
             b.get().unwrap().set_background(Some(Color::rgba(255, 0, 0, 128)));
             window::set_opacity(o.get().unwrap(), 0.5);
         });
         timer::start(5500, None, move || {
+            println!("screenshot");
             let Some(s) = flatlaf_winit::capture_screen(Some(below)) else {
                 println!("no screenshot");
                 f.set(true);
