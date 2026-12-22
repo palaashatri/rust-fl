@@ -168,7 +168,8 @@ impl Component {
             s.listeners.borrow_mut().push(Rc::new(l));
         }
     }
-    fn fire_popup_menu(self, e: PopupMenuEvent) {
+    /// Notifies the listeners of a popup menu. Also used if the popup menu is shown in the screen menu bar on macOS.
+    pub fn fire_popup_menu(self, e: PopupMenuEvent) {
         let Some(s) = self.popup_state() else { return };
         let ls = s.listeners.borrow().clone();
         for l in ls {
@@ -983,6 +984,9 @@ pub fn process_menu_bar_key_event(menu_bar: Component, e: &KeyEvent) -> bool {
         return false;
     }
     let ks = e.key_stroke();
+    if super::window::is_screen_menu_bar(menu_bar) {
+        return process_accelerator(menu_bar, &ks);
+    }
     if input_maps::lookup_action("MenuBar.windowBindings", &ks).as_deref() == Some("takeFocus") {
         if let Some(m) = sub_elements(menu_bar).first().copied() {
             let mut path = vec![menu_bar, m];

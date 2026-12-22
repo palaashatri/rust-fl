@@ -25,8 +25,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphic
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.5"
 objc2 = "0.5"
-objc2-app-kit = { version = "0.2", features = ["NSAppearance", "NSButton", "NSColor", "NSControl", "NSResponder", "NSToolbar", "NSView", "NSWindow"] }
-objc2-foundation = { version = "0.2", features = ["block2", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSThread"] }
+objc2-app-kit = { version = "0.2", features = ["NSAppearance", "NSApplication", "NSButton", "NSCell", "NSColor", "NSControl", "NSEvent", "NSImage", "NSMenu", "NSMenuItem", "NSResponder", "NSToolbar", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.2", features = ["block2", "NSData", "NSGeometry", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSThread"] }
 
 [lints]
 workspace = true

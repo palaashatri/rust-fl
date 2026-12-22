@@ -60,6 +60,18 @@ pub fn is_supported(action: Action) -> bool {
     HANDLERS.with(|h| h.borrow().supported.contains(&action))
 }
 
+/// Whether there is a handler for an item.
+pub fn has_handler(action: Action) -> bool {
+    HANDLERS.with(|h| {
+        let h = h.borrow();
+        match action {
+            Action::About => h.about.is_some(),
+            Action::Preferences => h.preferences.is_some(),
+            Action::Quit => h.quit.is_some(),
+        }
+    })
+}
+
 /// Sets which items the platform supports (invoked by the windowing layer).
 pub fn set_supported(actions: &[Action]) {
     HANDLERS.with(|h| h.borrow_mut().supported = actions.to_vec());
@@ -103,7 +115,7 @@ pub fn invoke(action: Action, respond: impl Fn(bool) + 'static) -> bool {
     });
     if let Some(f) = handler {
         // use "invoke later" because the handler may show a modal dialog
-        flatlaf::ui::timer::invoke_later(move || f());
+        crate::ui::timer::invoke_later(move || f());
         true
     } else if let Some(f) = quit {
         f(QuitResponse { quit: Rc::default(), respond: Rc::new(respond) });

@@ -24,6 +24,11 @@ pub const NATIVE_LIBRARY_PATH: &str = "flatlaf.nativeLibraryPath";
 pub const USE_SUB_MENU_SAFE_TRIANGLE: &str = "flatlaf.useSubMenuSafeTriangle";
 pub const USE_SYSTEM_FILE_CHOOSER: &str = "flatlaf.useSystemFileChooser";
 
+/// Shows the menu bars of frames at the top of the screen on macOS.
+pub const APPLE_USE_SCREEN_MENU_BAR: &str = "apple.laf.useScreenMenuBar";
+/// Name of the application in the application menu on macOS. Must be set before the event loop is started.
+pub const APPLE_APPLICATION_NAME: &str = "apple.awt.application.name";
+
 static PROPS: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 
 /// Sets a property (like `System.setProperty`).

@@ -55,6 +55,11 @@ pub fn toggle_window_full_screen(w: Component) -> bool {
     with(w, imp::toggle_window_full_screen).is_some()
 }
 
+/// Clicks an item of the screen menu bar, e.g. `["File", "Open"]`. Intended for tests.
+pub fn click_screen_menu_item(path: &[&str]) -> bool {
+    super::macos_menu::click(path)
+}
+
 pub(crate) use imp::{forget, set_title_bar, set_window_rounded_border, window_buttons_bounds as buttons_bounds};
 
 #[cfg(target_os = "macos")]

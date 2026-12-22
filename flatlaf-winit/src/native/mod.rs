@@ -5,4 +5,5 @@
 //! returns `false` and the functions do nothing.
 
 pub mod macos;
+pub(crate) mod macos_menu;
 pub mod windows;

@@ -61,7 +61,9 @@ pub fn ui_thread() -> Option<UiThread> {
 ///
 /// `init` is invoked on the UI thread as soon as windows can be shown.
 pub fn run(init: impl FnOnce() + 'static) -> Result<(), EventLoopError> {
-    let event_loop = EventLoop::<Task>::with_user_event().build()?;
+    let mut builder = EventLoop::<Task>::with_user_event();
+    native::macos_menu::init(&mut builder);
+    let event_loop = builder.build()?;
     PROXY.with(|p| *p.borrow_mut() = Some(event_loop.create_proxy()));
     let mut app = app::App::new(Box::new(init));
     let r = event_loop.run_app(&mut app);

@@ -25,6 +25,7 @@ use winit::window::{CursorIcon, Icon, Window, WindowAttributes, WindowId, Window
 use crate::host::{self, add_dirty, STATE};
 use crate::keys::{key_name, modifier_mask};
 use crate::native::macos::{self, ButtonsSpacing};
+use crate::native::macos_menu;
 use crate::native::windows::{self, AttributeColor, CornerPreference};
 use crate::Task;
 
@@ -344,6 +345,7 @@ impl App {
             }
         }
         self.sync_popups(el, &open);
+        macos_menu::sync();
 
         for w in STATE.with(|s| s.to_front.take()) {
             if let Some(n) = host::native_window(w) {

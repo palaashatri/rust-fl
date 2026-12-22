@@ -3,7 +3,7 @@
 //! Shows a frame, a popup and a dialog, takes screenshots and searches for the colors of components in them.
 //! Usage: `smoke [<folder for screenshots>]`
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -49,7 +49,33 @@ fn check(folder: &Option<PathBuf>, name: &str, frame: Component, expected: &[(&s
     errors
 }
 
+/// Opens a menu of the screen menu bar (if allowed by the system), takes a screenshot and exits.
+fn screenshot_of_screen_menu(file: PathBuf) {
+    use std::process::Command;
+    let ui = flatlaf_winit::ui_thread().unwrap();
+    // timers do not run while the menu is open
+    std::thread::spawn(move || {
+        let sleep = |s| std::thread::sleep(std::time::Duration::from_secs(s));
+        let events = |script: &str| Command::new("osascript").args(["-e", &format!("tell application \"System Events\" to {script}")]).spawn();
+        let click = events(&format!("click menu bar item \"File\" of menu bar 1 of (first process whose unix id is {})", std::process::id()));
+        sleep(3);
+        println!("menu screenshot: {:?}", Command::new("screencapture").arg("-x").arg(&file).status());
+        println!("escape: {:?}", events("key code 53").and_then(|mut c| c.wait()));
+        if let Ok(mut c) = click {
+            println!("menu opened: {:?}", c.try_wait());
+            let _ = c.kill();
+        }
+        ui.invoke_later(flatlaf_winit::exit);
+        // the menu may still be open
+        sleep(5);
+        std::process::exit(0);
+    });
+}
+
 fn main() {
+    use flatlaf::laf::system_properties;
+    system_properties::set(system_properties::APPLE_USE_SCREEN_MENU_BAR, "true");
+    system_properties::set(system_properties::APPLE_APPLICATION_NAME, "Smoke Test");
     let folder = std::env::args().nth(1).map(PathBuf::from);
     let errors: Rc<RefCell<Vec<String>>> = Rc::default();
     std::thread::spawn(|| {
@@ -63,7 +89,25 @@ fn main() {
         FlatLightLaf::setup();
         let frame = window::frame("Smoke Test");
         let menu_bar = Component::menu_bar();
-        for t in ["File", "Edit", "Help"] {
+        let clicked = Rc::new(Cell::new(false));
+        let file = Component::menu("File");
+        let open = Component::menu_item("Open...");
+        open.set_accelerator(if system_info::is_macos() { "meta O" } else { "ctrl O" });
+        let c = clicked.clone();
+        open.on_action(move |_| c.set(true));
+        let recent = Component::menu("Recent");
+        recent.add(Component::menu_item("some file"));
+        let option = Component::check_box_menu_item("Option", true);
+        option.set_accelerator("shift F5");
+        let disabled = Component::menu_item("Disabled");
+        disabled.set_enabled(false);
+        file.add(open);
+        file.add(recent);
+        file.add_separator();
+        file.add(option);
+        file.add(disabled);
+        menu_bar.add(file);
+        for t in ["Edit", "Help"] {
             menu_bar.add(Component::menu(t));
         }
         window::set_menu_bar(frame, Some(menu_bar));
@@ -112,6 +156,10 @@ fn main() {
                 let rp = window::root_pane(frame).unwrap();
                 rp.put_client_property(laf::client_properties::APPLE_FULL_WINDOW_CONTENT, true);
                 rp.put_client_property(laf::client_properties::APPLE_TRANSPARENT_TITLE_BAR, true);
+                rp.put_client_property(laf::client_properties::APPLE_WINDOW_TITLE_VISIBLE, false);
+                if !flatlaf_winit::native::macos::click_screen_menu_item(&["File", "Open..."]) {
+                    e.borrow_mut().push("no screen menu bar".into());
+                }
             } else {
                 window::set_decorated(frame, true);
             }
@@ -127,6 +175,9 @@ fn main() {
                 if native.is_none() {
                     e.borrow_mut().push("no native buttons bounds".into());
                 }
+                if !clicked.get() {
+                    e.borrow_mut().push("menu item not clicked".into());
+                }
             } else if !window::has_window_decorations(rp) {
                 e.borrow_mut().push("no title bar".into());
             }
@@ -135,7 +186,10 @@ fn main() {
         let (e, f) = (errors2.clone(), folder.clone());
         timer::start(10000, None, move || {
             e.borrow_mut().extend(check(&f, "maximized", frame, &[("frame", FRAME_COLOR, 200 * 100)]));
-            flatlaf_winit::exit();
+            match &f {
+                Some(f) if system_info::is_macos() => screenshot_of_screen_menu(f.join("menu.png")),
+                _ => flatlaf_winit::exit(),
+            }
         });
     });
     if let Err(e) = result {

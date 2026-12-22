@@ -11,7 +11,7 @@
 
 pub mod animated_laf_change;
 pub mod components;
-pub mod desktop;
+pub use flatlaf::swing::desktop;
 pub mod inspector;
 pub mod prefs;
 pub mod resources;

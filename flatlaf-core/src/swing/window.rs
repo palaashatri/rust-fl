@@ -156,6 +156,7 @@ thread_local! {
     /// all windows, including hidden windows
     static ALL_WINDOWS: RefCell<Vec<Component>> = const { RefCell::new(Vec::new()) };
     static FRAME_DECORATED: Cell<bool> = const { Cell::new(false) };
+    static SCREEN_MENU_BAR: Cell<bool> = const { Cell::new(false) };
     static DIALOG_DECORATED: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -370,7 +371,7 @@ struct RootLayout;
 impl RootLayout {
     fn size(&self, p: Component, f: fn(Component) -> Dimension) -> Dimension {
         let mut d = f(content_pane(p));
-        if let Some(m) = menu_bar(p).filter(|m| m.is_visible()) {
+        if let Some(m) = menu_bar_in_window(p) {
             let s = f(m);
             d = Dimension::new(d.width.max(s.width), d.height + s.height);
         }
@@ -389,7 +390,10 @@ impl LayoutManager for RootLayout {
         layered_pane(p).set_bounds(r);
         glass_pane(p).set_bounds(r);
         let mut y = 0;
-        if let Some(m) = menu_bar(p).filter(|m| m.is_visible()) {
+        if let Some(m) = menu_bar(p).filter(|m| is_screen_menu_bar(*m)) {
+            m.set_bounds(Rectangle::default());
+        }
+        if let Some(m) = menu_bar_in_window(p) {
             let h = m.preferred_size().height;
             m.set_bounds_xywh(0, 0, r.width, h);
             y = h;
@@ -475,6 +479,22 @@ pub fn set_menu_bar(c: Component, menu_bar: Option<Component>) {
     crate::ui::flat::root_pane::menu_bar_changed(rp);
     lp.revalidate();
     lp.repaint();
+}
+/// Menu bar that is shown in the window.
+pub(crate) fn menu_bar_in_window(c: Component) -> Option<Component> {
+    menu_bar(c).filter(|m| m.is_visible() && !is_screen_menu_bar(*m))
+}
+/// Whether the menu bar is shown at the top of the screen instead of in the window
+/// (macOS only, requires the system property `apple.laf.useScreenMenuBar`).
+pub fn is_screen_menu_bar(menu_bar: Component) -> bool {
+    use crate::laf::system_properties as sp;
+    SCREEN_MENU_BAR.get()
+        && sp::get_boolean(sp::APPLE_USE_SCREEN_MENU_BAR, false)
+        && root_pane(menu_bar).is_some_and(|rp| self::menu_bar(rp) == Some(menu_bar) && rp.parent().is_some_and(|p| p.kind() == Kind::Frame))
+}
+/// Whether the windowing layer is able to show menu bars at the top of the screen.
+pub fn set_screen_menu_bar_supported(supported: bool) {
+    SCREEN_MENU_BAR.set(supported);
 }
 /// Whether the root pane belongs to a window (and not to an internal frame).
 pub fn is_window_root_pane(rp: Component) -> bool {

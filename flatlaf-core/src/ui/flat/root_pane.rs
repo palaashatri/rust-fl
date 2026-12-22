@@ -199,7 +199,7 @@ impl FlatRootLayout {
             height += f(t.component).height;
         }
         if !t.is_some_and(|t| t.is_menu_bar_embedded()) {
-            if let Some(m) = window::menu_bar(c).filter(|m| m.is_visible()) {
+            if let Some(m) = window::menu_bar_in_window(c) {
                 let d = f(m);
                 width = width.max(d.width);
                 height += d.height;
@@ -252,7 +252,7 @@ impl LayoutManager for FlatRootLayout {
         window::glass_pane(c).set_bounds_xywh(r.x, r.y + offset, width, height - offset);
 
         // menu bar
-        if let Some(m) = window::menu_bar(c).filter(|m| m.is_visible()) {
+        if let Some(m) = window::menu_bar_in_window(c) {
             match t.as_ref().filter(|t| !full_screen && t.is_menu_bar_embedded()) {
                 Some(t) => {
                     t.component.invalidate_tree();

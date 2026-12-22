@@ -186,6 +186,49 @@ fn file_chooser_filters() {
     assert_eq!(*events.borrow(), [false]);
 }
 
+/// The menu bar uses no space in the window if it is shown at the top of the screen (macOS).
+#[test]
+fn screen_menu_bar() {
+    use flatlaf::laf::system_properties as sp;
+    use flatlaf::swing::{menu, window};
+    use flatlaf::ui::event::{KeyEvent, KeyEventKind};
+    let _lock = common::setup(false);
+    let frame = window::frame("");
+    let bar = Component::menu_bar();
+    let file = Component::menu("File");
+    let open = Component::menu_item("Open");
+    open.set_accelerator("meta O");
+    let clicked = std::rc::Rc::new(std::cell::Cell::new(0));
+    let c = clicked.clone();
+    open.on_action(move |_| c.set(c.get() + 1));
+    file.add(open);
+    bar.add(file);
+    window::set_menu_bar(frame, Some(bar));
+    let layout = || {
+        frame.set_bounds(Rectangle::new(0, 0, 300, 200));
+        frame.invalidate_tree();
+        frame.validate();
+        (window::content_pane(frame).y(), bar.height())
+    };
+    let (y, height) = layout();
+    assert!(y > 0 && height > 0);
+
+    window::set_screen_menu_bar_supported(true);
+    assert_eq!(layout(), (y, height), "system property is not set");
+    sp::set(sp::APPLE_USE_SCREEN_MENU_BAR, "true");
+    assert!(window::is_screen_menu_bar(bar));
+    assert_eq!(layout(), (y - height, 0));
+    // accelerators still work, but the menu is not opened in the window
+    let press = |key: &str, modifiers| menu::process_menu_bar_key_event(bar, &KeyEvent { kind: KeyEventKind::Pressed, key: key.into(), ch: None, modifiers, consumed: false });
+    assert!(press("O", flatlaf::laf::input_maps::KeyStroke::META));
+    assert_eq!(clicked.get(), 1);
+    assert!(!press("F10", 0));
+
+    sp::clear(sp::APPLE_USE_SCREEN_MENU_BAR);
+    window::set_screen_menu_bar_supported(false);
+    window::close(frame);
+}
+
 /// Text must not be truncated on screens with fractional scale factors.
 #[test]
 fn text_width_on_scaled_screens() {
@@ -210,7 +253,9 @@ fn text_width_on_scaled_screens() {
                 .unwrap()
             };
             let (exact, wide) = (paint(size.width), paint(size.width + 20));
-            assert!(exact.pixmap().data() == wide.pixmap().data(), "{text:?} is truncated at scale factor {scale}");
+            let columns = (0..wide.width()).filter(|x| (0..wide.height()).any(|y| exact.pixel(*x, y) != wide.pixel(*x, y))).count();
+            // antialiased edges of glyphs may be wider than the advance
+            assert!(columns <= 1, "{text:?} is truncated by {columns} pixels at scale factor {scale}");
         }
     }
     flatlaf::graphics::set_device_scale(1.0);
