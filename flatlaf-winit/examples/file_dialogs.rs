@@ -7,7 +7,8 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 use std::rc::Rc;
-use std::time::Duration;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use flatlaf::laf::themes::FlatLightLaf;
 use flatlaf::swing::option_pane::QUESTION_MESSAGE;
@@ -45,6 +46,32 @@ fn wait(seconds: f32) {
     std::thread::sleep(Duration::from_secs_f32(seconds));
 }
 
+/// Number of dialogs that were closed or approved.
+static STEP: AtomicUsize = AtomicUsize::new(0);
+
+fn next_step() {
+    STEP.fetch_add(1, Ordering::SeqCst);
+}
+
+/// Presses a key until the dialog has reacted. A key is lost if the dialog is not yet open (e.g. on slow computers).
+fn press_until_next_step(key: &str) {
+    let step = STEP.load(Ordering::SeqCst);
+    for _ in 0..5 {
+        press(key);
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(8) {
+            if STEP.load(Ordering::SeqCst) != step {
+                // time to open the next dialog
+                wait(2.0);
+                return;
+            }
+            wait(0.1);
+        }
+    }
+    println!("timeout");
+    exit(2);
+}
+
 fn screenshot(folder: &Option<PathBuf>, name: &'static str) {
     let folder = folder.clone();
     UI.get().unwrap().invoke_later(move || {
@@ -80,10 +107,12 @@ fn save(frame: Component, dir: &Path) {
         println!("approve {} {files:?}", n.get());
         // directories may be symbolic links
         finish(files.len() == 1 && files[0].file_name() == expected.file_name(), "approved file");
+        next_step();
         let (context2, first) = (context.clone(), n.get() == 1);
         // the default is "No" for the first time
         context.show_message_dialog(QUESTION_MESSAGE, "Use this file?", Some("This is a test."), usize::from(first), &["_Yes", "_No"], move |b| {
             println!("message closed: {b}");
+            next_step();
             if b == 0 {
                 context2.approve();
             }
@@ -93,6 +122,7 @@ fn save(frame: Component, dir: &Path) {
     c.show_save_dialog(Some(frame), move |c, approved| {
         println!("saved: {approved} {:?} filter {:?}", c.selected_file(), c.file_filter().map(|f| f.description()));
         finish(approved && count.get() == 2, "save dialog");
+        next_step();
         let result = Rc::new(RefCell::new(None));
         let c = SystemFileChooser::new();
         c.show_open_dialog(Some(frame), move |c, approved| {
@@ -109,24 +139,13 @@ fn main() {
     std::fs::create_dir_all(&dir).unwrap();
     std::thread::spawn(move || {
         wait(6.0);
-        screenshot(&folder, "save");
-        press("Return");
-        wait(2.0);
-        screenshot(&folder, "message");
-        press("Return");
-        wait(2.0);
-        screenshot(&folder, "still-open");
-        press("Return");
-        wait(2.0);
-        screenshot(&folder, "message2");
-        press("Return");
-        wait(5.0);
+        for name in ["save", "message", "still-open", "message2"] {
+            screenshot(&folder, name);
+            press_until_next_step("Return");
+        }
+        wait(3.0);
         screenshot(&folder, "open");
-        press("Escape");
-        wait(8.0);
-        println!("timeout");
-        screenshot(&folder, "timeout");
-        exit(2);
+        press_until_next_step("Escape");
     });
     let result = flatlaf_winit::run(move || {
         let _ = UI.set(flatlaf_winit::ui_thread().unwrap());
