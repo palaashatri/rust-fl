@@ -69,3 +69,23 @@ fn update_background() {
         check(0x00ff00, "style 2 removed");
     }
 }
+
+/// Editor and text panes follow the viewport width, but do not get smaller than their minimum width.
+#[test]
+fn scrollable_width() {
+    let _lock = common::setup(false);
+    for kind in [Kind::TextPane, Kind::EditorPane] {
+        let c = Component::new(kind);
+        c.set_text("hello world of wrapping text wordlonglong x\nab");
+        let min = c.minimum_size().width;
+        let sp = Component::scroll_pane(c);
+        let width = |w: i32| {
+            sp.set_size(w, 400);
+            sp.validate();
+            c.width()
+        };
+        assert!(min > 80, "{kind:?} {min}");
+        assert_eq!(width(80), min, "{kind:?}");
+        assert_eq!(width(400), sp.viewport().unwrap().width(), "{kind:?}");
+    }
+}

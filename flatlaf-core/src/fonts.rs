@@ -185,6 +185,25 @@ pub fn available_families() -> Vec<String> {
     })
 }
 
+/// Returns all available fonts (port of `FontUtils.getAllFonts()`), sorted by family and style.
+/// Families have at most four styles (plain, bold, italic and bold italic);
+/// other weights have their own family (e.g. "Inter SemiBold").
+pub fn all_fonts() -> Vec<Font> {
+    for family in lazy_families() {
+        load_font_family(&family);
+    }
+    with_db(|sys| {
+        let faces = face_families(&sys.db);
+        let mut v: Vec<(String, i32)> = faces.into_iter().filter_map(|(id, _)| legacy_face(sys, id)).map(|l| (l.family, l.style)).collect();
+        for family in Font::LOGICAL_FAMILIES {
+            v.extend([0, Font::BOLD, Font::ITALIC, Font::BOLD | Font::ITALIC].map(|style| (family.to_string(), style)));
+        }
+        v.sort();
+        v.dedup();
+        v.iter().map(|(family, style)| Font::new(family, *style, 1.0)).collect()
+    })
+}
+
 //---- lazy loading ----
 
 type Loader = Box<dyn FnOnce() + Send>;
@@ -240,7 +259,11 @@ fn legacy_face(sys: &mut FontSystem, id: fontdb::ID) -> Option<LegacyFace> {
         .with_face_data(id, |data, index| {
             use ttf_parser::{name_id, Face};
             let face = Face::parse(data, index).ok()?;
-            let name = |id| face.names().into_iter().filter(|n| n.name_id == id).find_map(|n| n.to_string());
+            let name = |id| {
+                let names = || face.names().into_iter().filter(move |n| n.name_id == id);
+                let english = names().filter(|n| n.language() == ttf_parser::Language::English_UnitedStates).find_map(|n| n.to_string());
+                english.or_else(|| names().find_map(|n| n.to_string()))
+            };
             let family = name(name_id::FAMILY)?;
             let sub = name(name_id::SUBFAMILY).unwrap_or_default().to_ascii_lowercase();
             let bold = if sub.contains("bold") { Font::BOLD } else { 0 };

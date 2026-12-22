@@ -664,7 +664,16 @@ impl ComponentUI for FlatTextAreaUI {
         text::paint_text(g, c);
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
-        let d = self.apply_minimum_width(c, text::basic_preferred_size(c));
+        let mut d = self.apply_minimum_width(c, text::basic_preferred_size(c));
+        if c.kind() != Kind::TextArea {
+            // JEditorPane.getPreferredSize() uses minimum width if viewport is too small
+            if let Some(vp) = c.parent().filter(|p| p.kind() == Kind::Viewport) {
+                let min = c.minimum_size().width;
+                if vp.width() < min {
+                    d.width = min;
+                }
+            }
+        }
         Some(text::columns_rows_size(c, d))
     }
     fn minimum_size(&self, c: Component) -> Option<Dimension> {

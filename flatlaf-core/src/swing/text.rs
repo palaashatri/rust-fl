@@ -256,6 +256,36 @@ fn measure(fm: &FontMetrics, chars: &[char], x0: f32, tab_width: f32, out: &mut 
 }
 
 /// `WrappedPlainView.calculateBreakPosition()`; positions are the char boundaries of the line.
+/// White space at which text may be wrapped (like `Character.isWhitespace()`, no-break spaces are excluded).
+fn is_break_space(c: char) -> bool {
+    c.is_whitespace() && !matches!(c, '\u{a0}' | '\u{2007}' | '\u{202f}')
+}
+
+/// Width of the longest word (including white space after it, except the last one) of text that is not wrapped.
+fn longest_word_width(l: &TextLayout, chars: &[char]) -> f32 {
+    let mut max = 0f32;
+    for r in &l.rows {
+        let mut widths = vec![0f32; r.end - r.start];
+        for s in &r.spans {
+            for i in s.start..s.end {
+                widths[i - r.start] = (s.positions[i + 1 - s.start] - s.positions[i - s.start]).abs();
+            }
+        }
+        let mut width = 0f32;
+        for (i, w) in widths.into_iter().enumerate() {
+            let c = chars[r.start + i];
+            if !is_break_space(c) && i > 0 && is_break_space(chars[r.start + i - 1]) {
+                width = 0.0;
+            }
+            width += w;
+            if !is_break_space(c) || chars.get(r.start + i + 1).is_some_and(|c| *c != '\n' && is_break_space(*c)) {
+                max = max.max(width);
+            }
+        }
+    }
+    max
+}
+
 fn break_position(chars: &[char], pos: &[f32], from: usize, width: f32, word: bool) -> usize {
     let n = chars.len();
     let x0 = pos[from];
@@ -268,7 +298,7 @@ fn break_position(chars: &[char], pos: &[f32], from: usize, width: f32, word: bo
     }
     if word {
         for k in (from..=i).rev() {
-            if chars[k].is_whitespace() {
+            if is_break_space(chars[k]) {
                 return k + 1;
             }
         }
@@ -759,6 +789,9 @@ pub fn view_to_model(c: Component, x: i32, y: i32) -> usize {
     }
 }
 
+/// Initial width of text that is wrapped at characters or words.
+const WRAP_CHAR_WIDTH: i32 = 100;
+
 /// Preferred size of the text plus insets (`BasicTextUI.getPreferredSize()`).
 pub fn basic_preferred_size(c: Component) -> Dimension {
     if let Some(v) = html_view(c) {
@@ -773,7 +806,7 @@ pub fn basic_preferred_size(c: Component) -> Dimension {
     let l = text_layout(c, if sized { vw } else { i32::MAX });
     let mut tw = l.width.ceil() as i32;
     if matches!(wrap, Wrap::Char | Wrap::Word) {
-        tw = if sized { vw } else { 100 };
+        tw = if sized { vw } else { WRAP_CHAR_WIDTH };
     }
     Dimension::new(tw + i.width() + caret_margin, l.height + i.height())
 }
@@ -789,9 +822,8 @@ pub fn basic_minimum_size(c: Component) -> Dimension {
             return Dimension::new(c.insets().width() + caret_width(c), d.height);
         }
     } else if wrap_mode(c) == Wrap::Styled {
-        // longest word
-        let l = text_layout(c, 1);
-        let w = l.rows.iter().map(|r| r.width.ceil() as i32).max().unwrap_or(0);
+        let l = text_layout(c, i32::MAX);
+        let w = c.document().map_or(0.0, |doc| doc.with_chars(|chars| longest_word_width(&l, chars))).ceil() as i32;
         return Dimension::new(w + c.insets().width() + caret_width(c), d.height);
     }
     d
@@ -1673,6 +1705,12 @@ fn handle_mouse(c: Component, s: &TextState, m: &MouseEvent) -> bool {
 
 /// `Scrollable.getScrollableTracksViewportWidth()`
 pub fn scrollable_tracks_width(c: Component, viewport_width: i32) -> bool {
+    if matches!(c.kind(), Kind::TextPane | Kind::EditorPane) {
+        // JEditorPane does not get smaller than its minimum width
+        // (minimum width of plain text depends on current width; always use the initial one here)
+        let min = if html_view(c).is_none() && wrap_mode(c) == Wrap::Char { WRAP_CHAR_WIDTH + c.insets().width() + caret_width(c) } else { c.minimum_size().width };
+        return viewport_width >= min;
+    }
     wrap_mode(c) != Wrap::None || viewport_width > c.preferred_size().width
 }
 

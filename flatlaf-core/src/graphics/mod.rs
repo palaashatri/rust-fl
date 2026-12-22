@@ -376,6 +376,21 @@ impl<'a> Graphics2D<'a> {
         self.state.clip_shape = Some(Rc::new(mask));
     }
 
+    /// Subtracts a shape (user space) from the clip.
+    fn clip_out(&mut self, shape: &Shape) {
+        let Some(path) = shape.to_skia_path() else { return };
+        let Some(mut mask) = Mask::new(self.pixmap.width(), self.pixmap.height()) else { return };
+        mask.fill_path(&path, if shape.even_odd() { FillRule::EvenOdd } else { FillRule::Winding }, true, self.state.transform);
+        mask.invert();
+        if let Some(clip) = &self.state.clip_shape {
+            for (m, c) in mask.data_mut().iter_mut().zip(clip.data()) {
+                *m = (*m as u32 * *c as u32 / 255) as u8;
+            }
+        }
+        self.state.clip_shape = Some(Rc::new(mask));
+        self.state.clip_mask = RefCell::new(None);
+    }
+
     /// Removes the clip.
     pub fn reset_clip(&mut self) {
         self.state.clip_rect = None;
@@ -587,10 +602,7 @@ impl<'a> Graphics2D<'a> {
     pub fn fill_subtracted(&mut self, shape: &Shape, subtract: &[Shape]) {
         self.save();
         for s in subtract {
-            let mut p = Path2D::even_odd();
-            p.append_rect(-10000.0, -10000.0, 20000.0, 20000.0);
-            p.append(s);
-            self.clip(&Shape::Path(p));
+            self.clip_out(s);
         }
         self.fill(shape);
         self.restore();

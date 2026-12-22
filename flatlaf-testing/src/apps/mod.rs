@@ -7,18 +7,26 @@ mod animator;
 mod baseline;
 mod color_chooser;
 mod color_functions;
+mod disabled_icons;
+mod draw_string;
 mod extras;
 mod focus_lost;
+mod fonts;
 mod frame;
 mod html;
 mod html_wrapping_fix;
 mod internal_frame;
 mod mnemonics;
 mod option_pane;
+mod painting;
+mod painting_arrows;
 mod painting_hidpi;
+mod painting_icons;
+mod painting_string;
 mod prelude;
 mod radio_buttons;
 mod resources;
+mod rounded_scroll_pane;
 mod scaled_image_icon;
 mod system_colors;
 mod text_select_all_on_focus;
@@ -38,15 +46,23 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatBaselineTest", baseline::FlatBaselineTest::show),
     ("FlatColorChooserTest", color_chooser::FlatColorChooserTest::show),
     ("FlatColorFunctionsTest", color_functions::FlatColorFunctionsTest::show),
+    ("FlatDisabledIconsTest", disabled_icons::FlatDisabledIconsTest::show),
+    ("FlatDrawStringTest", draw_string::FlatDrawStringTest::show),
     ("FlatExtrasTest", extras::FlatExtrasTest::show),
     ("FlatFocusLostTest", focus_lost::FlatFocusLostTest::show),
+    ("FlatFontsTest", fonts::FlatFontsTest::show),
     ("FlatHtmlTest", html::FlatHtmlTest::show),
     ("FlatHtmlWrappingFixTest", html_wrapping_fix::show),
     ("FlatInternalFrameTest", internal_frame::FlatInternalFrameTest::show),
     ("FlatMnemonicsTest", mnemonics::FlatMnemonicsTest::show),
     ("FlatOptionPaneTest", option_pane::FlatOptionPaneTest::show),
+    ("FlatPaintingArrowsTest", painting_arrows::FlatPaintingArrowsTest::show),
     ("FlatPaintingHiDPITest", painting_hidpi::FlatPaintingHiDPITest::show),
+    ("FlatPaintingIconsTest", painting_icons::FlatPaintingIconsTest::show),
+    ("FlatPaintingStringTest", painting_string::FlatPaintingStringTest::show),
+    ("FlatPaintingTest", painting::FlatPaintingTest::show),
     ("FlatRadioButtonsTest", radio_buttons::FlatRadioButtonsTest::show),
+    ("FlatRoundedScrollPaneTest", rounded_scroll_pane::FlatRoundedScrollPaneTest::show),
     ("FlatScaledImageIconTest", scaled_image_icon::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),

@@ -4,7 +4,7 @@
 //! Supported constraints:
 //!
 //! - layout: `insets` (`dialog`, `panel` or up to four sizes), `hidemode`, `fill`, `fillx`, `filly`, `wrap`,
-//!   `gap`, `gapx`, `gapy`, `align`, `alignx`, `aligny`, `ltr`, `rtl`, `flowy`, `nogrid`
+//!   `gap`, `gapx`, `gapy`, `align`, `alignx`, `aligny`, `ltr`, `rtl`, `flowx`, `flowy`, `nogrid`
 //! - columns and rows: `[min:pref:max, align, grow, fill, shrink, sizegroup]` separated by gaps
 //! - components: `cell`, `span`, `spanx`, `spany`, `split`, `skip`, `wrap`, `newline`, `grow`, `growx`, `growy`,
 //!   `shrink`, `align`, `alignx`, `aligny`, `width`, `height`, `wmin`, `wmax`, `hmin`, `hmax`, `gap*`, `hidemode`,
@@ -219,6 +219,8 @@ struct Cc {
     newline: bool,
     hide_mode: Option<i32>,
     dock: Option<char>,
+    /// flow direction in the cell
+    flow_x: Option<bool>,
 }
 
 /// Layout constraints.
@@ -400,6 +402,7 @@ impl Cc {
             newline: false,
             hide_mode: None,
             dock: None,
+            flow_x: None,
         };
         for (key, args) in tokens(s) {
             let arg = args.first().copied();
@@ -518,6 +521,10 @@ impl Cc {
                 }
                 "width" | "w" => arg.and_then(|a| Bound::parse(a, false)).map(|b| x.size = b),
                 "height" | "h" => arg.and_then(|a| Bound::parse(a, false)).map(|b| y.size = b),
+                "flowx" | "flowy" => {
+                    cc.flow_x = Some(key == "flowx");
+                    Some(())
+                }
                 "wmin" => arg.and_then(Unit::parse).map(|u| x.size.0[MIN] = Some(u)),
                 "wmax" => arg.and_then(Unit::parse).map(|u| x.size.0[MAX] = Some(u)),
                 "hmin" => arg.and_then(Unit::parse).map(|u| y.size.0[MIN] = Some(u)),
@@ -676,6 +683,8 @@ struct Item {
 }
 
 struct Cell {
+    /// axis in which the items are arranged (specified by the first item)
+    flow: usize,
     pos: [i32; 2],
     span: [i32; 2],
     items: Vec<usize>,
@@ -735,7 +744,7 @@ fn has_baseline(c: Component) -> bool {
         // baseline of a table header
         return c.scroll_part("COLUMN_HEADER").filter(|h| h.is_visible()).and_then(|h| h.child(0)).is_some_and(|v| v.baseline(d.width, d.height) >= 0);
     }
-    !matches!(c.kind(), Kind::Panel | Kind::Slider | Kind::Table) && c.baseline(d.width, d.height) >= 0
+    !matches!(c.kind(), Kind::Panel | Kind::Table) && c.baseline(d.width, d.height) >= 0
 }
 
 /// Default gap between components in a cell.
@@ -764,6 +773,7 @@ impl<'a> Grid<'a> {
         let mut wrap_pending = false;
         for c in p.children() {
             let cc = Rc::new(self.l.constraints(c));
+            let flow = cc.flow_x.map_or(main, |x| if x { 0 } else { 1 });
             let mode = cc.hide_mode.unwrap_or(self.lc.hide_mode);
             let hidden = !c.is_visible();
             if hidden && mode == 3 {
@@ -793,7 +803,7 @@ impl<'a> Grid<'a> {
                 pos[axis] = docks[k];
                 span[axis] = 1;
                 docks[k] += step;
-                self.cells.push(Cell { pos, span, items: vec![i] });
+                self.cells.push(Cell { flow, pos, span, items: vec![i] });
                 continue;
             }
             if let Some((x, y)) = cc.cell {
@@ -802,7 +812,7 @@ impl<'a> Grid<'a> {
                         cell.items.push(i);
                         cell.span = [cell.span[0].max(cc.span[0]), cell.span[1].max(cc.span[1])];
                     }
-                    None => self.cells.push(Cell { pos: [x, y], span: cc.span, items: vec![i] }),
+                    None => self.cells.push(Cell { flow, pos: [x, y], span: cc.span, items: vec![i] }),
                 }
                 at = [x, y];
                 at[main] += 1;
@@ -837,7 +847,7 @@ impl<'a> Grid<'a> {
                     at[1 - main] += 1;
                 }
             }
-            self.cells.push(Cell { pos: at, span: cc.span, items: vec![i] });
+            self.cells.push(Cell { flow, pos: at, span: cc.span, items: vec![i] });
             at[main] = at[main].saturating_add(cc.span[main]);
             split_left = cc.split - 1;
             wrap_pending = cc.wrap;
@@ -883,7 +893,6 @@ impl<'a> Grid<'a> {
             }
         }
         // gaps around components
-        let flow = if self.lc.flow_x { 0 } else { 1 };
         let ccs: Vec<Rc<Cc>> = self.items.iter().map(|i| i.cc.clone()).collect();
         for cell in &self.cells {
             for (k, &i) in cell.items.iter().enumerate() {
@@ -896,7 +905,7 @@ impl<'a> Grid<'a> {
                     let reference = self.reference[a];
                     // an explicit gap of a neighbor replaces the default gap
                     let neighbor = |k: Option<usize>, before: bool| {
-                        let i = k.filter(|_| a == flow).and_then(|k| cell.items.get(k))?;
+                        let i = k.filter(|_| a == cell.flow).and_then(|k| cell.items.get(k))?;
                         let d = &ccs[*i].dims[a];
                         Some(if before { d.gap_before } else { d.gap_after }.map_or_else(default_gap, |_| [0; 3]))
                     };
@@ -927,12 +936,11 @@ impl<'a> Grid<'a> {
     }
 
     fn groups(&self, axis: usize) -> Vec<Group> {
-        let flow = if self.lc.flow_x { 0 } else { 1 };
         let mut r: Vec<Group> = Vec::new();
         for cell in &self.cells {
             let (index, span) = (cell.pos[axis], cell.span[axis]);
             let dim = self.dim(axis, index);
-            if axis == flow {
+            if axis == cell.flow {
                 r.push(Group { index, span, arrange: Arrange::Serial, items: cell.items.clone() });
                 continue;
             }
@@ -1412,7 +1420,25 @@ mod tests {
     }
 
     #[test]
+    fn flow_in_cell() {
+        FlatLightLaf::setup();
+        let p = panel("insets 0");
+        let a = Component::label("a");
+        let b = Component::label("b");
+        p.add_to(a, "split 2, flowy");
+        p.add_to(b, "gapy 0");
+        let c = Component::label("c");
+        p.add(c);
+        p.set_size(200, 200);
+        p.validate();
+        assert_eq!(a.x(), b.x());
+        assert_eq!(b.y(), a.y() + a.height());
+        assert!(c.x() > a.x());
+    }
+
+    #[test]
     fn wrap_of_last_component_adds_row() {
+        FlatLightLaf::setup();
         let height = |constraints: [&str; 2]| {
             let p = panel("insets 0");
             for c in constraints {
