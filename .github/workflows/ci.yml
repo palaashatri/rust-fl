@@ -39,7 +39,7 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
       - name: Build smoke test
         if: ${{ !cancelled() }}
-        run: cargo build -p flatlaf-winit --example smoke --example window_maximize --example translucent --example file_dialogs --example input_method --locked
+        run: cargo build -p flatlaf-winit --example smoke --example window_maximize --example translucent --example file_dialogs --example input_method --example snap_layouts --locked
       # opens windows and searches for them in screenshots
       - name: Smoke test
         if: ${{ !cancelled() && runner.os != 'Linux' }}
@@ -55,16 +55,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0 xvfb xauth openbox picom xdotool libgtk-3-0t64 dconf-gsettings-backend
           xvfb-run -s "-screen 0 1280x960x24" sh -c 'openbox & sleep 2; target/debug/examples/smoke screenshots && target/debug/examples/window_maximize && (picom --backend xrender --config /dev/null & sleep 2; target/debug/examples/translucent screenshots) && target/debug/examples/file_dialogs screenshots'
+      - name: Snap layouts (Windows 11)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        continue-on-error: true
+        run: target/debug/examples/snap_layouts screenshots
+        shell: bash
       # types with the Pinyin input method
       - name: Input method (Windows)
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         continue-on-error: true
         run: |
-          Add-WindowsCapability -Online -Name Language.Basic~~~zh-CN~0.0.1.0 | Out-String
           Set-WinUserLanguageList -LanguageList zh-Hans-CN, en-US -Force
           Set-WinDefaultInputMethodOverride -InputTip "0804:{81D4E9C9-1D3B-41BC-9E6C-4B40BF79E35E}{FA550B04-5AD7-411F-A5AC-CA038EC515D7}"
-          Get-WinUserLanguageList | Out-String
-          Get-Process ctfmon, TextInputHost, ChsIME -ErrorAction SilentlyContinue | Out-String
           target/debug/examples/input_method check screenshots
         shell: powershell
       - name: Input method (macOS)
