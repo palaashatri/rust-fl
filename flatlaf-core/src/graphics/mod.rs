@@ -530,6 +530,22 @@ impl<'a> Graphics2D<'a> {
         };
         let Some(path) = path else { return };
         let margin = (self.state.stroke.width * 2.0 + 1.0) * self.scale_factor().max(1.0) + 1.0;
+        if paint.anti_alias {
+            // fill the outline of the stroke because tiny-skia draws thin strokes as hairlines,
+            // which gives too light diagonal lines
+            let res_scale = tiny_skia::PathStroker::compute_resolution_scale(&t);
+            let dashed = match &stroke.dash {
+                Some(dash) => path.dash(dash, res_scale),
+                None => Some(path),
+            };
+            let Some(outline) = dashed.and_then(|p| p.stroke(&stroke, res_scale)) else { return };
+            match self.clipping(outline.bounds().transform(t), 1.0) {
+                Clipping::Outside => {}
+                Clipping::Inside => self.pixmap.fill_path(&outline, &paint, tiny_skia::FillRule::Winding, t, None),
+                Clipping::Masked(m) => self.pixmap.fill_path(&outline, &paint, tiny_skia::FillRule::Winding, t, Some(&m)),
+            }
+            return;
+        }
         match self.clipping(path.bounds().transform(t), margin) {
             Clipping::Outside => {}
             Clipping::Inside => self.pixmap.stroke_path(&path, &paint, &stroke, t, None),

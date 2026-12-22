@@ -1,5 +1,6 @@
 //! Utilities (port of `com.formdev.flatlaf.util`).
 
+pub mod animator;
 pub mod color;
 pub mod color_functions;
 pub mod font;

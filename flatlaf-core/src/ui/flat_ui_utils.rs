@@ -810,9 +810,12 @@ pub fn create_path_ex(close: bool, points: &[f64]) -> Shape {
 
 /// Draws a shape translated by a half pixel (stroke control "pure").
 pub fn draw_shape_pure(g: &mut Graphics2D, shape: &Shape) {
+    let old = g.stroke_pure();
+    g.set_stroke_pure(true);
     g.translate(0.5, 0.5);
     g.draw(shape);
     g.translate(-0.5, -0.5);
+    g.set_stroke_pure(old);
 }
 
 //---- text ----

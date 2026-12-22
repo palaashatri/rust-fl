@@ -1243,12 +1243,13 @@ impl Icon for DisabledIcon {
     }
 }
 
-/// Creates a grayed version of an icon (Flat icons handle the disabled state themselves).
-pub fn disabled_icon(_c: Component, icon: Rc<dyn Icon>) -> Rc<dyn Icon> {
+/// The icon for the disabled state (`LookAndFeel.getDisabledIcon()`): supported for icons that
+/// provide a disabled icon and for images, which are grayed. Other icons have none.
+pub fn disabled_icon(_c: Component, icon: Rc<dyn Icon>) -> Option<Rc<dyn Icon>> {
     if let Some(d) = icon.disabled_icon() {
-        return d;
+        return Some(d);
     }
-    Rc::new(DisabledIcon { icon, cache: RefCell::new(None) })
+    icon.as_any().is::<crate::icons::ImageIcon>().then(|| Rc::new(DisabledIcon { icon, cache: RefCell::new(None) }) as Rc<dyn Icon>)
 }
 
 //---- registry ----

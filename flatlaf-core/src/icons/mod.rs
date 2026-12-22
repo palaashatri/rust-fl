@@ -24,7 +24,7 @@ pub trait Icon: Any + fmt::Debug {
         true
     }
     /// Icon to use if the component is disabled (`FlatLaf.DisabledIconProvider`);
-    /// `None` creates a grayed version.
+    /// `None` if the icon does not provide one (images are grayed).
     fn disabled_icon(&self) -> Option<Rc<dyn Icon>> {
         None
     }

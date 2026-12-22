@@ -1,8 +1,10 @@
 //! Labels and panels (port of `FlatLabelUI` and `FlatPanelUI`).
 
 use std::any::Any;
+use std::rc::Rc;
 
 use crate::graphics::Graphics2D;
+use crate::icons::Icon;
 use crate::laf;
 use crate::laf::client_properties::FULL_WINDOW_CONTENT_BUTTONS_PLACEHOLDER;
 use crate::swing::button::{self as model, LabelLayout, LabeledProps};
@@ -53,9 +55,17 @@ impl FlatLabelUI {
     }
     fn layout(&self, c: Component, w: i32, h: i32) -> LabelLayout {
         let i = c.insets();
-        let icon = c.icon();
+        let icon = state_icon(c);
         model::layout_labeled(c, &c.font_metrics(), icon.as_ref(), scale(c.prop_int("iconTextGap")), Rectangle::new(i.left, i.top, w - i.width(), h - i.height()))
     }
+}
+
+/// The icon for the enabled state of the label.
+fn state_icon(c: Component) -> Option<Rc<dyn Icon>> {
+    if c.is_enabled() {
+        return c.icon();
+    }
+    c.props::<LabeledProps>().and_then(|p| p.disabled_icon.get()).or_else(|| c.icon().and_then(|i| crate::icons::disabled_icon(c, i)))
 }
 
 impl ComponentUI for FlatLabelUI {
@@ -71,8 +81,7 @@ impl ComponentUI for FlatLabelUI {
     fn paint(&self, g: &mut Graphics2D, c: Component) {
         let enabled = c.is_enabled();
         let l = self.layout(c, c.width(), c.height());
-        if let Some(icon) = c.icon() {
-            let icon = if enabled { icon } else { c.props::<LabeledProps>().and_then(|p| p.disabled_icon.get()).unwrap_or_else(|| crate::icons::disabled_icon(c, icon)) };
+        if let Some(icon) = state_icon(c) {
             icon.paint_icon(Some(c), g, l.icon_rect.x, l.icon_rect.y);
         }
         if !l.text.is_empty() {
@@ -84,7 +93,7 @@ impl ComponentUI for FlatLabelUI {
         }
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
-        let icon = c.icon();
+        let icon = state_icon(c);
         Some(fuu::add_insets_dim(model::preferred_labeled_size(c, icon.as_ref(), scale(c.prop_int("iconTextGap"))), c.insets()))
     }
     fn baseline(&self, c: Component, w: i32, h: i32) -> i32 {

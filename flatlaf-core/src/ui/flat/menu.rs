@@ -520,7 +520,7 @@ impl FlatMenuItemUI {
         }
         let Some(p) = c.props::<LabeledProps>() else { return (icon, false) };
         if !c.is_enabled() {
-            return (p.disabled_icon.get().or_else(|| icon.and_then(|i| disabled_icon(c, i))), false);
+            return (p.disabled_icon.get().or_else(|| icon.and_then(|i| crate::icons::disabled_icon(c, i))), false);
         }
         if c.is_pressed() && c.is_armed() {
             if let Some(i) = p.pressed_icon.get() {
@@ -593,14 +593,6 @@ impl FlatMenuItemUI {
         }
         Some(s)
     }
-}
-
-/// `LookAndFeel.getDisabledIcon()`: supported for images and icons that provide a disabled icon.
-fn disabled_icon(c: Component, icon: Rc<dyn Icon>) -> Option<Rc<dyn Icon>> {
-    if icon.as_any().is::<crate::icons::ImageIcon>() {
-        return Some(crate::icons::disabled_icon(c, icon));
-    }
-    icon.disabled_icon()
 }
 
 fn paint_icon(g: &mut Graphics2D, c: Component, icon: Option<Rc<dyn Icon>>, r: Rectangle) {

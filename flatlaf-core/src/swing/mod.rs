@@ -13,6 +13,7 @@ pub mod renderer;
 pub mod scroll;
 pub mod selection;
 pub mod spinner;
+pub mod tabbed_pane;
 pub mod table;
 pub mod table_header;
 pub mod text;
@@ -126,6 +127,11 @@ pub(crate) fn init_component(c: Component) {
         Kind::ToolTip => {
             set(c, tooltip::ToolTipProps::new());
             c.with_mut(|d| d.opaque = true);
+        }
+        Kind::TabbedPane => {
+            set(c, tabbed_pane::TabbedPaneProps::new());
+            c.with_mut(|d| d.focusable = true);
+            tabbed_pane::init(c);
         }
         Kind::Tree => {
             set(c, tree::TreeProps::new());

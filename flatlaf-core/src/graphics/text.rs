@@ -203,6 +203,9 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let user_px = font.size2d();
     let scale = (t.sx * t.sx + t.ky * t.ky).sqrt().max(0.01);
     let dev_px = user_px * scale;
+    // rotation without scaling
+    let rotated = t.kx != 0.0 || t.ky != 0.0;
+    let (r00, r01, r10, r11) = (t.sx / scale, t.kx / scale, t.ky / scale, t.sy / scale);
     // like Java, round glyph advances to device pixels
     let glyphs = layout(face.as_ref(), s, dev_px);
     let pw = pixmap.width() as i32;
@@ -224,19 +227,44 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
         }
         let mut p = tiny_skia::Point::from_xy(x + g.x / scale, y);
         t.map_point(&mut p);
-        let ox = p.x.round() as i32 + m.xmin;
-        let oy = p.y.round() as i32 - (m.ymin + m.height as i32);
-        for gy in 0..m.height as i32 {
+        let (ox, oy) = (p.x.round() as i32, p.y.round() as i32);
+        let (bw, bh) = (m.width as i32, m.height as i32);
+        // location of the bitmap relative to the glyph origin
+        let (left, top) = (m.xmin, -(m.ymin + bh));
+        let coverage = |x: i32, y: i32| if x < 0 || y < 0 || x >= bw || y >= bh { 0 } else { bitmap[(y * bw + x) as usize] as u32 };
+        // bounds of the (rotated) bitmap
+        let (mut x1, mut y1, mut x2, mut y2) = (left, top, left + bw, top + bh);
+        if rotated {
+            let pts = [(x1, y1), (x2, y1), (x1, y2), (x2, y2)].map(|(x, y)| (x as f32 * r00 + y as f32 * r01, x as f32 * r10 + y as f32 * r11));
+            let min = |f: fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MAX, f32::min);
+            let max = |f: fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MIN, f32::max);
+            (x1, y1) = ((min(|p| p.0) + 0.001).floor() as i32, (min(|p| p.1) + 0.001).floor() as i32);
+            (x2, y2) = ((max(|p| p.0) - 0.001).ceil() as i32, (max(|p| p.1) - 0.001).ceil() as i32);
+        }
+        for gy in y1..y2 {
             let dy = oy + gy;
             if dy < clip.y1 || dy >= clip.y2 {
                 continue;
             }
-            for gx in 0..m.width as i32 {
+            for gx in x1..x2 {
                 let dx = ox + gx;
                 if dx < clip.x1 || dx >= clip.x2 {
                     continue;
                 }
-                let mut cov = bitmap[(gy * m.width as i32 + gx) as usize] as u32;
+                let mut cov = if rotated {
+                    // rotate back and interpolate
+                    let (cx, cy) = (gx as f32 + 0.5, gy as f32 + 0.5);
+                    let sx = cx * r00 + cy * r10 - left as f32 - 0.5;
+                    let sy = cx * r01 + cy * r11 - top as f32 - 0.5;
+                    let (ix, iy) = ((sx + 0.001).floor(), (sy + 0.001).floor());
+                    let (fx, fy) = ((sx - ix).clamp(0.0, 1.0), (sy - iy).clamp(0.0, 1.0));
+                    let (ix, iy) = (ix as i32, iy as i32);
+                    let c = |x: i32, y: i32| coverage(x, y) as f32;
+                    let row = |y: i32| c(ix, y) * (1.0 - fx) + c(ix + 1, y) * fx;
+                    (row(iy) * (1.0 - fy) + row(iy + 1) * fy).round() as u32
+                } else {
+                    coverage(gx - left, gy - top)
+                };
                 if !aa {
                     cov = if cov >= 128 { 255 } else { 0 };
                 }

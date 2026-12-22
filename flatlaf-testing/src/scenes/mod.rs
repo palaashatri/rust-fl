@@ -4,6 +4,7 @@ mod buttons;
 mod lists;
 mod combos;
 pub mod tables;
+pub mod tabs;
 pub mod trees;
 mod menus;
 mod range;
@@ -93,6 +94,7 @@ pub fn all() -> Scenes {
     combos::add(&mut s);
     tables::add(&mut s);
     trees::add(&mut s);
+    tabs::add(&mut s);
     menus::add(&mut s);
     s
 }

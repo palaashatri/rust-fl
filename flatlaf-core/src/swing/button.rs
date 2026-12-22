@@ -48,6 +48,36 @@ style_fields! {
 }
 
 impl Component {
+    /// Creates a label.
+    pub fn label(text: &str) -> Component {
+        let c = Component::new(Kind::Label);
+        c.set_text(text);
+        c
+    }
+    /// Creates a button.
+    pub fn button(text: &str) -> Component {
+        let c = Component::new(Kind::Button);
+        c.set_text(text);
+        c
+    }
+    /// Creates a toggle button.
+    pub fn toggle_button(text: &str) -> Component {
+        let c = Component::new(Kind::ToggleButton);
+        c.set_text(text);
+        c
+    }
+    /// Creates a check box.
+    pub fn check_box(text: &str) -> Component {
+        let c = Component::new(Kind::CheckBox);
+        c.set_text(text);
+        c
+    }
+    /// Creates a radio button.
+    pub fn radio_button(text: &str) -> Component {
+        let c = Component::new(Kind::RadioButton);
+        c.set_text(text);
+        c
+    }
     fn labeled(self) -> Option<Rc<LabeledProps>> {
         self.props::<LabeledProps>()
     }
@@ -493,7 +523,7 @@ pub fn icon_for_state(c: Component) -> Option<Rc<dyn Icon>> {
     let sel = p.selected.get();
     let i = if !c.is_enabled() {
         let d = if sel { p.disabled_selected_icon.get().or_else(|| p.selected_icon.get()) } else { None };
-        d.or_else(|| p.disabled_icon.get()).or_else(|| icon.clone().map(|i| crate::icons::disabled_icon(c, i)))
+        d.or_else(|| p.disabled_icon.get()).or_else(|| icon.clone().and_then(|i| crate::icons::disabled_icon(c, i)).or_else(|| icon.clone()))
     } else if p.pressed.get() && p.armed.get() {
         p.pressed_icon.get().or(if sel { p.selected_icon.get() } else { None })
     } else if p.rollover_enabled.get() && p.rollover.get() {

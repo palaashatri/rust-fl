@@ -1,0 +1,115 @@
+# name | tabs | placement | layout | selected | size | style | client properties | flags
+tabs|3|T|wrap|0||||
+tabs-sel1|3|T|wrap|1|300,100|||
+tabs-focused|3|T|wrap|1|300,100|||focus
+tabs-bottom|3|B|wrap|1|300,100|||
+tabs-left|3|L|wrap|1|300,140|||
+tabs-right|3|R|wrap|1|300,140|||focus
+tabs-rtl|3|T|wrap|1|300,100|||rtl
+tabs-disabled|3|T|wrap|1|300,100|||disabled,icons
+tabs-disabled-tab|3|T|wrap|1|300,100|||distab,icons
+tabs-colors|4|T|wrap|1|400,100|||colors
+tabs-opaque|3|T|wrap|1|300,100|||opaque
+tabs-icons|3|T|wrap|1|400,100|||icons,focus
+tabs-icons-trailing|3|T|wrap|1|400,100|tabIconPlacement: trailing||icons
+tabs-icons-top|3|T|wrap|1|400,120|tabIconPlacement: top||icons
+tabs-icons-bottom|3|L|wrap|1|400,190|tabIconPlacement: bottom||icons
+tabs-runs|9|T|wrap|4|400,150|||
+tabs-runs-norotate|9|T|wrap|4|400,150|rotateTabRuns: false||
+tabs-runs-bottom|12|B|wrap|2|400,180|||focus
+tabs-runs-left|9|L|wrap|4|400,150|||
+tabs-runs-right|9|R|wrap|7|400,150|||
+tabs-runs-rtl|9|T|wrap|4|400,150|||rtl
+tabs-runs-card|9|T|wrap|4|400,150||tabType=card,showTabSeparators=true|
+tabs-card|3|T|wrap|1|300,100||tabType=card|
+tabs-card-focused|3|T|wrap|1|300,100||tabType=card|focus
+tabs-card-bottom|3|B|wrap|1|300,100||tabType=card|
+tabs-card-left|3|L|wrap|1|300,140||tabType=card,hasFullBorder=true|
+tabs-card-right|3|R|wrap|0|300,140||tabType=card,hasFullBorder=true|focus
+tabs-card-border|3|T|wrap|1|300,100||tabType=card,hasFullBorder=true,showTabSeparators=true|
+tabs-card-arc0|3|T|wrap|1|300,100|cardTabArc: 0|tabType=card|
+tabs-card-selbg|3|T|wrap|1|300,100|selectedBackground: #fdd; cardTabSelectionHeight: 6|tabType=card|
+tabs-card-scroll|9|T|scroll|1|400,100||tabType=card,showTabSeparators=true|
+tabs-card-scroll-left|9|L|scroll|1|300,160||tabType=card,showTabSeparators=true|
+tabs-separators|4|T|wrap|1|400,100||showTabSeparators=true|
+tabs-separators-left|4|L|wrap|1|400,180||showTabSeparators=true|
+tabs-separators-rtl|4|T|wrap|1|400,100|tabSeparatorsFullHeight: true; tabSeparatorColor: #f00|showTabSeparators=true|rtl
+tabs-fullborder|3|T|wrap|1|300,100||hasFullBorder=true|
+tabs-nosep|3|T|wrap|1|300,100||showContentSeparator=false|
+tabs-sepheight|3|B|wrap|1|300,100|contentSeparatorHeight: 5||
+tabs-one-hidden|1|T|wrap|0|200,80||hideTabAreaWithOneTab=true|
+tabs-one|1|T|wrap|0|200,80|||
+tabs-none|0|T|wrap|0|200,80|||
+tabs-none-edge|0|T|wrap|0|300,80|||lead,trail
+tabs-closable|3|T|wrap|1|400,100||tabClosable=true|
+tabs-closable-icons|3|T|wrap|1|400,100||tabClosable=true|icons
+tabs-closable-rtl|3|T|wrap|1|400,100||tabClosable=true|rtl
+tabs-closable-left|3|L|wrap|1|300,140||tabClosable=true|
+tabs-closable-comp|4|T|wrap|1|400,100||tabClosable=true|tabcomp
+tabs-closable-style|3|T|wrap|1|400,100|closeArc: 999; closeCrossPlainSize: 5.5; closeCrossLineWidth: 2; closeSize: 12,12; closeForeground: #f00; closeBackground: #ddf|tabClosable=true|
+tabs-comp|4|T|wrap|1|400,100|||tabcomp
+tabs-comp-left|4|L|wrap|0|300,180|||tabcomp
+tabs-comp-scroll|9|T|scroll|1|400,100|||tabcomp
+tabs-lead|3|T|wrap|1|400,100|||lead,trail
+tabs-lead-left|3|L|wrap|1|300,220|||lead,trail
+tabs-lead-rtl|3|T|wrap|1|400,100|||lead,trail,rtl
+tabs-lead-scroll|9|T|scroll|1|400,100|||lead,trail
+tabs-lead-scroll-few|3|T|scroll|1|400,100||tabAreaAlignment=trailing|lead,trail
+tabs-lead-runs|9|T|wrap|1|400,150|||lead,trail
+tabs-align-center|3|T|wrap|1|400,100||tabAreaAlignment=center|
+tabs-align-trailing|3|T|wrap|1|400,100||tabAreaAlignment=trailing|lead
+tabs-align-fill|3|T|wrap|1|400,100||tabAreaAlignment=fill|trail
+tabs-align-fill-rtl|3|T|wrap|1|400,100||tabAreaAlignment=fill|rtl
+tabs-align-fill-left|3|L|wrap|1|300,220||tabAreaAlignment=fill|
+tabs-align-center-left|3|R|wrap|1|300,220||tabAreaAlignment=center|
+tabs-align-fill-scroll|3|T|scroll|1|400,100||tabAreaAlignment=fill|
+tabs-align-center-scroll|3|B|scroll|1|400,100||tabAreaAlignment=center|
+tabs-align-trailing-scroll-left|3|L|scroll|1|300,220||tabAreaAlignment=trailing|
+tabs-tabalign|3|T|wrap|1|400,100||tabAlignment=leading,minimumTabWidth=120|icons
+tabs-tabalign-trailing|3|T|wrap|1|400,100||tabAlignment=trailing,minimumTabWidth=120|icons
+tabs-tabalign-left|3|L|wrap|1|300,140||tabAlignment=trailing|
+tabs-minmax|4|T|wrap|1|400,100||maximumTabWidth=60|
+tabs-equal|4|T|wrap|1|500,100||tabWidthMode=equal|
+tabs-compact|4|T|wrap|1|400,100||tabWidthMode=compact|icons
+tabs-compact-left|4|L|wrap|1|300,180||tabWidthMode=compact|icons
+tabs-icononly|4|T|wrap|1|400,100||tabWidthMode=iconOnly|icons
+tabs-height|3|T|wrap|1|300,120||tabHeight=50|
+tabs-rot-left|3|L|wrap|1|300,250||tabRotation=auto|icons
+tabs-rot-right|3|R|wrap|1|300,250||tabRotation=auto|icons
+tabs-rot-right-closable|3|R|wrap|1|300,330||tabRotation=auto,tabClosable=true|icons
+tabs-rot-left-closable|3|L|wrap|1|300,330||tabRotation=auto,tabClosable=true|icons,focus
+tabs-rot-top-left|3|T|wrap|1|300,180||tabRotation=left|icons
+tabs-rot-scroll|9|L|scroll|1|300,250||tabRotation=auto|
+tabs-rot-equal|3|L|wrap|1|300,300||tabRotation=auto,tabWidthMode=equal|
+tabs-scroll|9|T|scroll|1|400,100|||
+tabs-scroll-few|3|T|scroll|1|400,100|||
+tabs-scroll-bottom|9|B|scroll|1|400,100|||focus
+tabs-scroll-left|9|L|scroll|1|300,160|||
+tabs-scroll-right|9|R|scroll|1|300,160|||
+tabs-scroll-rtl|9|T|scroll|1|400,100|||rtl
+tabs-scroll-pos|9|T|scroll|1|400,100|||scroll200
+tabs-scroll-pos-left|9|L|scroll|1|300,160|||scroll80
+tabs-scroll-end|9|T|scroll|8|400,100|||scroll2000
+tabs-scroll-asneeded|9|T|scroll|1|400,100||scrollButtonsPolicy=asNeeded|scroll200
+tabs-scroll-asneeded-start|9|T|scroll|1|400,100||scrollButtonsPolicy=asNeeded|
+tabs-scroll-trailing|9|T|scroll|1|400,100||scrollButtonsPlacement=trailing|
+tabs-scroll-nobuttons|9|T|scroll|1|400,100||scrollButtonsPolicy=never|
+tabs-scroll-nopopup|9|T|scroll|1|400,100||tabsPopupPolicy=never|
+tabs-scroll-nopopup-left|9|L|scroll|1|300,160||tabsPopupPolicy=never,scrollButtonsPlacement=trailing|
+tabs-scroll-insets|9|T|scroll|1|400,100||tabAreaInsets=4;10;6;20|
+tabs-scroll-triangle|9|T|scroll|1|400,100|arrowType: triangle; buttonInsets: 5,5,5,5; font: +4||
+tabs-insets|3|T|wrap|1|400,100||tabInsets=10;4;2;30,tabAreaInsets=4;10;6;20|
+tabs-insets-left|3|L|wrap|1|400,160||tabInsets=10;4;2;30,tabAreaInsets=4;10;6;20|
+tabs-insets-rtl|3|B|wrap|1|400,100||tabInsets=10;4;2;30,tabAreaInsets=4;10;6;20|rtl
+tabs-arc|3|T|wrap|1|400,100|tabArc: 10; tabSelectionArc: 999; selectedInsets: 3,3,3,3; tabSelectionInsets: 0,10,3,10; selectedBackground: #dde; tabSelectionHeight: 5||
+tabs-arc-left|3|L|wrap|1|400,140|tabArc: 10; tabSelectionArc: 999; selectedInsets: 3,3,3,3; tabSelectionInsets: 0,10,3,10; selectedBackground: #dde; tabSelectionHeight: 5||
+tabs-style|3|T|wrap|1|400,100|underlineColor: #f00; inactiveUnderlineColor: #0f0; contentAreaColor: #00f; selectedForeground: #f0f; tabInsets: 8,20,8,20; tabAreaInsets: 2,4,6,8; textIconGap: 20; tabHeight: 10||icons
+tabs-style-focus|3|T|wrap|1|400,100|focusColor: #ffa; focusForeground: #a00; tabAlignment: trailing; tabType: card; minimumTabWidth: 100||focus
+tabs-nocontent|3|T|wrap|1||||nocontent
+tabs-nocontent-left|3|L|wrap|1||||nocontent
+tabs-nocontent-scroll|9|T|scroll|1||||nocontent
+tabs-nocontent-scroll-left|9|L|scroll|1||||nocontent
+tabs-pref-runs|9|T|wrap|1||||
+tabs-pref-scroll|9|T|scroll|1||||
+tabs-mnemonic|3|T|wrap|0|300,100|||mnemonic
+tabs-border|3|T|wrap|0|300,100|||border

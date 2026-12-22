@@ -9,10 +9,10 @@ Based on FlatLaf 3.8, Apache License 2.0.
 |---|---|---|
 | Theme engine (properties, color functions, scaling, IntelliJ theme loader) | `flatlaf-core` | done, verified against upstream dumps |
 | Core themes (Light, Dark, IntelliJ, Darcula, macOS Light/Dark) | `flatlaf-core` | done, verified against upstream dumps |
-| Painting (`Graphics2D`, text, images) | `flatlaf-core` | basic version |
-| Icons, component borders | `flatlaf-core` | not yet ported |
-| Components and UI delegates | `flatlaf-core` | component tree only |
-| Windows, popups, title pane | - | not yet ported |
+| Painting (`Graphics2D`, text, images), icons, component borders | `flatlaf-core` | done, except title pane borders |
+| Labels, buttons, text components, combo boxes, spinners, sliders, progress bars, scroll panes, lists, tables, trees, menus, popups, tool tips, tabbed panes | `flatlaf-core` | done, compared with images rendered by upstream |
+| Split pane, tool bar, option pane, internal frame, file and color chooser | `flatlaf-core` | not yet ported |
+| Windows, title pane | - | not yet ported |
 | SwingX / JIDE add-ons | `flatlaf-swingx`, `flatlaf-jide-oss` | UI defaults only |
 | IntelliJ themes pack, fonts, extras, demo, theme editor | - | not yet ported |
 
