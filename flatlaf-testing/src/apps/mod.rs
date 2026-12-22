@@ -22,6 +22,8 @@ mod frame;
 mod html;
 mod html_wrapping_fix;
 mod internal_frame;
+mod jide_oss;
+mod jide_oss_container;
 mod menus;
 mod mnemonics;
 mod option_pane;
@@ -71,6 +73,8 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatHtmlTest", html::FlatHtmlTest::show),
     ("FlatHtmlWrappingFixTest", html_wrapping_fix::show),
     ("FlatInternalFrameTest", internal_frame::FlatInternalFrameTest::show),
+    ("FlatJideOssContainerTest", jide_oss_container::FlatJideOssContainerTest::show),
+    ("FlatJideOssTest", jide_oss::FlatJideOssTest::show),
     ("FlatMenusTest", menus::FlatMenusTest::show),
     ("FlatMnemonicsTest", mnemonics::FlatMnemonicsTest::show),
     ("FlatOptionPaneTest", option_pane::FlatOptionPaneTest::show),

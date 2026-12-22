@@ -517,17 +517,7 @@ impl FlatContainerTest {
     fn set_tab_icons(&self) {
         let size = self.tab_icon_size_spinner.spinner_value();
         let icon = self.tab_icons_check_box.is_selected().then(|| test_icon(&format!("test{}.png", size.as_str().unwrap_or("16")))).flatten();
-        for p in self.all_tabbed_panes() {
-            let scaled = icon.as_ref().map(|i| match i.as_any().downcast_ref::<ImageIcon>() {
-                Some(image) => Rc::new(ScaledImageIcon::new(image)) as Rc<dyn Icon>,
-                None => i.clone(),
-            });
-            let disabled = icon.as_ref().and_then(|i| disabled_icon(p, i.clone()));
-            for i in 0..p.tab_count() {
-                p.set_tab_icon_at(i, scaled.clone());
-                p.set_tab_disabled_icon_at(i, disabled.clone());
-            }
-        }
+        self.all_tabbed_panes().iter().for_each(|p| set_icons(*p, icon.clone()));
     }
     fn icon_placement_changed(&self) {
         let placement = selected_enum_button(self.icon_placement_field).map(|p| match p.as_str() {
@@ -546,14 +536,7 @@ impl FlatContainerTest {
     }
     fn custom_tabs_changed(&self) {
         let custom = self.custom_tabs_check_box.is_selected();
-        for p in self.all_tabbed_panes() {
-            let creators: [(usize, fn(&str) -> Component); 3] = [(1, |t| Component::button(t)), (3, custom_tab), (5, |t| Component::check_box(t))];
-            for (index, create) in creators {
-                if index < p.tab_count() {
-                    p.set_tab_component_at(index, custom.then(|| create(&p.tab_title_at(index).unwrap_or_default())));
-                }
-            }
-        }
+        self.all_tabbed_panes().iter().for_each(|p| set_custom_tabs(*p, custom));
     }
     fn html_tabs_changed(&self) {
         let html = self.html_tabs_check_box.is_selected();
@@ -611,14 +594,7 @@ impl FlatContainerTest {
     }
     fn tab_back_foreground_changed(&self) {
         let color = self.tab_back_foreground_check_box.is_selected().then_some(Color::RED);
-        for p in self.all_tabbed_panes() {
-            if p.tab_count() > 0 {
-                p.set_tab_background_at(0, color);
-            }
-            if p.tab_count() > 1 {
-                p.set_tab_foreground_at(1, color);
-            }
-        }
+        self.all_tabbed_panes().iter().for_each(|p| set_colors(*p, color));
     }
     fn tab_enable_disable_changed(&self) {
         for p in self.all_tabbed_panes() {
@@ -695,7 +671,7 @@ impl FlatContainerTest {
     fn context_menu_changed(&self) {}
 }
 
-fn add_tab(p: Component, index: usize) {
+pub(super) fn add_tab(p: Component, index: usize) {
     let centered = |text: &str| {
         let label = Component::label(text);
         label.set_prop("horizontalAlignment", CENTER);
@@ -736,6 +712,38 @@ fn add_tab(p: Component, index: usize) {
     }
 }
 
+/// Sets the icon of all tabs.
+pub(super) fn set_icons(p: Component, icon: Option<Rc<dyn Icon>>) {
+    let scaled = icon.as_ref().map(|i| match i.as_any().downcast_ref::<ImageIcon>() {
+        Some(image) => Rc::new(ScaledImageIcon::new(image)) as Rc<dyn Icon>,
+        None => i.clone(),
+    });
+    let disabled = icon.and_then(|i| disabled_icon(p, i));
+    for i in 0..p.tab_count() {
+        p.set_tab_icon_at(i, scaled.clone());
+        p.set_tab_disabled_icon_at(i, disabled.clone());
+    }
+}
+
+/// Uses components for some tabs.
+pub(super) fn set_custom_tabs(p: Component, custom: bool) {
+    let creators: [(usize, fn(&str) -> Component); 3] = [(1, |t| Component::button(t)), (3, custom_tab), (5, |t| Component::check_box(t))];
+    for (index, create) in creators {
+        if index < p.tab_count() {
+            p.set_tab_component_at(index, custom.then(|| create(&p.tab_title_at(index).unwrap_or_default())));
+        }
+    }
+}
+
+pub(super) fn set_colors(p: Component, color: Option<Color>) {
+    if p.tab_count() > 0 {
+        p.set_tab_background_at(0, color);
+    }
+    if p.tab_count() > 1 {
+        p.set_tab_foreground_at(1, color);
+    }
+}
+
 fn custom_tab(title: &str) -> Component {
     let close_button = Component::button("");
     close_button.set_icon(ui_manager::get_icon("InternalFrame.closeIcon"));
@@ -763,9 +771,9 @@ fn panel2() -> Component {
 }
 
 #[derive(Debug)]
-struct MatteBorder {
-    insets: Insets,
-    color: Color,
+pub(super) struct MatteBorder {
+    pub insets: Insets,
+    pub color: Color,
 }
 
 impl Border for MatteBorder {
