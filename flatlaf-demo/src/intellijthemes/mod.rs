@@ -1,6 +1,6 @@
 //! List of the bundled IntelliJ themes and of theme files in the current directory.
 
-mod ij_themes_panel;
+pub mod ij_themes_panel;
 mod list_cell_titled_border;
 mod manager;
 

@@ -8,7 +8,7 @@ pub mod image;
 pub mod shape;
 pub mod text;
 
-pub use image::Image;
+pub use image::{AnimatedImage, Frame, Image};
 pub use shape::{Path2D, Shape};
 pub use text::FontMetrics;
 
@@ -18,7 +18,8 @@ use std::rc::Rc;
 use crate::util::color::Color;
 use crate::util::font::Font;
 use crate::util::geom::{RectF, Rectangle};
-use tiny_skia::{FillRule, Mask, Pixmap, Transform};
+pub use tiny_skia::Transform;
+use tiny_skia::{FillRule, Mask, Pixmap};
 
 /// Paint used for filling and stroking.
 #[derive(Clone, Debug, PartialEq)]

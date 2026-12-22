@@ -229,7 +229,7 @@ pub fn selected_index(c: Component) -> Option<usize> {
     let i = m.items.borrow().iter().position(|v| *v == *s);
     i
 }
-pub(crate) fn set_selected_index(c: Component, i: Option<usize>) {
+pub fn set_selected_index(c: Component, i: Option<usize>) {
     match i {
         None => {
             select_value(c, Value::Null);

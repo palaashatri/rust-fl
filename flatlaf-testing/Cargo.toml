@@ -16,6 +16,8 @@ flatlaf-intellij-themes.workspace = true
 flatlaf-extras.workspace = true
 flatlaf-swingx.workspace = true
 flatlaf-jide-oss.workspace = true
+flatlaf-demo.workspace = true
+flatlaf-winit.workspace = true
 
 [lints]
 workspace = true

@@ -489,7 +489,8 @@ impl Component {
 
     /// Sets the UI delegate (uninstalls the old one, installs the new one).
     pub fn set_ui(self, ui: Option<Rc<dyn ComponentUI>>) {
-        if let Some(old) = self.ui() {
+        let old = self.ui();
+        if let Some(old) = &old {
             old.uninstall_ui(self);
         }
         self.with_mut(|d| {
@@ -497,10 +498,12 @@ impl Component {
             d.old_style_values = None;
             d.border_shared = true;
         });
-        if let Some(ui) = ui {
+        if let Some(ui) = &ui {
             ui.install_ui(self);
             styling::install_style(self);
         }
+        let delegate = |ui: Option<Rc<dyn ComponentUI>>| ui.map_or(Value::Null, |ui| Value::Object(Rc::new(ui)));
+        self.fire_property_change("UI", &delegate(old), &delegate(ui));
         self.revalidate();
         self.repaint();
     }

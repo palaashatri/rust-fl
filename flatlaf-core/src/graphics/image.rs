@@ -141,3 +141,99 @@ impl Image {
         self.pixmap.encode_png().ok()
     }
 }
+
+/// Images that are shown one after another (e.g. an animated GIF).
+#[derive(Clone)]
+pub struct AnimatedImage {
+    pub frames: Vec<Frame>,
+    /// how often all frames are shown; `None` if the animation does not end
+    pub loops: Option<u32>,
+}
+
+/// Image of an [`AnimatedImage`].
+#[derive(Clone)]
+pub struct Frame {
+    pub image: Image,
+    /// time in milliseconds until the next frame is shown
+    pub delay: u64,
+}
+
+impl AnimatedImage {
+    /// Decodes a GIF image. Images that are not animated have one frame.
+    pub fn decode_gif(data: &[u8]) -> Option<AnimatedImage> {
+        let mut options = gif::DecodeOptions::new();
+        options.set_color_output(gif::ColorOutput::RGBA);
+        let mut decoder = options.read_info(data).ok()?;
+        let (width, height) = (decoder.width() as usize, decoder.height() as usize);
+        let mut canvas = vec![0u8; width * height * 4];
+        let mut frames = Vec::new();
+        while let Ok(Some(f)) = decoder.read_next_frame() {
+            // offsets of the frame pixels within the image
+            let (left, top, w, h) = (f.left as usize, f.top as usize, f.width as usize, f.height as usize);
+            let offset = |i: usize| {
+                let (x, y) = (left + i % w, top + i / w);
+                (x < width && y < height).then_some((y * width + x) * 4)
+            };
+            let previous = (f.dispose == gif::DisposalMethod::Previous).then(|| canvas.clone());
+            for (i, src) in f.buffer.chunks_exact(4).enumerate().filter(|(_, src)| src[3] != 0) {
+                if let Some(o) = offset(i) {
+                    canvas[o..o + 4].copy_from_slice(src);
+                }
+            }
+            frames.push(Frame { image: Image::from_rgba(width as u32, height as u32, &canvas)?, delay: (f.delay as u64 * 10).max(20) });
+            if let Some(p) = previous {
+                canvas = p;
+            } else if f.dispose == gif::DisposalMethod::Background {
+                for o in (0..w * h).filter_map(offset) {
+                    canvas[o..o + 4].fill(0);
+                }
+            }
+        }
+        let loops = match decoder.repeat() {
+            gif::Repeat::Infinite => None,
+            // the first run is not counted
+            gif::Repeat::Finite(n) => Some(n as u32 + 1),
+        };
+        (!frames.is_empty()).then_some(AnimatedImage { frames, loops })
+    }
+
+    /// Returns the index of the frame that is shown `elapsed` milliseconds after the start
+    /// and the time until the next frame should be shown (`None` if the animation ended).
+    pub fn frame_at(&self, elapsed: u64) -> (usize, Option<u64>) {
+        let duration: u64 = self.frames.iter().map(|f| f.delay).sum();
+        if duration == 0 || self.frames.len() < 2 || self.loops.is_some_and(|l| elapsed / duration >= l as u64) {
+            return (self.frames.len().saturating_sub(1), None);
+        }
+        let mut t = elapsed % duration;
+        for (i, f) in self.frames.iter().enumerate() {
+            if t < f.delay {
+                return (i, Some(f.delay - t));
+            }
+            t -= f.delay;
+        }
+        (0, Some(0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn animated_gif() {
+        let a = AnimatedImage::decode_gif(include_bytes!("../../../flatlaf-testing/resources/animated-spinner16.gif")).unwrap();
+        assert!(a.frames.len() > 1);
+        assert!(a.frames.iter().all(|f| f.image.width() == 16 && f.image.height() == 16));
+        assert_eq!(a.loops, None);
+        let d = a.frames[0].delay;
+        assert_eq!(a.frame_at(0), (0, Some(d)));
+        assert_eq!(a.frame_at(d), (1, Some(a.frames[1].delay)));
+        let duration: u64 = a.frames.iter().map(|f| f.delay).sum();
+        assert_eq!(a.frame_at(duration + 1), (0, Some(d - 1)));
+        // frames are different
+        assert!(a.frames[0].image.pixmap().data() != a.frames[1].image.pixmap().data());
+
+        let once = AnimatedImage { loops: Some(1), ..a.clone() };
+        assert_eq!(once.frame_at(duration), (a.frames.len() - 1, None));
+    }
+}

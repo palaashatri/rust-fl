@@ -43,6 +43,7 @@ fontdue = "0.9"
 fontdb = "0.24"
 ttf-parser = "0.25"
 png = "0.18"
+gif = { version = "0.14", default-features = false, features = ["std"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 winit = "0.30"
 softbuffer = "0.4"

@@ -571,6 +571,7 @@ dependencies = [
  "chrono",
  "fontdb",
  "fontdue",
+ "gif",
  "indexmap",
  "png",
  "tiny-skia 0.12.0",
@@ -658,6 +659,7 @@ name = "flatlaf-testing"
 version = "3.8.0"
 dependencies = [
  "flatlaf",
+ "flatlaf-demo",
  "flatlaf-extras",
  "flatlaf-fonts-inter",
  "flatlaf-fonts-jetbrains-mono",
@@ -666,6 +668,7 @@ dependencies = [
  "flatlaf-intellij-themes",
  "flatlaf-jide-oss",
  "flatlaf-swingx",
+ "flatlaf-winit",
 ]
 
 [[package]]
