@@ -6,23 +6,15 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use flatlaf::graphics::{FontMetrics, Graphics2D, Image};
+use flatlaf::graphics::{FontMetrics, Graphics2D};
 use flatlaf::swing::window;
 use flatlaf::ui::component::Kind;
 use flatlaf::ui::event::{Event, KeyEventKind, MouseButton, MouseEventKind};
 use flatlaf::ui::timer;
 use flatlaf::util::hsl;
 use flatlaf::util::ui_scale::scale;
-use flatlaf::{ui, Color, Component, Point, Rectangle};
-
-/// Picture of a screen.
-#[derive(Clone)]
-pub struct ScreenCapture {
-    /// Picture in physical pixels.
-    pub image: Image,
-    /// Location and size of the screen.
-    pub bounds: Rectangle,
-}
+use flatlaf::{ui, Color, Component, Point};
+use flatlaf_winit::ScreenCapture;
 
 type CaptureFn = Rc<dyn Fn(Option<Component>) -> Option<ScreenCapture>>;
 
@@ -201,7 +193,9 @@ pub fn pick(owner: Option<Component>, on_hover: impl Fn(Color) + 'static, on_pic
 mod tests {
     use super::*;
     use flatlaf::swing::input;
+    use flatlaf::graphics::Image;
     use flatlaf::ui::event::KeyEvent;
+    use flatlaf::Rectangle;
 
     #[test]
     fn pick_color() {

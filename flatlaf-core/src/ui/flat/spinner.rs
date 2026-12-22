@@ -10,6 +10,7 @@ use crate::graphics::{Graphics2D, Paint};
 use crate::laf::client_properties::*;
 use crate::laf::input_maps;
 use crate::swing::spinner::{self, EDITOR};
+use crate::ui::border::EmptyBorder;
 use crate::ui::component::Component;
 use crate::ui::event::Event;
 use crate::ui::flat_ui_utils::{self as fuu, NORTH, SOUTH};
@@ -18,7 +19,7 @@ use crate::ui::styling::{self, StyleFields, StyleResult};
 use crate::ui::{install_border, install_colors_and_font, install_opaque, timer, ComponentUI};
 use crate::util::color::Color;
 use crate::util::color_functions::java_round;
-use crate::util::geom::{Dimension, Rectangle};
+use crate::util::geom::{Dimension, Insets, Rectangle};
 use crate::util::ui_scale::{scale, scale_f, scale_insets};
 
 const NEXT: &str = "Next";
@@ -120,8 +121,9 @@ impl FlatSpinnerUI {
         let Some(tf) = spinner::editor_text_field(c) else { return };
         tf.set_opaque(false);
         // remove border from text field
+        // (use non-UIResource border to avoid that it is replaced when updating UI of editor)
         if tf.border_prop().ui_resource && !crate::ui_manager::get_bool("Spinner.editorBorderPainted") {
-            tf.set_border(None);
+            tf.set_border(Some(Rc::new(EmptyBorder::new(Insets::default()))));
         }
         // update alignment
         if let Some(a) = crate::ui_manager::get("Spinner.editorAlignment").as_int() {

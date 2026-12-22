@@ -85,6 +85,7 @@ impl<T: Into<Message>> From<Vec<T>> for Message {
 }
 
 type ValueListener = Rc<dyn Fn(Component, i32)>;
+type Validator = Rc<dyn Fn(Component, i32) -> bool>;
 
 /// Message, options and result of an option pane.
 #[derive(Default)]
@@ -97,6 +98,7 @@ pub(crate) struct OptionPaneModel {
     pub input_value: RefCell<Option<Value>>,
     pub value: Cell<Option<i32>>,
     listeners: RefCell<Vec<ValueListener>>,
+    validator: RefCell<Option<Validator>>,
 }
 
 pub(crate) fn init(c: Component) {
@@ -153,11 +155,20 @@ impl Component {
     }
     pub fn set_option_value(self, v: i32) {
         let m = model(self);
+        let validator = m.validator.borrow().clone();
+        if validator.is_some_and(|f| !f(self, v)) {
+            return;
+        }
         m.value.set(Some(v));
         let listeners = m.listeners.borrow().clone();
         for l in listeners {
             l(self, v);
         }
+    }
+    /// Sets a function that is invoked before the option value is changed. If it returns `false`, then the
+    /// value is not changed and the dialog stays open (similar to overriding `JOptionPane.setValue()`).
+    pub fn set_option_validator(self, f: impl Fn(Component, i32) -> bool + 'static) {
+        *model(self).validator.borrow_mut() = Some(Rc::new(f));
     }
     /// Invoked if the user has chosen an option.
     pub fn on_option_value(self, f: impl Fn(Component, i32) + 'static) {

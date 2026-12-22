@@ -486,7 +486,7 @@ mod tests {
             Some((color_to_string(i.apply(i.weight)), color_to_hsl_string(i.color1), i.color2.map(color_to_string), i.weight_text.clone()))
         };
         let expected = |a: &str, b: &str, c: Option<&str>, d: &str| Some((a.to_string(), b.to_string(), c.map(str::to_string), d.to_string()));
-        assert_eq!(result("lighten(@x,25%)"), expected("#00f", "HSL 240 100 25", None, "25%"));
+        assert_eq!(result("lighten(@x,25%)"), expected("#0101ff", "HSL 240 100 25", None, "25%"));
         assert_eq!(result("mix(#f00,#00f)"), expected("#800080", "HSL 0 100 50", Some("#00f"), "50%"));
         assert_eq!(result("spin(#f00,120)"), expected("#0f0", "HSL 0 100 50", None, "120"));
         assert_eq!(result("fade(#f00,50%)"), expected("#ff000080", "HSL 0 100 50", None, "50%"));

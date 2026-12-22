@@ -147,6 +147,10 @@ impl ComponentUI for FlatDesktopPaneUI {
         c.invalidate();
     }
     fn layout(&self, c: Component) -> bool {
+        // by default, desktop panes do not have a layout manager
+        if let Some(l) = c.layout() {
+            l.layout_container(c);
+        }
         // maximized frames always fill the desktop pane
         for f in c.children().into_iter().filter(|f| f.kind() == Kind::InternalFrame && f.prop_bool("maximum")) {
             f.set_bounds(c.local_bounds());

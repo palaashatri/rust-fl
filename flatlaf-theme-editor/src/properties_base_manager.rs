@@ -127,7 +127,7 @@ impl BasePropertyProvider for Provider {
 
         // search in opened editors
         let get = |p: &Properties| p.get(key).map(str::to_string);
-        if let Some(v) = base_files.iter().find_map(|f| get(&*self.opened(f)?.properties())) {
+        if let Some(v) = base_files.iter().find_map(|f| get(&self.opened(f)?.properties())) {
             return Some(v);
         }
 

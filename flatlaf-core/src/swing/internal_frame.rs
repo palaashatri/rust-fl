@@ -177,7 +177,9 @@ pub fn select_next_frame(desktop: Component, forward: bool) -> Option<Component>
 
 /// Selects or deselects a frame; only one frame of a desktop pane is selected.
 pub fn set_selected(f: Component, selected: bool) {
-    if f.prop_bool("selected") == selected || (selected && !f.is_visible()) {
+    // the frame or its icon must be showing to allow selection
+    let showing = |c: Component| c.parent().is_some() && c.is_showing();
+    if f.prop_bool("selected") == selected || (selected && !showing(f) && !showing(desktop_icon(f))) {
         if selected && f.is_visible() {
             restore_focus(f);
         }

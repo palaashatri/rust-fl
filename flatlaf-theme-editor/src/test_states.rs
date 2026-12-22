@@ -38,7 +38,7 @@ pub trait TestStates {
     fn set_state_focused(self, v: bool);
     fn set_state_selected(self, v: bool);
     fn set_state_indeterminate(self, v: bool);
-    fn is_state_indeterminate(self) -> bool;
+    fn state_indeterminate(self) -> bool;
     fn set_state_default(self, v: bool);
 }
 
@@ -60,7 +60,7 @@ impl TestStates for Component {
         self.put_client_property(SELECTED_STATE, v.then_some(SELECTED_STATE_INDETERMINATE));
         self.set_selected(v);
     }
-    fn is_state_indeterminate(self) -> bool {
+    fn state_indeterminate(self) -> bool {
         self.client_property(SELECTED_STATE).as_str() == Some(SELECTED_STATE_INDETERMINATE)
     }
     fn set_state_default(self, v: bool) {

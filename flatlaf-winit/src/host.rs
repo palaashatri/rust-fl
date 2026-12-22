@@ -70,10 +70,20 @@ pub fn add_dirty(root: Component, r: Rectangle) {
 }
 
 /// Bounds of a monitor in user space units.
-fn monitor_bounds(m: &MonitorHandle, scale: f64) -> Rectangle {
+pub fn monitor_bounds(m: &MonitorHandle, scale: f64) -> Rectangle {
     let (p, s) = (m.position(), m.size());
     let f = |v: f64| (v / scale).round() as i32;
     Rectangle::new(f(p.x as f64), f(p.y as f64), f(s.width as f64), f(s.height as f64))
+}
+
+/// Monitor on which a window is shown (or the primary monitor) and its scale factor.
+pub fn monitor(w: Option<Component>) -> Option<(MonitorHandle, f64)> {
+    if let Some(n) = w.and_then(native_window) {
+        if let Some(m) = n.current_monitor() {
+            return Some((m, n.scale_factor()));
+        }
+    }
+    STATE.with(|s| s.monitor.borrow().as_ref().map(|m| (m.clone(), m.scale_factor())))
 }
 
 struct Host;
@@ -115,12 +125,7 @@ impl WindowHost for Host {
         }
     }
     fn screen_bounds(&self, w: Option<Component>) -> Option<Rectangle> {
-        if let Some(n) = w.and_then(native_window) {
-            if let Some(m) = n.current_monitor() {
-                return Some(monitor_bounds(&m, n.scale_factor()));
-            }
-        }
-        STATE.with(|s| s.monitor.borrow().as_ref().map(|m| monitor_bounds(m, m.scale_factor())))
+        monitor(w).map(|(m, sf)| monitor_bounds(&m, sf))
     }
     fn scale_factor(&self, w: Component) -> f32 {
         native_window(w).map_or(1.0, |n| n.scale_factor() as f32)

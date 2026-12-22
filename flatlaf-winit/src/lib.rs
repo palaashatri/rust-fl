@@ -25,9 +25,11 @@ mod app;
 mod file_dialog;
 mod host;
 pub mod keys;
+mod screen;
 
 use std::cell::RefCell;
 
+pub use screen::{capture_screen, ScreenCapture};
 pub use winit::error::EventLoopError;
 use winit::event_loop::{EventLoop, EventLoopProxy};
 pub use winit::window::Theme as SystemTheme;

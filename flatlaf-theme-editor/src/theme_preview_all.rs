@@ -1,5 +1,7 @@
 //! Previews all components (port of `FlatThemePreviewAll`).
 
+use std::cell::Cell;
+
 use flatlaf::icons::FlatSearchIcon;
 use flatlaf::swing::internal_frame;
 use flatlaf::swing::scroll::NEVER;
@@ -514,6 +516,33 @@ fn view(c: Component) -> Option<Component> {
     }
 }
 
+/// Places the internal frames below each other as soon as the size of the desktop pane is known.
+struct FrameLayout {
+    frames: [Component; 2],
+    placed: Cell<bool>,
+}
+
+impl flatlaf::ui::LayoutManager for FrameLayout {
+    fn preferred_layout_size(&self, _: Component) -> Dimension {
+        Dimension::new(0, 0)
+    }
+    fn layout_container(&self, desktop: Component) {
+        let (w, h) = (desktop.width(), desktop.height() / 2);
+        if w > 0 && h > 0 && !self.placed.replace(true) {
+            for (i, f) in self.frames.iter().enumerate() {
+                f.set_bounds_xywh(0, h * i as i32, w, h);
+            }
+            // frames can be selected only if they are showing
+            let f = self.frames[0];
+            invoke_later(move || {
+                if f.is_alive() {
+                    internal_frame::set_selected(f, true);
+                }
+            });
+        }
+    }
+}
+
 impl FlatThemePreviewAll {
     pub fn new(defaults: &Rc<PreviewDefaults>) -> Rc<FlatThemePreviewAll> {
         let t = Rc::new(FlatThemePreviewAll { form: Form::new(Component::panel(BorderLayout::new(0, 0))), defaults: defaults.clone() });
@@ -547,17 +576,7 @@ impl FlatThemePreviewAll {
         for f in [t.internal_frame1, t.internal_frame2] {
             internal_frame::set_close_operation(f, internal_frame::CloseOperation::Hide);
         }
-        let (desktop, frame1, frame2) = (t.desktop_pane1, t.internal_frame1, t.internal_frame2);
-        // place frames below each other as soon as the size of the desktop is known
-        let placed = std::cell::Cell::new(false);
-        desktop.add_property_listener(Rc::new(move |_, name, _, _| {
-            let (w, h) = (desktop.width(), desktop.height() / 2);
-            if name == "bounds" && w > 0 && h > 0 && !placed.replace(true) {
-                frame1.set_bounds_xywh(0, 0, w, h);
-                frame2.set_bounds_xywh(0, h, w, h);
-                internal_frame::set_selected(frame1, true);
-            }
-        }));
+        t.desktop_pane1.set_layout(Some(Rc::new(FrameLayout { frames: [t.internal_frame1, t.internal_frame2], placed: Cell::new(false) })));
         t
     }
 
@@ -665,8 +684,62 @@ impl FlatThemePreviewAll {
     }
 
     fn change_progress(&self) {
-        let value = self.slider3.prop_int("value");
-        self.progress_bar1.set_prop("value", value);
-        self.progress_bar2.set_prop("value", value);
+        let value = self.slider3.value();
+        self.progress_bar1.set_value(value);
+        self.progress_bar2.set_value(value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::syntax_text_area::FlatSyntaxTextArea;
+
+    fn find(c: Component, kind: Kind) -> Component {
+        fn f(c: Component, kind: Kind) -> Option<Component> {
+            c.children().into_iter().find_map(|c| if c.kind() == kind { Some(c) } else { f(c, kind) })
+        }
+        f(c, kind).unwrap()
+    }
+
+    #[test]
+    fn states() {
+        crate::resources::install();
+        flatlaf::laf::themes::FlatLightLaf::setup();
+        let t = FlatSyntaxTextArea::new();
+        let p = FlatThemePreviewAll::new(&PreviewDefaults::new(t.support().clone()));
+        let w = window::frame("");
+        window::content_pane(w).add_to(p.this, BORDER_CENTER);
+        w.set_size(400, 1300);
+        window::show(w);
+        w.validate();
+        flatlaf::ui::timer::run_due(std::time::Instant::now());
+
+        // only first internal frame is selected
+        let colors = [p.internal_frame1, p.internal_frame2].map(|f| find(f, Kind::Label).foreground());
+        assert_eq!(colors, ["InternalFrame.activeTitleForeground", "InternalFrame.inactiveTitleForeground"].map(ui_manager::get_color));
+        assert_ne!(colors[0], colors[1]);
+
+        // enabled
+        p.enabled_check_box.do_click();
+        for (c, enabled) in [(p.text_field1, false), (p.list1, false), (p.label1, false), (p.enabled_check_box, true), (p.menu2, true), (p.focused_check_box, false)] {
+            assert_eq!(c.is_enabled(), enabled, "{:?} {}", c.kind(), c.text());
+        }
+        p.enabled_check_box.do_click();
+        assert!(p.text_field1.is_enabled() && p.list1.is_enabled());
+
+        // editable
+        p.editable_check_box.do_click();
+        assert!(!p.text_field1.is_editable() && !p.text_pane1.is_editable());
+
+        // progress
+        p.slider3.set_value(20);
+        assert_eq!(p.progress_bar2.value(), 20);
+
+        // stored state is applied to other previews
+        let p2 = FlatThemePreviewAll::new(&PreviewDefaults::new(t.support().clone()));
+        p2.activated();
+        assert!(p2.enabled_check_box.is_selected() && !p2.editable_check_box.is_selected() && !p2.text_field1.is_editable());
+        w.dispose();
     }
 }

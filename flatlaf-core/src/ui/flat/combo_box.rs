@@ -15,7 +15,7 @@ use crate::style_fields;
 use crate::swing::combo::{self, renderer_component, ComboPopup, INDEX_NONE};
 use crate::swing::list::{self, CellState};
 use crate::swing::{renderer, scroll};
-use crate::ui::border::{Border, FlatEmptyBorder};
+use crate::ui::border::{Border, EmptyBorder, FlatEmptyBorder};
 use crate::ui::component::{Component, Kind};
 use crate::ui::event::{Event, MouseEventKind};
 use crate::ui::flat_ui_utils::{self as fuu, SOUTH};
@@ -202,8 +202,9 @@ impl FlatComboBoxUI {
         if e.kind().is_text_field() {
             e.set_prop("columns", self.s.editor_columns.get());
             // remove default text field border from editor
+            // (use non-UIResource border to avoid that it is replaced when updating UI of editor)
             if e.border_prop().is_replaceable() {
-                e.set_border(None);
+                e.set_border(Some(Rc::new(EmptyBorder::new(Insets::default()))));
             }
         }
         // explicitly make non-opaque

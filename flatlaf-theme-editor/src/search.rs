@@ -129,7 +129,7 @@ fn find_from(t: &FlatSyntaxTextArea, context: &SearchContext, pos: usize) -> (Se
     mark(t, &matches);
     let marked_count = matches.len();
     let found = if context.search_forward {
-        matches.iter().position(|m| m.range.start >= pos).or(Some(0).filter(|_| context.search_wrap))
+        matches.iter().position(|m| m.range.start >= pos).or(context.search_wrap.then_some(0))
     } else {
         matches.iter().rposition(|m| m.range.end <= pos).or(marked_count.checked_sub(1).filter(|_| context.search_wrap))
     };
@@ -174,6 +174,7 @@ pub fn replace_all(t: &FlatSyntaxTextArea, context: &SearchContext) -> SearchRes
 }
 
 #[cfg(test)]
+#[allow(clippy::single_range_in_vec_init)]
 mod tests {
     use super::*;
 

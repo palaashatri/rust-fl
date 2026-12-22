@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use flatlaf::Color;
 use flatlaf::graphics::Graphics2D;
+use flatlaf::laf::client_properties::{COMPONENT_FOCUS_OWNER, POPUP_DROP_SHADOW_PAINTED};
 use flatlaf::swing::{list, scroll, text};
 use flatlaf::ui::component::{Cursor, Kind};
 use flatlaf::ui::event::{Event, KeyEvent, KeyEventKind, MouseEventKind};
@@ -41,6 +42,8 @@ pub struct AutoCompletion {
     parameter_index: Cell<usize>,
     /// The user has closed the list of values.
     choices_closed: Cell<bool>,
+    /// popup shows values for the current parameter
+    showing_choices: Cell<bool>,
     parameter_popup: RefCell<Option<Popup>>,
 }
 
@@ -82,6 +85,7 @@ impl AutoCompletion {
         list.set_focusable(false);
         let scroll_pane = Component::scroll_pane(list);
         scroll_pane.set_focusable(false);
+        scroll_pane.put_client_property(POPUP_DROP_SHADOW_PAINTED, false);
 
         let a = Rc::new(AutoCompletion {
             text_area: t.component(),
@@ -98,8 +102,14 @@ impl AutoCompletion {
             parameters: RefCell::default(),
             parameter_index: Cell::new(0),
             choices_closed: Cell::new(false),
+            showing_choices: Cell::new(false),
             parameter_popup: RefCell::new(None),
         });
+
+        // paint selection of completions as focused
+        let a2 = Rc::downgrade(&a);
+        let focused: Rc<dyn Fn(Component) -> bool> = Rc::new(move |_| a2.upgrade().is_some_and(|a| !a.is_choosing_parameter()));
+        list.put_client_property(COMPONENT_FOCUS_OWNER, Value::Object(Rc::new(focused)));
 
         let a2 = Rc::downgrade(&a);
         let grip = size_grip(move |dx, dy| {
@@ -194,7 +204,7 @@ impl AutoCompletion {
 
     fn popup_size(&self, preferred: Dimension) -> Dimension {
         if self.is_choosing_parameter() {
-            return preferred;
+            return Dimension::new(preferred.width.max(scale(150)), preferred.height);
         }
         let s = self.size.get();
         Dimension::new(scale(s.width), scale(s.height))
@@ -221,6 +231,8 @@ impl AutoCompletion {
             return self.hide();
         }
 
+        self.showing_choices.set(choosing_parameter);
+
         // update list
         let changed = matches != *self.matches.borrow();
         if changed {
@@ -236,10 +248,12 @@ impl AutoCompletion {
         if self.popup.borrow().is_none() {
             self.scroll_pane.update_component_tree_ui();
             self.scroll_pane.set_border(Some(Rc::new(LineBorder::new(ui_manager::get_color("PopupMenu.borderColor").unwrap_or(Color::GRAY), 1))));
-            let r = text::model_to_view(t.component(), t.caret_position());
+            let offset = if choosing_parameter { self.matches.borrow()[0].range.start } else { t.caret_position() };
+            let r = text::model_to_view(t.component(), offset);
+            let gap = scale(if choosing_parameter { 5 } else { 1 });
             let p = popup::to_window(t.component(), Point::new(r.x, r.y));
             let (size, screen) = (self.scroll_pane.preferred_size(), popup::screen_bounds(t.component()));
-            let mut y = p.y + r.height;
+            let mut y = p.y + r.height + gap;
             if y + size.height > screen.y + screen.height && p.y - size.height >= screen.y {
                 y = p.y - size.height;
             }
@@ -306,7 +320,8 @@ impl AutoCompletion {
             a.update_parameters(&t);
             let caret_line = t.line_of_offset(t.caret_position());
             if a.is_popup_visible() {
-                if caret_line == a.line.get() {
+                // do not show other completions if no parameter value matches
+                if caret_line == a.line.get() && a.showing_choices.get() == a.is_choosing_parameter() {
                     a.show();
                 } else {
                     a.hide();
@@ -337,28 +352,28 @@ impl AutoCompletion {
         }
 
         let key = e.key_stroke().to_string();
-        if key == "ctrl pressed SPACE" {
+        if key == "ctrl SPACE" {
             self.choices_closed.set(false);
             self.show();
             return true;
         }
         if self.is_popup_visible() {
             let action = match key.as_str() {
-                "pressed UP" => "selectPreviousRow",
-                "pressed DOWN" => "selectNextRow",
-                "pressed PAGE_UP" => "scrollUp",
-                "pressed PAGE_DOWN" => "scrollDown",
-                "pressed HOME" => "selectFirstRow",
-                "pressed END" => "selectLastRow",
-                "pressed ENTER" => {
+                "UP" => "selectPreviousRow",
+                "DOWN" => "selectNextRow",
+                "PAGE_UP" => "scrollUp",
+                "PAGE_DOWN" => "scrollDown",
+                "HOME" => "selectFirstRow",
+                "END" => "selectLastRow",
+                "ENTER" => {
                     self.insert_selected();
                     return true;
                 }
-                "pressed TAB" if !self.is_choosing_parameter() => {
+                "TAB" if !self.is_choosing_parameter() => {
                     self.insert_selected();
                     return true;
                 }
-                "pressed ESCAPE" => {
+                "ESCAPE" => {
                     self.choices_closed.set(true);
                     self.hide();
                     return true;
@@ -380,10 +395,10 @@ impl AutoCompletion {
         }
         if self.is_entering_parameters() {
             match key.as_str() {
-                "pressed TAB" => self.move_to_parameter(1),
-                "shift pressed TAB" => self.move_to_parameter(-1),
-                "pressed ENTER" => self.go_to_end(),
-                "pressed ESCAPE" => self.close(),
+                "TAB" => self.move_to_parameter(1),
+                "shift TAB" => self.move_to_parameter(-1),
+                "ENTER" => self.go_to_end(),
+                "ESCAPE" => self.close(),
                 _ => return false,
             }
             return true;
@@ -514,7 +529,9 @@ impl AutoCompletion {
         let word = entered.rsplit(' ').next().unwrap_or_default();
         range.start += entered.chars().count() - word.chars().count();
         let choices = parameter.choices().into_iter().filter(|c| c.text.starts_with(word) && c.text != word);
-        choices.map(|completion| Match { completion, range: range.clone() }).collect()
+        let mut choices: Vec<Match> = choices.map(|completion| Match { completion, range: range.clone() }).collect();
+        choices.sort_by_key(|m| m.completion.text.to_lowercase());
+        choices
     }
 
     /// Shows the parameters and the description of the current parameter above the text.
@@ -529,17 +546,126 @@ impl AutoCompletion {
         let parameters = self.parameters.borrow().clone();
         let names: Vec<String> = parameters.iter().enumerate().map(|(i, p)| if i == index { format!("<b>{}</b>", p.name) } else { p.name.to_string() }).collect();
         let tip = Component::new(Kind::ToolTip);
-        tip.set_text(&format!("<html>{}<br>{}</html>", names.join(", "), parameters[index].description));
+        tip.put_client_property(POPUP_DROP_SHADOW_PAINTED, false);
+        tip.set_prop("tipText", format!("<html>{}<br>{}</html>", names.join(","), parameters[index].description));
         let Some(start) = t.parameter_ranges().first().map(|r| r.start) else { return };
         let r = text::model_to_view(t.component(), start);
         let p = popup::to_window(t.component(), Point::new(r.x, r.y));
         let (size, screen) = (tip.preferred_size(), popup::screen_bounds(t.component()));
-        let mut y = p.y - size.height - scale(2);
+        let mut y = p.y - size.height - scale(5);
         if y < screen.y {
             // below the text and the list of values
             y = p.y + r.height + scale(2) + if self.is_choosing_parameter() { self.scroll_pane.preferred_size().height } else { 0 };
         }
-        let x = p.x.min(screen.x + screen.width - size.width).max(screen.x);
+        let x = (p.x - scale(7)).min(screen.x + screen.width - size.width).max(screen.x);
         *self.parameter_popup.borrow_mut() = Some(popup::show(Some(t.component()), tip, x, y));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flatlaf::swing::window;
+    use flatlaf::swing::input;
+    use std::time::{Duration, Instant};
+
+    struct Fixture {
+        window: Component,
+        t: FlatSyntaxTextArea,
+        a: Rc<AutoCompletion>,
+    }
+
+    impl Fixture {
+        fn new(text: &str) -> Fixture {
+            crate::resources::install();
+            flatlaf::laf::themes::FlatLightLaf::setup();
+            let t = FlatSyntaxTextArea::new();
+            t.set_text(text);
+            let a = AutoCompletion::install(&t);
+            let w = window::frame("");
+            window::set_content_pane(w, t.component());
+            w.set_size(600, 400);
+            window::show(w);
+            w.validate();
+            t.set_caret_position(text.chars().count());
+            t.request_focus();
+            let f = Fixture { window: w, t, a };
+            f.run(0);
+            f
+        }
+        fn run(&self, ms: u64) {
+            for _ in 0..4 {
+                flatlaf::ui::timer::run_due(Instant::now() + Duration::from_millis(ms));
+            }
+        }
+        fn key(&self, stroke: &str) {
+            let (modifiers, key) = match stroke.rsplit_once(' ') {
+                Some((m, k)) => (flatlaf::laf::input_maps::KeyStroke::parse(&format!("{} A", m)).unwrap().modifiers, k),
+                None => (0, stroke),
+            };
+            input::key_event(self.window, &KeyEvent { kind: KeyEventKind::Pressed, key: key.into(), ch: None, modifiers, consumed: false });
+            self.run(0);
+        }
+        fn typed(&self, s: &str) {
+            for ch in s.chars() {
+                input::key_event(self.window, &KeyEvent { kind: KeyEventKind::Typed, key: "".into(), ch: Some(ch), modifiers: 0, consumed: false });
+                self.run(0);
+            }
+        }
+        fn text(&self) -> String {
+            self.t.doc().text()
+        }
+    }
+
+    #[test]
+    fn popup() {
+        let f = Fixture::new("");
+        f.typed("Button.back");
+        assert!(!f.a.is_popup_visible());
+        // shown automatically
+        f.run(AUTO_ACTIVATION_DELAY + 1);
+        assert!(f.a.is_popup_visible());
+        assert_eq!(f.a.visible_completions(), ["Button.background = "]);
+        f.key("ESCAPE");
+        assert!(!f.a.is_popup_visible());
+
+        f.key("ctrl SPACE");
+        assert!(f.a.is_popup_visible());
+        // updated while typing
+        f.key("BACK_SPACE");
+        f.key("BACK_SPACE");
+        let n = f.a.visible_completions().len();
+        assert!(f.a.is_popup_visible() && n >= 1, "{}", n);
+        f.key("UP");
+        assert_eq!(f.a.list.selected_index(), Some(n - 1));
+        f.key("DOWN");
+        assert_eq!(f.a.list.selected_index(), Some(0));
+        f.key("ENTER");
+        assert_eq!(f.text(), "Button.background = ");
+        assert!(!f.a.is_popup_visible());
+        f.window.dispose();
+    }
+
+    #[test]
+    fn parameters() {
+        let f = Fixture::new("a = lighte");
+        f.key("ctrl SPACE");
+        assert!(f.a.visible_completions()[0].starts_with("lighten"), "{:?}", f.a.visible_completions());
+        f.key("ENTER");
+        assert!(f.a.is_entering_parameters());
+        f.typed("#f00");
+        f.key("TAB");
+        f.typed("10%");
+        assert!(f.text().starts_with("a = lighten(#f00,10%"), "{}", f.text());
+        assert!(f.text().ends_with(')'), "{}", f.text());
+        // choose option
+        f.key("TAB");
+        assert!(f.a.is_popup_visible());
+        f.key("ESCAPE");
+        assert!(!f.a.is_popup_visible() && f.a.is_entering_parameters());
+        f.key("ENTER");
+        assert!(!f.a.is_entering_parameters());
+        assert_eq!(f.t.caret_position(), f.text().chars().count());
+        f.window.dispose();
     }
 }

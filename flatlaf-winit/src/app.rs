@@ -730,8 +730,8 @@ fn sync_window(n: &mut Native, w: Component) {
         n.bounds = b;
     }
 
-    // icon
-    let images = window::icon_images(w);
+    // icon (dialogs use the icon of the owner)
+    let images = std::iter::successors(Some(w), |w| window::owner(*w)).map(window::icon_images).find(|i| !i.is_empty()).unwrap_or_default();
     let count = images.iter().map(|i| i.width() as usize * i.height() as usize).sum::<usize>();
     if count != n.icon_images {
         n.icon_images = count;

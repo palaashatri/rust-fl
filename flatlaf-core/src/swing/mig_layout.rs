@@ -726,7 +726,11 @@ fn is_dock(i: i32) -> bool {
 /// Whether a component has a baseline that does not depend on its size.
 fn has_baseline(c: Component) -> bool {
     let d = c.preferred_size();
-    !matches!(c.kind(), Kind::ScrollPane | Kind::Panel | Kind::Slider | Kind::TabbedPane | Kind::Table) && c.baseline(d.width, d.height) >= 0
+    if c.kind() == Kind::ScrollPane {
+        // baseline of a table header
+        return c.scroll_part("COLUMN_HEADER").filter(|h| h.is_visible()).and_then(|h| h.child(0)).is_some_and(|v| v.baseline(d.width, d.height) >= 0);
+    }
+    !matches!(c.kind(), Kind::Panel | Kind::Slider | Kind::TabbedPane | Kind::Table) && c.baseline(d.width, d.height) >= 0
 }
 
 /// Default gap between components in a cell.

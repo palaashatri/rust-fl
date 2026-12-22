@@ -60,7 +60,9 @@ impl FlatThemeEditorPane {
             scroll_pane,
             Rc::new(|c, e| match e {
                 Event::Key(k) if k.key.starts_with("PAGE_") && k.key_stroke().to_string() == menu_key(&k.key) => {
-                    c.ancestor_of_kind(Kind::TabbedPane).is_some_and(|p| flatlaf::ui::dispatch_event(p, e));
+                    if let Some(p) = c.ancestor_of_kind(Kind::TabbedPane) {
+                        flatlaf::ui::dispatch_event(p, e);
+                    }
                     true
                 }
                 _ => false,
@@ -91,6 +93,12 @@ impl FlatThemeEditorPane {
         });
         t.update_theme(0);
         t
+    }
+
+    /// Releases the components of the editor.
+    pub fn dispose(&self) {
+        self.show_preview(false);
+        self.component.dispose();
     }
 
     /// Invokes a function if the text was modified or saved.
@@ -214,13 +222,17 @@ impl FlatThemeEditorPane {
         }
     }
 
-    fn show_warning(&self, action: &str, e: &io::Error) {
+    fn show_warning(self: &Rc<Self>, action: &str, e: &io::Error) {
         let message = format!("Failed to {action} '{}'\n\nReason: {e}", self.text_area.file_name());
-        option_pane::show_message_dialog(Some(self.component), message, Some(&self.window_title()), WARNING_MESSAGE);
+        // showing the dialog deactivates the window, which saves all files
+        self.asking.set(true);
+        let t = self.clone();
+        let pane = Component::option_pane(message, WARNING_MESSAGE, DEFAULT_OPTION);
+        option_pane::show_dialog(pane, Some(self.component), &self.window_title(), move |_, _| t.asking.set(false));
     }
 
     /// Returns `false` if saving has failed.
-    pub fn save_if_dirty(&self) -> bool {
+    pub fn save_if_dirty(self: &Rc<Self>) -> bool {
         // do not overwrite the file as long as the user is asked
         if self.is_dirty() && !self.asking.get() {
             if let Err(e) = self.text_area.save() {
@@ -278,7 +290,7 @@ impl FlatThemeEditorPane {
             *preview = Some(p);
         } else if let Some(p) = preview.take() {
             self.component.remove(p.this);
-            p.this.dispose();
+            p.dispose();
         }
         self.component.revalidate();
         self.component.repaint();

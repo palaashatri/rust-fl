@@ -60,11 +60,11 @@ const RESERVED_WORDS: &[&str] = &["null", "relative", "derived", "autoInverse", 
 
 fn word_type(word: &[char]) -> Option<TokenType> {
     let is = |w: &&str| w.len() == word.len() && w.chars().eq(word.iter().copied());
-    if FUNCTIONS.iter().any(|w| is(&w)) {
+    if FUNCTIONS.iter().any(is) {
         Some(TokenType::Function)
-    } else if RESERVED_WORDS.iter().any(|w| is(&w)) {
+    } else if RESERVED_WORDS.iter().any(is) {
         Some(TokenType::ReservedWord)
-    } else if ["true", "false"].iter().any(|w| is(&w)) {
+    } else if ["true", "false"].iter().any(is) {
         Some(TokenType::Boolean)
     } else {
         None

@@ -567,9 +567,13 @@ pub fn pack(w: Component) {
     w.set_size(p.width.max(if w.with(|d| d.minimum_size.is_some()) { m.width } else { 0 }), p.height.max(if w.with(|d| d.minimum_size.is_some()) { m.height } else { 0 }));
     w.validate();
 }
+/// Bounds of the screen that shows a window, or of the primary screen.
+pub fn screen_bounds(w: Option<Component>) -> Rectangle {
+    host().and_then(|h| h.screen_bounds(w)).unwrap_or(Rectangle::new(0, 0, 1920, 1080))
+}
 /// Centers the window over a component, or on the screen.
 pub fn set_location_relative_to(w: Component, c: Option<Component>) {
-    let screen = host().and_then(|h| h.screen_bounds(c.and_then(|c| c.window()))).unwrap_or(Rectangle::new(0, 0, 1920, 1080));
+    let screen = screen_bounds(c.and_then(|c| c.window()));
     let r = match c.filter(|c| c.is_alive() && c.window().is_some_and(|w| w.is_visible())) {
         Some(c) => {
             let l = c.window().unwrap().location();

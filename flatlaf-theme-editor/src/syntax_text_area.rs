@@ -368,7 +368,6 @@ impl FlatSyntaxTextArea {
         self.data.colors.borrow().mark_all
     }
 
-    /// Other places where the token at the caret is used.
     /// Ranges that are outlined while the user enters the parameters of a function.
     pub fn parameter_ranges(&self) -> Vec<Range<usize>> {
         self.data.parameter_ranges.borrow().clone()
@@ -377,6 +376,7 @@ impl FlatSyntaxTextArea {
         *self.data.parameter_ranges.borrow_mut() = ranges;
         self.repaint();
     }
+    /// Other places where the token at the caret is used.
     pub fn occurrences(&self) -> Vec<Range<usize>> {
         self.data.occurrences.borrow().clone()
     }
@@ -657,13 +657,20 @@ impl FlatSyntaxTextArea {
         }
 
         // outline parameters
-        g.set_color(ui_manager::get_color("Component.borderColor").unwrap_or(Color::GRAY));
-        for range in self.data.parameter_ranges.borrow().iter() {
+        let parameter_ranges = self.data.parameter_ranges.borrow();
+        g.set_color(Color::GRAY);
+        for range in parameter_ranges.iter() {
             let r = &layout.rows[row_of(range.start)];
             if range.end <= r.end && visible(o.y + r.y, r.height) {
                 let (x1, x2) = (r.x_of(range.start) as i32, r.x_of(range.end) as i32);
-                g.draw_rect(o.x + x1 - 1, o.y + r.y, x2 - x1 + 1, r.height - 1);
+                g.draw_rect(o.x + x1, o.y + r.y, (x2 - x1 - 1).max(0), r.height - 1);
             }
+        }
+        // position of the caret after the parameters are entered
+        if let Some(end) = parameter_ranges.last().map(|r| r.end + 1) {
+            let r = &layout.rows[row_of(end)];
+            g.set_color(Color::rgb(0, 180, 0));
+            g.fill_rect(o.x + r.x_of(end.min(r.end)) as i32, o.y + r.y, 1, r.height + 1);
         }
 
         // underline problems

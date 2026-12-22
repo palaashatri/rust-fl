@@ -554,7 +554,8 @@ fn document_changed(c: Component, e: &DocumentEvent) {
             o.max(e.offset + e.removed) - e.removed + e.inserted
         }
     };
-    let (dot, mark) = (adjust(s.dot.get()), adjust(s.mark.get()));
+    let old = (s.dot.get(), s.mark.get());
+    let (dot, mark) = (adjust(old.0), adjust(old.1));
     s.dot.set(dot);
     s.mark.set(mark);
     s.magic_x.set(None);
@@ -565,6 +566,9 @@ fn document_changed(c: Component, e: &DocumentEvent) {
     scroll_caret_to_visible(c);
     if e.removed > 0 || e.inserted > 0 {
         c.fire(ListenerKind::Change);
+    }
+    if old != (dot, mark) && c.is_alive() {
+        c.fire(ListenerKind::Selection);
     }
 }
 

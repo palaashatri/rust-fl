@@ -454,7 +454,7 @@ impl FlatThemePreviewSwitches {
 
         // show/hide indeterminate check boxes
         for c in self.this.children() {
-            if c.is_state_indeterminate() || !c.client_property("FlatTriStateCheckBox.data").is_null() || (c.kind() == Kind::Label && c.text().starts_with("ind")) {
+            if c.state_indeterminate() || !c.client_property("FlatTriStateCheckBox.data").is_null() || (c.kind() == Kind::Label && c.text().starts_with("ind")) {
                 c.set_visible(show);
             }
         }
