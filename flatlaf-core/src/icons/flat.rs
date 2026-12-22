@@ -137,6 +137,9 @@ impl fmt::Debug for FlatIcon {
     }
 }
 impl Icon for FlatIcon {
+    fn type_name(&self) -> &'static str {
+        self.name
+    }
     fn icon_width(&self) -> i32 {
         scaled_size(self.width, self.scale)
     }

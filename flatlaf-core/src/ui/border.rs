@@ -248,6 +248,9 @@ pub struct FlatMatteBorder {
 }
 
 impl FlatMatteBorder {
+    pub fn unscaled_border_insets(&self) -> Insets {
+        self.base.unscaled_border_insets()
+    }
     pub fn new(insets: Insets, matte_color: Color) -> FlatMatteBorder {
         FlatMatteBorder { base: FlatEmptyBorder::new(insets), matte_color }
     }

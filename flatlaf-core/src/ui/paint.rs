@@ -16,13 +16,19 @@ pub fn paint_component(c: Component, g: &mut Graphics2D) {
     }
     g.save();
     // paintComponent
-    if let Some(ui) = c.ui() {
+    let painter = c.with(|d| d.painter.clone());
+    let ui = c.ui();
+    if painter.is_some() || ui.is_some() {
         g.save();
         g.set_font(&c.font_or_default());
         if let Some(fg) = c.foreground() {
             g.set_color(fg);
         }
-        ui.update(g, c);
+        match (painter, ui) {
+            (Some(p), _) => p(g, c),
+            (None, Some(ui)) => ui.update(g, c),
+            _ => {}
+        }
         g.restore();
     } else if c.is_opaque() {
         if let Some(bg) = c.background() {

@@ -183,6 +183,9 @@ impl<T> Prop<T> {
 /// Listener for property changes: (component, property name, old, new).
 pub type PropertyListener = Rc<dyn Fn(Component, &str, &Value, &Value)>;
 
+/// Paints a component, see [`Component::set_painter`].
+pub type Painter = Rc<dyn Fn(&mut crate::graphics::Graphics2D, Component)>;
+
 /// Per-component state.
 pub struct ComponentData {
     pub kind: Kind,
@@ -200,6 +203,8 @@ pub struct ComponentData {
     pub border: Prop<Rc<dyn Border>>,
     pub client_properties: IndexMap<String, Value>,
     pub ui: Option<Rc<dyn ComponentUI>>,
+    /// Replacement for painting with the UI delegate.
+    pub painter: Option<Painter>,
     pub layout: Option<Rc<dyn LayoutManager>>,
     pub layout_constraints: Option<Value>,
     pub preferred_size: Option<Dimension>,
@@ -333,6 +338,7 @@ impl Component {
             border: Prop::default(),
             client_properties: IndexMap::new(),
             ui: None,
+            painter: None,
             layout: None,
             layout_constraints: None,
             preferred_size: None,
@@ -1392,6 +1398,19 @@ impl Component {
             if !self.is_in_cell_renderer() {
                 h(self, r);
             }
+        }
+    }
+
+    /// Overrides painting of the component without border and children (`JComponent.paintComponent`).
+    /// The function can invoke [`Component::paint_ui`] to paint with the UI delegate.
+    pub fn set_painter(self, f: impl Fn(&mut crate::graphics::Graphics2D, Component) + 'static) {
+        self.with_mut(|d| d.painter = Some(Rc::new(f)));
+        self.repaint();
+    }
+    /// Paints this component with the UI delegate only.
+    pub fn paint_ui(self, g: &mut crate::graphics::Graphics2D) {
+        if let Some(ui) = self.ui() {
+            ui.update(g, self);
         }
     }
 

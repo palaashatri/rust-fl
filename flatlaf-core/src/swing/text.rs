@@ -1050,6 +1050,12 @@ impl Component {
     pub fn document(self) -> Option<Rc<Document>> {
         state(self).map(|s| s.doc.borrow().clone())
     }
+    /// Adds a listener that is invoked if the text has changed (`DocumentListener`).
+    pub fn on_text_change(self, f: impl Fn(Component) + 'static) {
+        if let Some(d) = self.document() {
+            d.add_listener(Rc::new(move |_| f(self)));
+        }
+    }
     pub fn set_document(self, doc: Rc<Document>) {
         let Some(s) = state(self) else { return };
         let old = s.doc.replace(doc);

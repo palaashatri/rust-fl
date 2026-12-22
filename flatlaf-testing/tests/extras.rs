@@ -259,3 +259,35 @@ fn inspector() {
     key(KeyEventKind::Pressed, "ESCAPE", 0);
     assert!(!i.is_enabled() && popup::popups(w).is_empty());
 }
+
+#[test]
+fn ui_defaults_inspector() {
+    flatlaf::laf::system_properties::set("flatlaf.prefs.dir", std::env::temp_dir().join("flatlaf-test-prefs").to_str().unwrap());
+    FlatLightLaf::setup();
+    flatlaf::defaults::ui_manager::put("Button.arc", 20);
+    flatlaf_extras::ui_defaults_inspector::show();
+    let w = window::windows()[0];
+    let find = |kind| find(w, kind).unwrap();
+    let table = find(flatlaf::ui::Kind::Table);
+    let field = find(flatlaf::ui::Kind::TextField);
+    field.set_text("");
+    assert!(table.row_count() > 500, "{}", table.row_count());
+    field.set_text("^button.a* ^checkbox.icon.c ^button.h ^*border$");
+    let keys: Vec<String> = (0..table.row_count()).map(|r| table.cell_value(r, 0).as_str().unwrap().to_string()).collect();
+    assert_eq!(keys[..3], ["activeCaptionBorder", "Button.arc", "Button.border"]);
+    flatlaf::defaults::ui_manager::put("Button.arc", Value::Null);
+    if let Ok(file) = std::env::var("FLATLAF_TEST_IMAGE") {
+        w.validate();
+        let image = Image::paint(w.width() as u32, w.height() as u32, |g| w.paint(g));
+        std::fs::write(file, image.unwrap().encode_png().unwrap()).unwrap();
+    }
+    flatlaf_extras::ui_defaults_inspector::hide();
+    assert!(window::windows().is_empty());
+}
+
+fn find(c: Component, kind: flatlaf::ui::Kind) -> Option<Component> {
+    if c.kind() == kind {
+        return Some(c);
+    }
+    c.children().into_iter().find_map(|c| find(c, kind))
+}

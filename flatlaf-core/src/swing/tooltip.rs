@@ -3,6 +3,7 @@
 use std::cell::{Cell, RefCell};
 
 use crate::style_fields;
+use crate::swing::{list, table};
 use crate::ui::component::{Component, Kind};
 use crate::ui::event;
 use crate::ui::popup::{self, Popup};
@@ -81,7 +82,7 @@ fn find_text(c: Component, x: i32, y: i32) -> Option<(Component, String)> {
     let mut p = Point::new(x, y);
     let mut c = Some(c);
     while let Some(k) = c {
-        let t = k.ui().and_then(|ui| ui.tooltip_text(k, p.x, p.y)).or_else(|| k.tooltip_text());
+        let t = k.ui().and_then(|ui| ui.tooltip_text(k, p.x, p.y)).or_else(|| renderer_text(k, p)).or_else(|| k.tooltip_text());
         if let Some(t) = t.filter(|t| !t.is_empty()) {
             return Some((k, t));
         }
@@ -90,6 +91,22 @@ fn find_text(c: Component, x: i32, y: i32) -> Option<(Component, String)> {
         c = k.parent();
     }
     None
+}
+
+/// Tool tip text of a cell renderer.
+fn renderer_text(c: Component, p: Point) -> Option<String> {
+    let r = match c.kind() {
+        Kind::Table => {
+            let (row, column) = table::cell_at(c, p)?;
+            table::prepare_renderer(c, row, column)
+        }
+        Kind::List => {
+            let i = list::index_at(c, p)?;
+            list::cell_renderer(c, i, &c.list_item(i)?, c.list_selection().is_selected(i), false)
+        }
+        _ => return None,
+    };
+    r.tooltip_text()
 }
 
 /// Currently visible tool tip.
