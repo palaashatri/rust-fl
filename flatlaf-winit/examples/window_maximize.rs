@@ -1,5 +1,7 @@
 //! Shows frames that are maximized before/after their size is set and checks
 //! whether they are maximized (port of `FlatWindowMaximizeTest`).
+//!
+//! Usage: `window_maximize [<index of first test>]`
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -63,11 +65,12 @@ fn test(index: usize, failed: Rc<Cell<usize>>) {
 }
 
 fn main() {
+    let first = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(0);
     let failed = Rc::new(Cell::new(0));
     let f = failed.clone();
     flatlaf_winit::run(move || {
         FlatDarkLaf::setup();
-        test(0, f);
+        test(first, f);
     })
     .unwrap();
     std::process::exit(i32::from(failed.get() > 0));
