@@ -4,7 +4,7 @@
 //! Metrics follow Java's `sun.font.FontDesignMetrics` integer rounding so
 //! that layout code ported from Swing gives the same sizes.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,6 +22,8 @@ pub struct FontMetrics {
     font: Font,
     face: Option<FaceRef>,
     px: f32,
+    /// device pixels per pixel in user space
+    scale: f32,
     ascent_f: f32,
     descent_f: f32,
     leading_f: f32,
@@ -29,15 +31,36 @@ pub struct FontMetrics {
 
 const ROUNDING_UP: f32 = 0.95;
 
+thread_local! {
+    static DEVICE_SCALE: Cell<f32> = const { Cell::new(1.0) };
+}
+
+/// Scale factor of the screen for which [`FontMetrics::new`] measures text.
+pub fn device_scale() -> f32 {
+    DEVICE_SCALE.get()
+}
+/// Changes the scale factor of the screen for which text is measured (used by the windowing layer).
+///
+/// Glyph advances are rounded to device pixels when painting. To get the same widths when doing layout,
+/// it is necessary to know the scale factor (like the transform in Java's `FontRenderContext`).
+pub fn set_device_scale(scale: f32) {
+    DEVICE_SCALE.set(if scale > 0.0 { scale } else { 1.0 });
+}
+
 impl FontMetrics {
     pub fn new(font: &Font) -> FontMetrics {
+        FontMetrics::with_scale(font, device_scale())
+    }
+
+    /// Font metrics for painting with the given scale factor.
+    pub fn with_scale(font: &Font, scale: f32) -> FontMetrics {
         let face = fonts::face_for(font);
         let px = font.size2d();
         let (a, d, l) = match face.as_ref().and_then(|f| f.horizontal_line_metrics(px)) {
             Some(m) => (m.ascent, -m.descent, m.line_gap),
             None => (px * 0.8, px * 0.2, 0.0),
         };
-        FontMetrics { font: font.clone(), face, px, ascent_f: a, descent_f: d, leading_f: l }
+        FontMetrics { font: font.clone(), face, px, scale, ascent_f: a, descent_f: d, leading_f: l }
     }
 
     pub fn font(&self) -> &Font {
@@ -70,24 +93,32 @@ impl FontMetrics {
 
     /// Advance of a char (rounded like Java without fractional metrics).
     pub fn char_width(&self, c: char) -> i32 {
-        round_advance(self.char_advance(c)) as i32
+        (round_advance(self.char_advance(c)) / self.scale).round() as i32
     }
 
+    /// Text layout in device pixels.
+    fn layout(&self, s: &str) -> Rc<Layout> {
+        layout(self.face.as_ref(), s, self.px * self.scale, None)
+    }
+
+    /// Advance in device pixels.
     fn char_advance(&self, c: char) -> f32 {
         match glyph_face(self.face.as_ref(), c) {
-            Some(f) => f.metrics(c, self.px).advance_width,
+            Some(f) => f.metrics(c, self.px * self.scale).advance_width,
             None => 0.0,
         }
     }
 
     /// Width of a string in pixels.
     pub fn string_width(&self, s: &str) -> i32 {
-        self.string_width_f(s).round() as i32
+        let w = self.string_width_f(s);
+        // do not truncate text on scaled screens
+        (if self.scale == 1.0 { w.round() } else { (w - 0.01).ceil() }) as i32
     }
 
     /// Fractional width of a string (glyph advances rounded like Java).
     pub fn string_width_f(&self, s: &str) -> f32 {
-        layout(self.face.as_ref(), s, self.px, None).width
+        self.layout(s).width / self.scale
     }
 
     pub fn chars_width(&self, chars: &[char]) -> i32 {
@@ -102,7 +133,8 @@ impl FontMetrics {
 
     /// Returns the char index at the given x position (for caret placement).
     pub fn index_at(&self, s: &str, x: f32) -> usize {
-        let l = layout(self.face.as_ref(), s, self.px, None);
+        let l = self.layout(s);
+        let x = x * self.scale;
         for (i, c) in l.chars.iter().enumerate() {
             if x >= c.x && x < c.x + c.advance {
                 return if (x < c.x + c.advance / 2.0) != c.rtl { i } else { i + 1 };
@@ -117,20 +149,20 @@ impl FontMetrics {
 
     /// Bounds (x and width) of a char in a string.
     pub fn char_bounds(&self, s: &str, index: usize) -> Option<(f32, f32)> {
-        layout(self.face.as_ref(), s, self.px, None).chars.get(index).map(|c| (c.x, c.advance))
+        self.layout(s).chars.get(index).map(|c| (c.x / self.scale, c.advance / self.scale))
     }
 
     /// Sum of the advances before each char boundary (len = chars + 1).
     /// This is the x position of the boundaries for left-to-right text.
     pub fn char_positions(&self, s: &str) -> Vec<f32> {
-        let l = layout(self.face.as_ref(), s, self.px, None);
+        let l = self.layout(s);
         if l.simple {
-            return l.chars.iter().map(|c| c.x).chain([l.width]).collect();
+            return l.chars.iter().map(|c| c.x).chain([l.width]).map(|x| x / self.scale).collect();
         }
         let mut x = 0.0;
         let mut v = vec![0.0];
         for c in &l.chars {
-            x += c.advance;
+            x += c.advance / self.scale;
             v.push(x);
         }
         v

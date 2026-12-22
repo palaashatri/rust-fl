@@ -185,3 +185,33 @@ fn file_chooser_filters() {
     c.cancel_file_selection();
     assert_eq!(*events.borrow(), [false]);
 }
+
+/// Text must not be truncated on screens with fractional scale factors.
+#[test]
+fn text_width_on_scaled_screens() {
+    let _lock = common::setup(false);
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        flatlaf::graphics::set_device_scale(scale);
+        for text in ["medium", "monospaced", "Window decorations", "iiiiiiii", "WWWWWWWW", "mmmmmmmm", "nnnnnnnnnnnn", "Close", "00000000", "llllllllllll"] {
+            // painting a child clips it at its bounds
+            let panel = Component::new(flatlaf::ui::Kind::Panel);
+            panel.set_layout(None);
+            let label = Component::label(text);
+            panel.add(label);
+            let size = label.preferred_size();
+            panel.set_bounds(Rectangle::new(0, 0, size.width + 20, size.height));
+            let paint = |width: i32| {
+                label.set_bounds(Rectangle::new(0, 0, width, size.height));
+                let (w, h) = (((size.width + 20) as f32 * scale) as u32, (size.height as f32 * scale) as u32);
+                flatlaf::graphics::Image::paint(w, h, |g| {
+                    g.scale(scale, scale);
+                    panel.paint(g);
+                })
+                .unwrap()
+            };
+            let (exact, wide) = (paint(size.width), paint(size.width + 20));
+            assert!(exact.pixmap().data() == wide.pixmap().data(), "{text:?} is truncated at scale factor {scale}");
+        }
+    }
+    flatlaf::graphics::set_device_scale(1.0);
+}

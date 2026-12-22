@@ -1622,6 +1622,8 @@ impl Item {
 struct Key {
     text: String,
     font: Font,
+    /// scale factor of the screen
+    scale: f32,
     link: Option<Color>,
     document: bool,
 }
@@ -1702,7 +1704,7 @@ impl HtmlView {
     }
 
     fn cached(text: &str, font: &Font, document: bool) -> Rc<HtmlView> {
-        let key = Key { text: text.to_string(), font: font.clone(), link: ui_manager::get_color("Component.linkColor"), document };
+        let key = Key { text: text.to_string(), font: font.clone(), scale: crate::graphics::device_scale(), link: ui_manager::get_color("Component.linkColor"), document };
         let cached = VIEWS.with(|v| {
             let mut v = v.borrow_mut();
             // move to end

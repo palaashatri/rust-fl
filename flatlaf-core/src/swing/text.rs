@@ -112,6 +112,8 @@ struct LayoutKey {
     version: u64,
     width: i32,
     font: Font,
+    /// scale factor of the screen
+    scale: f32,
     wrap: Wrap,
     tab_size: i32,
     echo: i32,
@@ -706,6 +708,7 @@ pub fn text_layout(c: Component, width: i32) -> Rc<TextLayout> {
         version: doc.version(),
         width: if wrap == Wrap::None { 0 } else { width },
         font: c.font_or_default(),
+        scale: crate::graphics::device_scale(),
         wrap,
         tab_size: c.prop_int("tabSize"),
         echo: if c.kind() == Kind::PasswordField { c.prop_int("echoChar") } else { 0 },

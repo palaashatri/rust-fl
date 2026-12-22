@@ -538,6 +538,8 @@ impl App {
         let is_popup = matches!(self.natives[i].content, Content::Popup(_));
         let Some(w) = self.natives[i].target() else { return };
         let mods = modifier_mask(self.modifiers);
+        // windows may be on screens with different scale factors
+        flatlaf::graphics::set_device_scale(self.natives[i].scale() as f32);
         match e {
             WindowEvent::RedrawRequested => {
                 w.validate();
@@ -587,8 +589,7 @@ impl App {
             WindowEvent::ScaleFactorChanged { .. } => {
                 self.natives[i].pixmap = None;
                 input::window_moved(w);
-                w.fire_property_change("scaleFactor", &flatlaf::Value::Null, &flatlaf::Value::Float(self.natives[i].window.scale_factor() as f32));
-                w.repaint();
+                window::scale_factor_changed(w, self.natives[i].scale() as f32);
             }
             WindowEvent::ThemeChanged(t) => {
                 let listeners = STATE.with(|s| {
@@ -663,6 +664,8 @@ impl ApplicationHandler<Task> for App {
             *s.monitor.borrow_mut() = el.primary_monitor().or_else(|| el.available_monitors().next());
             s.system_theme.set(el.system_theme());
         });
+        // windows usually get their size before they are shown
+        flatlaf::graphics::set_device_scale(host::monitor(None).map_or(1.0, |m| m.1 as f32));
         init();
         self.sync(el);
     }

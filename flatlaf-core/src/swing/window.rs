@@ -169,6 +169,21 @@ pub(crate) fn host() -> Option<Rc<dyn WindowHost>> {
 pub fn scale_factor(w: Component) -> f32 {
     host().map_or(1.0, |h| h.scale_factor(w))
 }
+/// The window is now shown on a screen with another scale factor: discards cached text widths
+/// and fires the property event "scaleFactor". Invoked by the window host.
+pub fn scale_factor_changed(w: Component, scale: f32) {
+    fn update(c: Component) {
+        // UI delegates discard cached sizes if the font was changed
+        let f = c.font().map_or(Value::Null, Value::Font);
+        c.fire_property_change("font", &f, &f);
+        c.children().into_iter().filter(|c| c.is_alive()).for_each(update);
+    }
+    crate::graphics::set_device_scale(scale);
+    update(w);
+    w.invalidate_tree();
+    w.fire_property_change("scaleFactor", &Value::Null, &Value::Float(scale));
+    w.repaint();
+}
 /// Visible windows.
 pub fn windows() -> Vec<Component> {
     WINDOWS.with(|w| {

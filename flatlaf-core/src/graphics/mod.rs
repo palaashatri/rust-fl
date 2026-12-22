@@ -10,7 +10,7 @@ pub mod text;
 
 pub use image::{AnimatedImage, Frame, Image};
 pub use shape::{Path2D, Shape};
-pub use text::FontMetrics;
+pub use text::{device_scale, set_device_scale, FontMetrics};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -720,12 +720,12 @@ impl<'a> Graphics2D<'a> {
 
     /// Returns font metrics for a font.
     pub fn font_metrics(&self, font: &Font) -> FontMetrics {
-        FontMetrics::new(font)
+        FontMetrics::with_scale(font, self.scale_factor().max(0.01))
     }
 
     /// Returns font metrics of the current font.
     pub fn current_font_metrics(&self) -> FontMetrics {
-        FontMetrics::new(&self.state.font)
+        self.font_metrics(&self.state.font)
     }
 
     /// Draws a string; `y` is the baseline (like `Graphics.drawString`).
@@ -756,8 +756,8 @@ impl<'a> Graphics2D<'a> {
 
     /// Draws text with a rotated transform: the text is rendered horizontally and then rotated.
     fn draw_rotated_string(&mut self, font: &Font, s: &str, x: f32, y: f32, color: Color, rtl: Option<bool>) {
-        let fm = FontMetrics::new(font);
         let sf = self.scale_factor().max(0.01);
+        let fm = FontMetrics::with_scale(font, sf);
         let pad = 2;
         let (w, h) = (fm.string_width(s) + 2 * pad, fm.height() + 2 * pad);
         let (pw, ph) = ((w as f32 * sf).ceil() as u32, (h as f32 * sf).ceil() as u32);
