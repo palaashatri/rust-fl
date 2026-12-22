@@ -118,8 +118,8 @@ impl FlatRootPaneUI {
 
     fn mac_install_window_background_listener(c: Component) {
         const INSTALLED: &str = "FlatLaf.internal.windowBackgroundListener";
-        let Some(w) = c.parent().filter(|w| system_info::is_macos() && w.kind().is_window() && !w.prop_bool(INSTALLED)) else { return };
-        w.set_prop(INSTALLED, true);
+        let Some(w) = c.parent().filter(|w| system_info::is_macos() && w.kind().is_window() && !w.client_property_bool(INSTALLED, false)) else { return };
+        w.put_client_property(INSTALLED, true);
         w.add_property_listener(Rc::new(|w, name, _, _| {
             if name == "background" {
                 if let Some(c) = window::root_pane(w).filter(|c| with_ui::<FlatRootPaneUI, _>(*c, |_| ()).is_some()) {
@@ -337,6 +337,9 @@ mod tests {
             assert!(c.background_prop().value.is_some());
             w.set_background(Some(Color::rgba(255, 0, 0, 128)));
             assert_eq!(c.background_prop().value.is_none(), platform == Platform::MacOS);
+            // one listener, also after switching the look and feel
+            w.update_component_tree_ui();
+            assert_eq!(w.with(|d| d.property_listeners.len()), if platform == Platform::MacOS { 1 } else { 0 });
         }
     }
 }
