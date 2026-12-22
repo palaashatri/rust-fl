@@ -7,8 +7,11 @@ mod animator;
 mod baseline;
 mod color_chooser;
 mod color_functions;
+mod component_state;
+mod components;
 mod disabled_icons;
 mod draw_string;
+mod enum_fields;
 mod extras;
 mod focus_lost;
 mod fonts;
@@ -50,6 +53,8 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatBaselineTest", baseline::FlatBaselineTest::show),
     ("FlatColorChooserTest", color_chooser::FlatColorChooserTest::show),
     ("FlatColorFunctionsTest", color_functions::FlatColorFunctionsTest::show),
+    ("FlatComponentStateTest", component_state::FlatComponentStateTest::show),
+    ("FlatComponentsTest", components::FlatComponentsTest::show),
     ("FlatDisabledIconsTest", disabled_icons::FlatDisabledIconsTest::show),
     ("FlatDrawStringTest", draw_string::FlatDrawStringTest::show),
     ("FlatExtrasTest", extras::FlatExtrasTest::show),
