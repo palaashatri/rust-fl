@@ -2,7 +2,7 @@
 
 use super::prelude::*;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub always_show_mnemonics_check_box: Component,

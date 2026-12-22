@@ -645,8 +645,8 @@ impl Context {
     fn apply_attributes(&self, e: &Element, s: &mut Style, b: &mut BoxStyle) {
         for (n, v) in &e.attrs {
             match (e.tag.as_str(), n.as_str()) {
-                ("font", "color") | ("body", "text") => s.color = parse_color(v).or(s.color),
-                ("font", "face") => s.family = font_family(v).unwrap_or_else(|| s.family.clone()),
+                ("body", "text") | (_, "color") => s.color = parse_color(v).or(s.color),
+                (_, "face") => s.family = font_family(v).unwrap_or_else(|| s.family.clone()),
                 ("font", "size") => {
                     let v = v.trim();
                     if let Ok(n) = v.trim_start_matches('+').parse::<i32>() {

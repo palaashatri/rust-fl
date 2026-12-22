@@ -4,7 +4,7 @@ use super::prelude::*;
 use flatlaf::icons::{Animated, AnimatedIcon, FlatAnimatedIcon};
 use flatlaf::util::color_functions;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub radio_button1: Component,

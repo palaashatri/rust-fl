@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf::util::gray_filter::GrayFilter;
 
-#[derive(Clone)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub enabled_tool_bar: Component,

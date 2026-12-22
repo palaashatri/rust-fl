@@ -4,7 +4,7 @@ use super::prelude::*;
 use flatlaf::graphics::Paint;
 use flatlaf::ui::flat_ui_utils as fuu;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub focus_width_fraction_slider: Component,

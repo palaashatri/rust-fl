@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf::ui::border::FlatMatteBorder;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
 }

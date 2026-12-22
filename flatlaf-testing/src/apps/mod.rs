@@ -16,6 +16,7 @@ mod frame;
 mod html;
 mod html_wrapping_fix;
 mod internal_frame;
+mod menus;
 mod mnemonics;
 mod option_pane;
 mod painting;
@@ -23,11 +24,14 @@ mod painting_arrows;
 mod painting_hidpi;
 mod painting_icons;
 mod painting_string;
+mod popup;
 mod prelude;
 mod radio_buttons;
+mod range_slider;
 mod resources;
 mod rounded_scroll_pane;
 mod scaled_image_icon;
+mod sub_menus;
 mod system_colors;
 mod text_select_all_on_focus;
 mod tool_bar;
@@ -54,6 +58,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatHtmlTest", html::FlatHtmlTest::show),
     ("FlatHtmlWrappingFixTest", html_wrapping_fix::show),
     ("FlatInternalFrameTest", internal_frame::FlatInternalFrameTest::show),
+    ("FlatMenusTest", menus::FlatMenusTest::show),
     ("FlatMnemonicsTest", mnemonics::FlatMnemonicsTest::show),
     ("FlatOptionPaneTest", option_pane::FlatOptionPaneTest::show),
     ("FlatPaintingArrowsTest", painting_arrows::FlatPaintingArrowsTest::show),
@@ -61,9 +66,12 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatPaintingIconsTest", painting_icons::FlatPaintingIconsTest::show),
     ("FlatPaintingStringTest", painting_string::FlatPaintingStringTest::show),
     ("FlatPaintingTest", painting::FlatPaintingTest::show),
+    ("FlatPopupTest", popup::FlatPopupTest::show),
     ("FlatRadioButtonsTest", radio_buttons::FlatRadioButtonsTest::show),
+    ("FlatRangeSliderTest", range_slider::FlatRangeSliderTest::show),
     ("FlatRoundedScrollPaneTest", rounded_scroll_pane::FlatRoundedScrollPaneTest::show),
     ("FlatScaledImageIconTest", scaled_image_icon::show),
+    ("FlatSubMenusTest", sub_menus::FlatSubMenusTest::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),
     ("FlatToolBarTest", tool_bar::FlatToolBarTest::show),

@@ -2,7 +2,7 @@
 
 use super::prelude::*;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub list1: Component,

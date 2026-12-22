@@ -5,7 +5,7 @@ use flatlaf::swing::renderer;
 use flatlaf_jide_oss::{JideButton, JideLabel};
 use flatlaf_swingx::{JXBusyLabel, JXHyperlink};
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub label1: Component,

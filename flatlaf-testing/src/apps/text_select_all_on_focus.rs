@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf::swing::text::Formatter;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub panel: Component,

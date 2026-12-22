@@ -6,7 +6,7 @@ use flatlaf::swing::table::{AUTO_RESIZE_OFF, AUTO_RESIZE_SUBSEQUENT_COLUMNS};
 use flatlaf::ui::border::{CompoundBorder, FlatMatteBorder};
 use flatlaf::ui::flat_border::FlatBorder;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub split_pane2: Component,

@@ -5,7 +5,7 @@ use flatlaf::defaults::value::UIColor;
 use flatlaf::ui::flat::arrow_button::{ArrowStyle, FlatArrowButtonUI, DEFAULT_ARROW_WIDTH};
 use flatlaf::ui::flat_ui_utils as fuu;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub scroll_pane: Component,

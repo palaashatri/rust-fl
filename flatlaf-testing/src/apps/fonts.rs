@@ -5,7 +5,7 @@ use flatlaf::swing::list::ListCellRenderer;
 use flatlaf::swing::selection::SelectionMode;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub preview_family_name_label: Component,

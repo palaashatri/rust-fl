@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf::util::animator::{Animator, CubicBezierEasing};
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub linear_scroll_bar: Component,

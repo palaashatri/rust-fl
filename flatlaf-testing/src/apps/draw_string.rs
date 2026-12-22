@@ -6,7 +6,7 @@ use super::prelude::*;
 use flatlaf::graphics::Transform;
 use flatlaf::util::hidpi::scale_to_1x;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub font_field: Component,

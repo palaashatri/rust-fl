@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf_demo::scrollable_panel::ScrollablePanel;
 
-#[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub show_title_bar_icon_check_box: Component,

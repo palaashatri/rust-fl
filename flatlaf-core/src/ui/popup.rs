@@ -207,13 +207,16 @@ impl Popup {
         self.0.container.set_location(x, y);
         self.repaint();
     }
-    /// Resizes the popup to the preferred size of its contents.
-    pub fn pack(&self) {
+    pub fn set_size(&self, width: i32, height: i32) {
         self.repaint();
-        let s = self.0.contents.preferred_size();
-        self.0.container.set_size(s.width, s.height);
+        self.0.container.set_size(width, height);
         self.layout();
         self.repaint();
+    }
+    /// Resizes the popup to the preferred size of its contents.
+    pub fn pack(&self) {
+        let s = self.0.contents.preferred_size();
+        self.set_size(s.width, s.height);
     }
     fn layout(&self) {
         let s = self.0.container.size();

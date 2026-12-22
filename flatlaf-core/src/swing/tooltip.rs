@@ -1,7 +1,9 @@
 //! Tool tips (`JToolTip`, `ToolTipManager`).
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
+use crate::defaults::value::Value;
 use crate::style_fields;
 use crate::swing::{list, table};
 use crate::ui::component::{Component, Kind};
@@ -25,6 +27,34 @@ impl Component {
         c.set_prop("tipText", text);
         c
     }
+
+    /// Sets a function that provides the tool tip text for a location in the component
+    /// (`JComponent.getToolTipText(MouseEvent)`).
+    pub fn set_tooltip_provider(self, f: impl Fn(Component, Point) -> Option<String> + 'static) {
+        self.put_client_property(TEXT_PROVIDER, Value::Object(Rc::new(TextProvider(Box::new(f)))));
+    }
+    /// Sets a function that provides the location of the tool tip (relative to the component)
+    /// for a mouse location (`JComponent.getToolTipLocation(MouseEvent)`).
+    pub fn set_tooltip_location_provider(self, f: impl Fn(Component, Point) -> Option<Point> + 'static) {
+        self.put_client_property(LOCATION_PROVIDER, Value::Object(Rc::new(LocationProvider(Box::new(f)))));
+    }
+}
+
+const TEXT_PROVIDER: &str = "__flatlaf.toolTipTextProvider";
+const LOCATION_PROVIDER: &str = "__flatlaf.toolTipLocationProvider";
+
+struct TextProvider(Box<dyn Fn(Component, Point) -> Option<String>>);
+struct LocationProvider(Box<dyn Fn(Component, Point) -> Option<Point>>);
+
+fn provided_text(c: Component, p: Point) -> Option<String> {
+    let v = c.client_property(TEXT_PROVIDER);
+    v.as_object::<TextProvider>().and_then(|f| f.0(c, p))
+}
+
+/// Preferred location in the window.
+fn provided_location(c: Component, p: Point) -> Option<Point> {
+    let v = c.client_property(LOCATION_PROVIDER);
+    v.as_object::<LocationProvider>().and_then(|f| f.0(c, p)).map(|p| popup::to_window(c, p))
 }
 
 struct Manager {
@@ -82,7 +112,7 @@ fn find_text(c: Component, x: i32, y: i32) -> Option<(Component, String)> {
     let mut p = Point::new(x, y);
     let mut c = Some(c);
     while let Some(k) = c {
-        let t = k.ui().and_then(|ui| ui.tooltip_text(k, p.x, p.y)).or_else(|| renderer_text(k, p)).or_else(|| k.tooltip_text());
+        let t = k.ui().and_then(|ui| ui.tooltip_text(k, p.x, p.y)).or_else(|| provided_text(k, p)).or_else(|| renderer_text(k, p)).or_else(|| k.tooltip_text());
         if let Some(t) = t.filter(|t| !t.is_empty()) {
             return Some((k, t));
         }
@@ -125,7 +155,9 @@ pub fn show(owner: Component, text: &str) {
     let sb = popup::screen_bounds(owner);
     let mouse = event::mouse_location().filter(|(w, _)| *w == popup::top_level(owner)).map(|l| l.1);
     let mouse = mouse.unwrap_or_else(|| popup::to_window(owner, Point::new(owner.width() / 2, owner.height() / 2)));
-    let mut l = Point::new(mouse.x, mouse.y + 20);
+    let o = popup::to_window(owner, Point::default());
+    let preferred = provided_location(owner, Point::new(mouse.x - o.x, mouse.y - o.y));
+    let mut l = preferred.unwrap_or(Point::new(mouse.x, mouse.y + 20));
     if !owner.is_left_to_right() && l.x - size.width >= 0 {
         l.x -= size.width;
     }
@@ -134,7 +166,7 @@ pub fn show(owner: Component, text: &str) {
     l.y = l.y.min(sb.y + sb.height - size.height).max(sb.y);
     // port of FlatPopupFactory.fixToolTipLocation(): place tool tip above mouse
     // if it would be under the mouse
-    if crate::util::geom::Rectangle::new(l.x, l.y, size.width, size.height).contains(mouse.x, mouse.y) {
+    if preferred.is_none() && crate::util::geom::Rectangle::new(l.x, l.y, size.width, size.height).contains(mouse.x, mouse.y) {
         let y = mouse.y - size.height - scale(20);
         if y >= sb.y {
             l.y = y;

@@ -3,7 +3,7 @@
 use super::prelude::*;
 use flatlaf::swing::internal_frame;
 
-#[derive(Clone)]
+#[allow(dead_code)]
 pub struct Form {
     pub this: Component,
     pub desktop_pane: Component,
