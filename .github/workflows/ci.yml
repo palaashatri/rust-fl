@@ -58,20 +58,23 @@ jobs:
       - name: Snap layouts (Windows 11)
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         continue-on-error: true
-        run: target/debug/examples/snap_layouts screenshots
-        shell: bash
-      # types with the Pinyin input method
-      - name: Input method (Windows)
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        continue-on-error: true
         run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Get-DisplayResolution
+          target/debug/examples/snap_layouts screenshots
+        shell: powershell
+      # types with the Pinyin input method
+      # (the installation takes about 15 minutes on Windows Server 2025)
+      - name: Input method (Windows)
+        if: ${{ !cancelled() && matrix.os == 'windows-2022' }}
+        run: |
+          Add-WindowsCapability -Online -Name Language.Basic~~~zh-CN~0.0.1.0 | Out-String
           Set-WinUserLanguageList -LanguageList zh-Hans-CN, en-US -Force
           Set-WinDefaultInputMethodOverride -InputTip "0804:{81D4E9C9-1D3B-41BC-9E6C-4B40BF79E35E}{FA550B04-5AD7-411F-A5AC-CA038EC515D7}"
           target/debug/examples/input_method check screenshots
         shell: powershell
       - name: Input method (macOS)
         if: ${{ !cancelled() && runner.os == 'macOS' }}
-        continue-on-error: true
         run: |
           cat > "$RUNNER_TEMP/pinyin.swift" <<'EOF'
           import Carbon
