@@ -327,6 +327,9 @@ impl ComponentUI for FlatTreeUI {
             _ => {}
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        tree::perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         tree::handle_event(c, e)
     }

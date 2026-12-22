@@ -717,6 +717,9 @@ impl ComponentUI for FlatSliderUI {
         fuu::reset_rendering_hints(g, old);
     }
 
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        self.perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Mouse(m) => self.handle_mouse(c, m),

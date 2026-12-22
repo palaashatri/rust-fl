@@ -181,6 +181,9 @@ impl ComponentUI for FlatListUI {
             _ => {}
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        list::perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         list::handle_event(c, e)
     }

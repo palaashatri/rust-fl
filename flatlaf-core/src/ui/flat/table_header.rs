@@ -164,6 +164,9 @@ impl ComponentUI for FlatTableHeaderUI {
             h.revalidate();
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        table_header::perform_action(c, action)
+    }
     fn handle_event(&self, h: Component, e: &Event) -> bool {
         table_header::handle_event(h, e)
     }

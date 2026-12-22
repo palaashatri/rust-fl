@@ -210,6 +210,9 @@ impl ComponentUI for FlatScrollPaneUI {
             _ => {}
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        scroll::perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Wheel(w) => scroll::handle_wheel(c, w, FlatScrollPaneUI::is_smooth_scrolling(c)),

@@ -396,6 +396,9 @@ impl ComponentUI for FlatTableUI {
             _ => {}
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        table::perform_action(c, action)
+    }
     fn handle_event(&self, t: Component, e: &Event) -> bool {
         table::handle_event(t, e)
     }

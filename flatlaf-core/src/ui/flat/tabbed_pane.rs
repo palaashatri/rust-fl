@@ -2656,6 +2656,9 @@ impl ComponentUI for FlatTabbedPaneUI {
         }
     }
 
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        self.perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Mouse(m) => self.handle_mouse(c, m),

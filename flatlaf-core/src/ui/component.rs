@@ -648,6 +648,22 @@ impl Component {
     pub fn layout_constraints(self) -> Option<Value> {
         self.with(|d| d.layout_constraints.clone())
     }
+    /// Changes the layout constraints (e.g. `MigLayout.setComponentConstraints()`).
+    pub fn set_layout_constraints(self, constraints: Option<Value>) {
+        self.with_mut(|d| d.layout_constraints = constraints.clone());
+        if let Some(p) = self.parent() {
+            if let Some(l) = p.layout() {
+                l.add_layout_component(p, self, constraints.as_ref());
+            }
+            p.revalidate();
+        }
+    }
+
+    /// Performs an action by its name (`getActionMap().get(action).actionPerformed(…)`), which are the
+    /// names that are used in input maps. Returns `false` if the component has no such action.
+    pub fn perform_action(self, action: &str) -> bool {
+        self.ui().is_some_and(|ui| ui.perform_named_action(self, action))
+    }
 
     /// Top-most ancestor.
     pub fn root(self) -> Component {

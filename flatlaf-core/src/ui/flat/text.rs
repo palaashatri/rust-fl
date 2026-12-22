@@ -562,6 +562,9 @@ impl ComponentUI for FlatTextFieldUI {
             _ => {}
         }
     }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        text::perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         text::handle_event(c, e)
     }
@@ -691,6 +694,9 @@ impl ComponentUI for FlatTextAreaUI {
             MINIMUM_WIDTH => c.revalidate(),
             _ => {}
         }
+    }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        text::perform_action(c, action)
     }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         text::handle_event(c, e)

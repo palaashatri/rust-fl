@@ -75,6 +75,12 @@ impl CellPaddingBorder {
         };
         c.set_border(Some(Rc::new(CellPaddingBorder { padding, renderer_border, focus_width })));
     }
+    /// Restores the border of the renderer.
+    fn uninstall(c: Component) {
+        if let Some(b) = c.border().as_ref().and_then(|b| b.as_any().downcast_ref::<CellPaddingBorder>()) {
+            c.set_border(b.renderer_border.clone());
+        }
+    }
 }
 
 impl Border for CellPaddingBorder {
@@ -527,7 +533,7 @@ impl ComponentUI for FlatComboBoxUI {
                 r.set_text(" ");
             }
             r.set_font(c.font());
-            r.set_border(None);
+            CellPaddingBorder::uninstall(r);
             r.baseline(w, h)
         };
         if b > 0 {
@@ -639,6 +645,9 @@ impl ComponentUI for FlatComboBoxUI {
             MINIMUM_WIDTH => c.revalidate(),
             _ => {}
         }
+    }
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        combo::perform_action(c, action)
     }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         if let Event::Mouse(m) = e {

@@ -679,6 +679,9 @@ impl ComponentUI for FlatSplitPaneUI {
         }
     }
 
+    fn perform_named_action(&self, c: Component, action: &str) -> bool {
+        self.perform_action(c, action)
+    }
     fn handle_event(&self, c: Component, e: &Event) -> bool {
         match e {
             Event::Focus(f) => {

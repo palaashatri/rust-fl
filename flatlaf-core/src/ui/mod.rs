@@ -79,6 +79,11 @@ pub trait ComponentUI: Any {
     fn handle_event(&self, _c: Component, _e: &Event) -> bool {
         false
     }
+    /// Performs an action of the component by its name in the action map (e.g. `"selectNextRow"`);
+    /// returns `false` if there is no such action. See [`Component::perform_action`].
+    fn perform_named_action(&self, _c: Component, _action: &str) -> bool {
+        false
+    }
     /// Whether a custom component wants to receive mouse events
     /// (otherwise they are dispatched to a component below or to an ancestor).
     fn is_mouse_interested(&self, _c: Component) -> bool {
