@@ -43,6 +43,7 @@ mod scaled_image_icon;
 mod sub_menus;
 mod swingx;
 mod system_colors;
+mod system_file_chooser;
 mod text_components;
 mod text_select_all_on_focus;
 mod tool_bar;
@@ -94,6 +95,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatSubMenusTest", sub_menus::FlatSubMenusTest::show),
     ("FlatSwingXTest", swingx::FlatSwingXTest::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
+    ("FlatSystemFileChooserTest", system_file_chooser::FlatSystemFileChooserTest::show),
     ("FlatTextComponentsTest", text_components::FlatTextComponentsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),
     ("FlatToolBarTest", tool_bar::FlatToolBarTest::show),

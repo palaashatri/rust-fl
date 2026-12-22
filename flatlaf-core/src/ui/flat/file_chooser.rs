@@ -738,6 +738,7 @@ impl FlatFileChooserUI {
             None => (text("FileChooser.openButtonText"), popup_text("FileChooser.openButtonToolTipText", "Open selected file")),
         };
         p.approve.set_text(&t);
+        p.approve.set_mnemonic(m.approve_mnemonic.get().unwrap_or('\0'));
         p.approve.set_tooltip_text(Some(tip.as_str()).filter(|t| !t.is_empty()));
     }
 

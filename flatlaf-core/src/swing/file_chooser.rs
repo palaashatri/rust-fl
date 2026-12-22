@@ -154,6 +154,7 @@ pub(crate) struct ChooserModel {
     pub accept_all: Cell<bool>,
     pub filter: RefCell<Option<FileFilter>>,
     pub approve_text: RefCell<Option<String>>,
+    pub approve_mnemonic: Cell<Option<char>>,
     pub title: RefCell<Option<String>>,
     pub control_buttons: Cell<bool>,
     pub accessory: Cell<Option<Component>>,
@@ -181,6 +182,7 @@ pub(crate) fn init(c: Component) {
         accept_all: Cell::new(true),
         filter: RefCell::new(None),
         approve_text: RefCell::new(None),
+        approve_mnemonic: Cell::new(None),
         title: RefCell::new(None),
         control_buttons: Cell::new(true),
         accessory: Cell::new(None),
@@ -386,6 +388,11 @@ impl Component {
     /// Text of the approve button; `None` for the default text.
     pub fn set_approve_button_text(self, t: Option<&str>) {
         *model(self).approve_text.borrow_mut() = t.map(str::to_string);
+        ui::texts_changed(self);
+    }
+    /// Mnemonic of the approve button (e.g. `'O'`).
+    pub fn set_approve_button_mnemonic(self, ch: Option<char>) {
+        model(self).approve_mnemonic.set(ch);
         ui::texts_changed(self);
     }
     pub fn set_file_dialog_title(self, t: Option<&str>) {

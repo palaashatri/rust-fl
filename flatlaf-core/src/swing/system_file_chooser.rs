@@ -150,6 +150,7 @@ pub struct Request {
     pub dialog_type: FileDialogType,
     pub title: Option<String>,
     pub approve_button_text: Option<String>,
+    pub approve_button_mnemonic: Option<char>,
     pub mode: FileSelectionMode,
     pub multi_selection: bool,
     pub show_hidden_files: bool,
@@ -234,6 +235,7 @@ struct Data {
     dialog_type: Cell<FileDialogType>,
     title: RefCell<Option<String>>,
     approve_button_text: RefCell<Option<String>>,
+    approve_button_mnemonic: Cell<Option<char>>,
     mode: Cell<FileSelectionMode>,
     multi_selection: Cell<bool>,
     show_hidden_files: Cell<bool>,
@@ -263,6 +265,7 @@ impl SystemFileChooser {
             dialog_type: Cell::default(),
             title: RefCell::default(),
             approve_button_text: RefCell::default(),
+            approve_button_mnemonic: Cell::new(None),
             mode: Cell::default(),
             multi_selection: Cell::new(false),
             show_hidden_files: Cell::new(false),
@@ -293,6 +296,13 @@ impl SystemFileChooser {
     }
     pub fn set_approve_button_text(&self, text: Option<&str>) {
         *self.0.approve_button_text.borrow_mut() = text.map(str::to_string);
+    }
+    pub fn approve_button_mnemonic(&self) -> Option<char> {
+        self.0.approve_button_mnemonic.get()
+    }
+    /// Mnemonic of the approve button (e.g. `'O'`).
+    pub fn set_approve_button_mnemonic(&self, ch: Option<char>) {
+        self.0.approve_button_mnemonic.set(ch);
     }
     pub fn file_selection_mode(&self) -> FileSelectionMode {
         self.0.mode.get()
@@ -495,6 +505,7 @@ impl SystemFileChooser {
             dialog_type: if directories { FileDialogType::Open } else { self.0.dialog_type.get() },
             title: self.dialog_title(),
             approve_button_text: self.approve_button_text(),
+            approve_button_mnemonic: self.approve_button_mnemonic(),
             mode: self.0.mode.get(),
             multi_selection: self.0.multi_selection.get(),
             show_hidden_files: self.0.show_hidden_files.get(),
@@ -557,6 +568,7 @@ impl SystemFileChooser {
         c.set_file_dialog_type(dialog_type);
         c.set_file_dialog_title(self.dialog_title().as_deref());
         c.set_approve_button_text(self.approve_button_text().as_deref());
+        c.set_approve_button_mnemonic(self.approve_button_mnemonic());
         let mut mode = self.0.mode.get();
         if mode == FileSelectionMode::FilesAndDirectories && (!system_info::is_macos() || !open) {
             mode = FileSelectionMode::FilesOnly;

@@ -44,7 +44,7 @@ pub fn init_enum_selector(selector: Component, values: &[&str], support_default:
     let Some(tool_bar) = selector.child(0) else { return };
     let group = ButtonGroup::new();
     for value in support_default.then_some(None).into_iter().chain(values.iter().copied().map(Some)) {
-        if tool_bar.child_count() > 0 {
+        if value.is_some() {
             tool_bar.add_separator();
         }
         let button = Component::toggle_button(value.unwrap_or(DEFAULT));
@@ -53,8 +53,11 @@ pub fn init_enum_selector(selector: Component, values: &[&str], support_default:
         button.set_enabled(selector.is_enabled());
         button.on_action(move |_| selector.fire(ListenerKind::Action));
         group.add(button);
-        button.set_selected(tool_bar.child_count() == 0);
         tool_bar.add(button);
+    }
+    // select first button
+    if let Some(button) = group.buttons().first() {
+        button.set_selected(true);
     }
 }
 
