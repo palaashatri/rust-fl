@@ -3,6 +3,7 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::swing::html::HtmlView;
 use crate::graphics::Graphics2D;
 use crate::icons::Icon;
 use crate::laf;
@@ -103,8 +104,14 @@ impl ComponentUI for FlatLabelUI {
             if let Some(col) = if enabled { c.foreground() } else { self.s.disabled_foreground.color() } {
                 g.set_color(col);
             }
+            if HtmlView::paint_text(g, c, &l.text, &c.font_or_default(), l.text_rect) {
+                return;
+            }
             fuu::draw_string_underline_char_at(Some(c), g, &l.text, mnemonic, l.text_rect.x, l.text_rect.y + c.font_metrics().ascent());
         }
+    }
+    fn minimum_size(&self, c: Component) -> Option<Dimension> {
+        HtmlView::minimum_size(c, self.preferred_size(c))
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
         let icon = state_icon(c);
@@ -114,7 +121,8 @@ impl ComponentUI for FlatLabelUI {
         if c.text().is_empty() {
             return -1;
         }
-        self.layout(c, w, h).text_rect.y + c.font_metrics().ascent()
+        let y = self.layout(c, w, h).text_rect.y;
+        y + HtmlView::for_component(c, &c.text()).map_or(c.font_metrics().ascent(), |v| v.baseline())
     }
     fn border_arc(&self) -> i32 {
         self.s.arc.get()

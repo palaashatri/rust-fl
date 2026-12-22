@@ -5,6 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::arrow_button::{with_arrow, ArrowStyle, FlatArrowButtonUI};
+use crate::swing::html::HtmlView;
 use crate::defaults::ui_manager;
 use crate::defaults::value::{UIColor, Value};
 use crate::graphics::{FontMetrics, Graphics2D, Path2D, Shape};
@@ -457,7 +458,7 @@ impl FlatTabbedPaneUI {
         let insets = self.tab_insets(c, index);
         let comp = Self::tab_component_size(c, index);
         let icon = if comp.is_none() { Self::tab_icon(c, index) } else { None };
-        let title_width = || c.with_tab(index, |t| t.title.as_ref().map(|t| fm.string_width(t))).flatten().unwrap_or(0);
+        let title_width = || title_size(c, index, fm).width;
         let icon_only = mode == WidthMode::IconOnly || (mode == WidthMode::Compact && Some(index) != c.selected_tab() && self.is_horizontal_or_rotated(c));
         let mut w = insets.left + insets.right;
         match (&icon, comp) {
@@ -498,11 +499,11 @@ impl FlatTabbedPaneUI {
             (Some(icon), _) if matches!(self.icon_placement(c), TOP | BOTTOM) => {
                 h += icon.icon_height();
                 if c.with_tab(index, |t| t.title.is_some()) == Some(true) {
-                    h += fm.height() + scale(self.text_icon_gap.get());
+                    h += title_size(c, index, fm).height + scale(self.text_icon_gap.get());
                 }
             }
             (None, Some(s)) => h += if rotated { s.width } else { s.height },
-            (icon, _) => h += fm.height().max(icon.as_ref().map(|i| i.icon_height()).unwrap_or(0)),
+            (icon, _) => h += title_size(c, index, fm).height.max(icon.as_ref().map(|i| i.icon_height()).unwrap_or(0)),
         }
         h.max(scale(c.client_property_int(TABBED_PANE_TAB_HEIGHT, self.s.tab_height.get())))
     }
@@ -1463,7 +1464,7 @@ impl FlatTabbedPaneUI {
             if !contains_rect(&view, &l.text_rect) {
                 let x1 = view.x.max(l.text_rect.x);
                 let w = view.right().min(l.text_rect.right()) - x1;
-                if x1 > view.x {
+                if x1 > view.x && !crate::swing::is_html(&text) {
                     text = fuu::clip_string_if_necessary(&fm, title.unwrap_or(""), w);
                 }
             }
@@ -1478,7 +1479,9 @@ impl FlatTabbedPaneUI {
                 self.rotate_graphics(g, c, l.text_rect);
                 g.set_font(&c.font_or_default());
                 g.set_color(col);
-                fuu::draw_string_underline_char_at(Some(c), g, &text, mnemonic, l.text_rect.x, l.text_rect.y + fm.ascent());
+                if !HtmlView::paint_text(g, c, &text, fm.font(), l.text_rect) {
+                    fuu::draw_string_underline_char_at(Some(c), g, &text, mnemonic, l.text_rect.x, l.text_rect.y + fm.ascent());
+                }
                 g.set_transform(saved);
             }
         }
@@ -2431,6 +2434,15 @@ fn pad_run(rects: &mut [Rectangle], max: i32, vertical: bool) {
             rects[i].width += java_round(rects[i].width as f32 * factor);
         }
         rects[n].width = max - rects[n].x;
+    }
+}
+
+/// Size of the title of a tab (without icon).
+fn title_size(c: Component, index: usize, fm: &FontMetrics) -> Dimension {
+    let title = c.with_tab(index, |t| t.title.clone()).flatten().unwrap_or_default();
+    match HtmlView::get(&title, fm.font()) {
+        Some(v) => Dimension::new(v.width, v.height),
+        None => Dimension::new(fm.string_width(&title), fm.height()),
     }
 }
 

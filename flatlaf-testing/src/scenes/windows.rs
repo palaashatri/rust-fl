@@ -180,6 +180,45 @@ fn chooser(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
     c
 }
 
+fn html(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
+    let t = f[3];
+    let c = match f[2] {
+        "label" => Component::label(t),
+        "button" => Component::button(t),
+        "toggle" => {
+            let b = Component::toggle_button(t);
+            b.set_selected(true);
+            b
+        }
+        "check" => Component::check_box(t),
+        "menuitem" => Component::menu_item(t),
+        "tooltip" => {
+            let c = Component::new(Kind::ToolTip);
+            c.set_prop("tipText", t);
+            c
+        }
+        _ => {
+            let c = Component::tabbed_pane();
+            c.add_tab(t, Component::label("x"));
+            c.add_tab(t, Component::label("y"));
+            c.add_tab("Plain", Component::label("y"));
+            c.set_tab_enabled_at(1, false);
+            c
+        }
+    };
+    if has("icon") {
+        c.set_icon(uim::get_icon("FileView.directoryIcon"));
+    }
+    c.set_enabled(!has("disabled"));
+    if has("rtl") {
+        rtl(c);
+    }
+    if let Some((w, h)) = f[4].strip_prefix("size:").and_then(size) {
+        c.set_preferred_size(Some(flatlaf::util::geom::Dimension::new(w, h)));
+    }
+    c
+}
+
 fn titled(f: &[&str], has: impl Fn(&str) -> bool) -> Component {
     use TitleJustification as J;
     use TitlePosition as P;
@@ -246,6 +285,7 @@ pub fn add(s: &mut Scenes) {
             "frame" => frame(&f, has),
             "iframe" => iframe(&f, has),
             "chooser" => chooser(&f, has),
+            "html" => html(&f, has),
             "titled" => titled(&f, has),
             _ => option(&f, has),
         };

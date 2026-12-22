@@ -193,19 +193,30 @@ fn rasterize(face: &FaceRef, c: char, px: f32) -> Arc<(fontdue::Metrics, Vec<u8>
     })
 }
 
+/// Horizontal shift per vertical pixel of synthesized italic glyphs (like FreeType).
+const SLANT: f32 = 0.2126;
+
 /// Draws a string; `(x, y)` is the baseline start in user space.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: f32, color: Color, t: Transform, clip: Option<super::DeviceRect>, mask: Option<&Mask>, aa: bool) {
     if s.is_empty() || color.a == 0 {
         return;
     }
-    let face = fonts::face_for(font);
+    let (face, synthetic) = fonts::styled_face(font.family(), font.style()).map_or((None, 0), |f| (Some(f.0), f.1));
     let user_px = font.size2d();
     let scale = (t.sx * t.sx + t.ky * t.ky).sqrt().max(0.01);
     let dev_px = user_px * scale;
     // rotation without scaling
-    let rotated = t.kx != 0.0 || t.ky != 0.0;
-    let (r00, r01, r10, r11) = (t.sx / scale, t.kx / scale, t.ky / scale, t.sy / scale);
+    let slanted = synthetic & Font::ITALIC != 0;
+    let rotated = t.kx != 0.0 || t.ky != 0.0 || slanted;
+    let (r00, mut r01, r10, mut r11) = (t.sx / scale, t.kx / scale, t.ky / scale, t.sy / scale);
+    if slanted {
+        (r01, r11) = (r01 - r00 * SLANT, r11 - r10 * SLANT);
+    }
+    // inverse matrix
+    let det = r00 * r11 - r01 * r10;
+    let (i00, i01, i10, i11) = (r11 / det, -r01 / det, -r10 / det, r00 / det);
+    let embolden = if synthetic & Font::BOLD != 0 { ((dev_px / 24.0).round() as i32).max(1) } else { 0 };
     // like Java, round glyph advances to device pixels
     let glyphs = layout(face.as_ref(), s, dev_px);
     let pw = pixmap.width() as i32;
@@ -231,9 +242,10 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
         let (bw, bh) = (m.width as i32, m.height as i32);
         // location of the bitmap relative to the glyph origin
         let (left, top) = (m.xmin, -(m.ymin + bh));
-        let coverage = |x: i32, y: i32| if x < 0 || y < 0 || x >= bw || y >= bh { 0 } else { bitmap[(y * bw + x) as usize] as u32 };
+        let pixel = |x: i32, y: i32| if x < 0 || y < 0 || x >= bw || y >= bh { 0 } else { bitmap[(y * bw + x) as usize] as u32 };
+        let coverage = |x: i32, y: i32| (0..=embolden).map(|i| pixel(x - i, y)).max().unwrap_or(0);
         // bounds of the (rotated) bitmap
-        let (mut x1, mut y1, mut x2, mut y2) = (left, top, left + bw, top + bh);
+        let (mut x1, mut y1, mut x2, mut y2) = (left, top, left + bw + embolden, top + bh);
         if rotated {
             let pts = [(x1, y1), (x2, y1), (x1, y2), (x2, y2)].map(|(x, y)| (x as f32 * r00 + y as f32 * r01, x as f32 * r10 + y as f32 * r11));
             let min = |f: fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MAX, f32::min);
@@ -254,8 +266,8 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
                 let mut cov = if rotated {
                     // rotate back and interpolate
                     let (cx, cy) = (gx as f32 + 0.5, gy as f32 + 0.5);
-                    let sx = cx * r00 + cy * r10 - left as f32 - 0.5;
-                    let sy = cx * r01 + cy * r11 - top as f32 - 0.5;
+                    let sx = cx * i00 + cy * i01 - left as f32 - 0.5;
+                    let sy = cx * i10 + cy * i11 - top as f32 - 0.5;
                     let (ix, iy) = ((sx + 0.001).floor(), (sy + 0.001).floor());
                     let (fx, fy) = ((sx - ix).clamp(0.0, 1.0), (sy - iy).clamp(0.0, 1.0));
                     let (ix, iy) = (ix as i32, iy as i32);

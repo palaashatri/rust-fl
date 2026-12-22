@@ -7,6 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::arrow_button::ArrowStyle;
+use crate::swing::html::HtmlView;
 use crate::defaults::ui_manager;
 use crate::defaults::value::{UIColor, Value};
 use crate::graphics::{FontMetrics, Graphics2D};
@@ -566,6 +567,9 @@ impl FlatMenuItemUI {
         g.set_font(font);
         g.set_color(fg);
         let fm = FontMetrics::new(font);
+        if HtmlView::paint_text(g, c, text, font, r) {
+            return;
+        }
         fuu::draw_string_underline_char_at(Some(c), g, text, mnemonic, r.x, r.y + fm.ascent());
     }
 

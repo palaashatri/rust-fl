@@ -4,6 +4,7 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::swing::html::HtmlView;
 use crate::defaults::ui_manager;
 use crate::defaults::value::{UIColor, Value};
 use crate::graphics::shape::Shape;
@@ -102,6 +103,9 @@ pub fn paint_text(g: &mut Graphics2D, b: Component, r: Rectangle, text: &str, fo
     let mnemonic = if laf::is_show_mnemonics() { b.prop_int("displayedMnemonicIndex") } else { -1 };
     if let Some(f) = foreground {
         g.set_color(f);
+    }
+    if HtmlView::paint_text(g, b, text, fm.font(), r) {
+        return;
     }
     fuu::draw_string_underline_char_at(Some(b), g, text, mnemonic, r.x, r.y + fm.ascent());
 }
@@ -432,6 +436,9 @@ impl ComponentUI for FlatButtonUI {
         }
     }
 
+    fn minimum_size(&self, c: Component) -> Option<Dimension> {
+        HtmlView::minimum_size(c, self.preferred_size(c))
+    }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
         if is_help_button(c) {
             let i = self.help_icon.borrow();
@@ -628,6 +635,9 @@ impl ComponentUI for FlatRadioButtonUI {
         self.paint_impl(g, c);
     }
 
+    fn minimum_size(&self, c: Component) -> Option<Dimension> {
+        HtmlView::minimum_size(c, self.preferred_size(c))
+    }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
         let icon = self.real_icon(c);
         let i = c.insets();

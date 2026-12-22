@@ -7,6 +7,7 @@ pub mod color_chooser;
 pub mod combo;
 pub mod document;
 pub mod file_chooser;
+pub mod html;
 pub mod input;
 pub mod internal_frame;
 pub mod layout;
@@ -200,10 +201,7 @@ pub(crate) fn init_component(c: Component) {
     }
 }
 
-/// Whether the text is HTML (`BasicHTML.isHTMLString()`).
-pub fn is_html(s: &str) -> bool {
-    s.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("<html>"))
-}
+pub use html::is_html;
 
 /// Releases resources of a component that is going to be destroyed.
 pub(crate) fn dispose_component(c: Component) {

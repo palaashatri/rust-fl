@@ -426,12 +426,17 @@ pub fn layout_compound_label(fm: &FontMetrics, s: &LabelSpec, view: Rectangle) -
     if !empty {
         gap = if s.icon_size.is_none() { 0 } else { s.icon_text_gap };
         let avail = if htpos == CENTER { view.width } else { view.width - (iw + gap) };
-        tw = fm.string_width(&text);
-        if tw > avail {
+        let html = super::html::HtmlView::get(&text, fm.font());
+        if let Some(v) = &html {
+            tw = v.width.min(avail.max(0));
+        } else {
+            tw = fm.string_width(&text);
+        }
+        if html.is_none() && tw > avail {
             text = crate::ui::flat_ui_utils::clip_string_if_necessary(fm, &text, avail);
             tw = fm.string_width(&text);
         }
-        th = fm.height();
+        th = html.map_or(fm.height(), |v| v.height_for_width(tw));
     }
     let ty = match s.vertical_text_position {
         TOP => {

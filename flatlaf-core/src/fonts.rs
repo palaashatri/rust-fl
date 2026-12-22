@@ -27,7 +27,8 @@ pub type FaceRef = Arc<fontdue::Font>;
 
 struct FontSystem {
     db: fontdb::Database,
-    cache: HashMap<(String, i32), Option<FaceRef>>,
+    /// face and style bits that need to be synthesized
+    cache: HashMap<(String, i32), Option<(FaceRef, i32)>>,
     fallbacks: Option<Vec<FaceRef>>,
     /// family names of faces as used by Java, see [`legacy_family`]
     legacy: HashMap<fontdb::ID, Option<LegacyFace>>,
@@ -216,13 +217,29 @@ fn legacy_faces(sys: &mut FontSystem, family: &str) -> Vec<(fontdb::ID, i32)> {
 
 /// Parsed font face for the given family/style (bold/italic bits as in [`Font`]).
 pub fn face(family: &str, style: i32) -> Option<FaceRef> {
+    styled_face(family, style).map(|f| f.0)
+}
+
+/// Same as [`face`], but also returns the bold/italic bits that the face does not
+/// provide and that therefore need to be synthesized.
+pub fn styled_face(family: &str, style: i32) -> Option<(FaceRef, i32)> {
     load_font_family(family);
     with_db(|sys| {
         let key = (family.to_string(), style);
         if let Some(f) = sys.cache.get(&key) {
             return f.clone();
         }
-        let r = load_legacy_face(sys, family, style).or_else(|| load_face(&sys.db, family, style)).or_else(|| load_face(&sys.db, "SansSerif", style)).or_else(|| first_face(&sys.db));
+        let id = load_legacy_face(sys, family, style)
+            .or_else(|| load_face(&sys.db, family, style))
+            .or_else(|| load_face(&sys.db, "SansSerif", style))
+            .or_else(|| sys.db.faces().next().map(|f| f.id));
+        let r = id.and_then(|id| {
+            let f = sys.db.face(id)?;
+            let bold = style & Font::BOLD != 0 && f.weight.0 < 600;
+            let italic = style & Font::ITALIC != 0 && f.style == fontdb::Style::Normal;
+            let missing = if bold { Font::BOLD } else { 0 } | if italic { Font::ITALIC } else { 0 };
+            Some((parse_face(&sys.db, id)?, missing))
+        });
         sys.cache.insert(key, r.clone());
         r
     })
@@ -241,7 +258,7 @@ pub fn fallback_faces() -> Vec<FaceRef> {
         }
         let mut v = Vec::new();
         for name in ["Noto Sans", "DejaVu Sans", "Segoe UI Symbol", "Arial Unicode MS", "Noto Sans Symbols", "Noto Sans Symbols2", "FreeSans", "Noto Sans CJK SC", "Noto Color Emoji"] {
-            if let Some(f) = load_face(&sys.db, name, 0) {
+            if let Some(f) = load_face(&sys.db, name, 0).and_then(|id| parse_face(&sys.db, id)) {
                 v.push(f);
             }
         }
@@ -250,23 +267,17 @@ pub fn fallback_faces() -> Vec<FaceRef> {
     })
 }
 
-fn first_face(db: &fontdb::Database) -> Option<FaceRef> {
-    let id = db.faces().next()?.id;
-    parse_face(db, id)
-}
-
-fn load_legacy_face(sys: &mut FontSystem, family: &str, style: i32) -> Option<FaceRef> {
+fn load_legacy_face(sys: &mut FontSystem, family: &str, style: i32) -> Option<fontdb::ID> {
     if is_logical(family) || has_family(&sys.db, family) {
         return None;
     }
     let faces = legacy_faces(sys, family);
     // prefer same style, then same slant
     let differs = |s: i32| ((s ^ style) & Font::ITALIC != 0) as i32 * 2 + ((s ^ style) & Font::BOLD != 0) as i32;
-    let id = faces.into_iter().min_by_key(|(_, s)| differs(*s))?.0;
-    parse_face(&sys.db, id)
+    faces.into_iter().min_by_key(|(_, s)| differs(*s)).map(|f| f.0)
 }
 
-fn load_face(db: &fontdb::Database, family: &str, style: i32) -> Option<FaceRef> {
+fn load_face(db: &fontdb::Database, family: &str, style: i32) -> Option<fontdb::ID> {
     let fam = match family.to_ascii_lowercase().as_str() {
         "dialog" | "sansserif" | "default" => fontdb::Family::SansSerif,
         "serif" => fontdb::Family::Serif,
@@ -287,7 +298,7 @@ fn load_face(db: &fontdb::Database, family: &str, style: i32) -> Option<FaceRef>
             return None;
         }
     }
-    parse_face(db, id)
+    Some(id)
 }
 
 fn parse_face(db: &fontdb::Database, id: fontdb::ID) -> Option<FaceRef> {

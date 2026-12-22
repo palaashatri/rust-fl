@@ -105,3 +105,38 @@ titled|titled-bottom|Title|4|5|
 titled|titled-below-bottom|Title|5|6|
 titled|titled-long|A long title that does not fit into the border|0|0|small
 titled|titled-rtl|Title|4|0|rtl
+# html | name | html text (component: label, button, tooltip, menu; & for |) | flags
+html|html-simple|label|<html>Some <b>bold</b>, <i>italic</i> and <u>underlined</u> <s>text</s>|
+html|html-br|label|<html>First line<br>second line<br><br>fourth line|
+html|html-link|label|<html>A <a href="#">link</a> and <font color="red">red</font> <span style="color:#00aa00; background:#ffff00">green</span>|
+html|html-p|label|<html>Text<p>Paragraph</p><p>Second</p><div>Div</div>end|
+html|html-headings|label|<html><h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4><h5>Heading 5</h5><h6>Heading 6</h6>text|
+html|html-sizes|label|<html><big>big</big> <small>small</small> <code>code</code> <tt>tt</tt> <kbd>kbd</kbd> <font size="+2">font+2</font> <font size=1>font1</font>|
+html|html-font|label|<html><span style="font-size:20pt">20pt</span> <span style="font-size:20px">20px</span> <span style="font-size:150%">150%</span>|
+html|html-subsup|label|<html>H<sub>2</sub>O and x<sup>2</sup>|
+html|html-ul|label|<html>List<ul><li>One</li><li>Two<ul><li>Nested</li></ul></li><li>Three</li></ul>after|
+html|html-ol|label|<html><ol><li>One</li><li>Two</li></ol><ol type="a" start="3"><li>One</li><li>Two</li></ol>|
+html|html-table|label|<html><table><tr><td>A cell</td><td>B</td></tr><tr><td>C</td><td>Another cell</td></tr></table>|
+html|html-table-border|label|<html><table border="1" cellspacing="0" cellpadding="5"><tr><th>Head</th><th>Header 2</th></tr><tr><td bgcolor="#ffff00">C</td><td align="right">Another cell</td></tr></table>|
+html|html-table-span|label|<html><table border="1"><tr><td colspan="2">Two columns</td><td rowspan="2">Two<br>rows<br>cell</td></tr><tr><td>C</td><td>D</td></tr></table>|
+html|html-center|label|<html><center>Centered</center><p align="right">right</p>A longer line of text|
+html|html-hr|label|<html>Above<hr>Below the line|
+html|html-pre|label|<html><pre>  code { a  b }&#10;    second</pre>|
+html|html-width|label|<html><body width="120">This is a longer text that is wrapped at a fixed width|
+html|html-width-css|label|<html><div style="width:120">This is a longer text that is wrapped at a fixed width|
+html|html-wrap|label|<html>This is a longer text that is wrapped because the label is too small, with <b>bold text in the middle</b> of it|size:150,120
+html|html-box|label|<html><div style="background:#ccffcc; padding:4 10 4 10; margin:5; border:1px solid #ff0000">Box</div>text|
+html|html-blockquote|label|<html>text<blockquote>quote</blockquote><dl><dt>term<dd>definition</dl>|
+html|html-entities|label|<html>&lt;b&gt; &amp; &quot;x&quot; &copy; &auml;&nbsp;&nbsp;x &#8364;|
+html|html-style|label|<html><head><style>p { margin-top: 0; color: #0000ff } .b { font-weight: bold }</style></head><body><p>blue <span class="b">bold</span></p><p>next</p></body></html>|
+html|html-disabled|label|<html>Some <b>bold</b> <font color="red">red</font> <a href="">link</a>|disabled
+html|html-icon|label|<html>First line<br>second line|icon
+html|html-rtl|label|<html>First line<br>second longer line<ul><li>One</li></ul>|rtl
+html|html-button|button|<html>Some <b>bold</b><br>text|
+html|html-button-disabled|button|<html>Some <b>bold</b><br>text|disabled
+html|html-toggle|toggle|<html>Some <b>bold</b><br>text|
+html|html-check|check|<html>Some <b>bold</b><br>text|
+html|html-check-disabled|check|<html>Some <b>bold</b><br>text|disabled
+html|html-menuitem|menuitem|<html>Some <b>bold</b><br>text|
+html|html-tooltip|tooltip|<html>Some <b>bold</b><br>text|
+html|html-tabs|tabs|<html>Some <b>bold</b><br>text|
