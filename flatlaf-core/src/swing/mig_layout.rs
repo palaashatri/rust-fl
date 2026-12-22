@@ -798,8 +798,9 @@ impl<'a> Grid<'a> {
                     'n' => (1, 2, 1),
                     _ => (1, 3, -1),
                 };
-                let mut pos = [-DOCK, -DOCK];
-                let mut span = [2 * DOCK; 2];
+                // covers the area between the components that are already docked
+                let mut pos = [docks[0], docks[2]];
+                let mut span = [docks[1] - docks[0] + 1, docks[3] - docks[2] + 1];
                 pos[axis] = docks[k];
                 span[axis] = 1;
                 docks[k] += step;
@@ -1045,6 +1046,10 @@ impl<'a> Grid<'a> {
             let end = g.index.saturating_add(g.span);
             if !indexes.contains(&g.index) {
                 indexes.push(g.index);
+            }
+            // docked components also cover the insets, which are before the last (empty) row/column
+            if g.span > 1 && is_dock(g.index) && !indexes.contains(&(end - 1)) {
+                indexes.push(end - 1);
             }
             // rows/columns covered by spanning cells
             if g.span > 1 && !is_dock(g.index) {
@@ -1486,5 +1491,56 @@ mod tests {
         FlatLightLaf::setup();
         assert!(has_baseline(Component::label("text")));
         assert!(!has_baseline(Component::label("<html>text")));
+    }
+
+    /// Expected sizes are those of MigLayout.
+    #[test]
+    fn docked_component_covers_insets() {
+        let layout = |cc: &str, width, column: &str| {
+            let p = Component::panel(MigLayout::new("insets 10", column, ""));
+            let (d, c) = (Component::label(""), Component::label(""));
+            d.set_preferred_size(Some(Dimension::new(width, 30)));
+            c.set_preferred_size(Some(Dimension::new(50, 20)));
+            p.add_to(d, cc);
+            p.add(c);
+            let s = p.preferred_size();
+            p.set_size(s.width, s.height);
+            p.do_layout();
+            let r = |b: crate::Rectangle| [b.x, b.y, b.width, b.height];
+            (s.width, s.height, r(d.bounds()), r(c.bounds()))
+        };
+        for column in ["[]", "[left]", "[grow]"] {
+            assert_eq!(layout("north", 100, column), (100, 70, [0, 0, 100, 30], [10, 40, 50, 20]));
+            assert_eq!(layout("north", 40, column), (70, 70, [0, 0, 70, 30], [10, 40, 50, 20]));
+        }
+        assert_eq!(layout("south", 100, "[]"), (100, 70, [0, 40, 100, 30], [10, 10, 50, 20]));
+        assert_eq!(layout("west", 30, "[]"), (100, 40, [0, 0, 30, 40], [40, 10, 50, 20]));
+    }
+
+    #[test]
+    fn docked_components_cover_remaining_area() {
+        let layout = |docks: &[&str]| {
+            let p = Component::panel(MigLayout::new("insets 10", "[]", ""));
+            for d in docks {
+                let l = Component::label("");
+                l.set_preferred_size(Some(Dimension::new(if matches!(*d, "north" | "south") { 100 } else { 30 }, 30)));
+                p.add_to(l, d);
+            }
+            let c = Component::label("");
+            c.set_preferred_size(Some(Dimension::new(50, 20)));
+            p.add(c);
+            let s = p.preferred_size();
+            p.set_size(s.width, s.height);
+            p.do_layout();
+            let bounds: Vec<String> = p.children().iter().map(|c| format!("{},{},{},{}", c.x(), c.y(), c.width(), c.height())).collect();
+            format!("{},{} {}", s.width, s.height, bounds.join(" "))
+        };
+        assert_eq!(layout(&["north", "east"]), "100,70 0,0,100,30 70,30,30,40 10,40,50,20");
+        assert_eq!(layout(&["east", "north"]), "130,70 100,0,30,70 0,0,100,30 10,40,50,20");
+        assert_eq!(layout(&["west", "south"]), "130,70 0,0,30,70 30,40,100,30 40,10,50,20");
+        assert_eq!(layout(&["south", "west"]), "100,70 0,40,100,30 0,0,30,40 40,10,50,20");
+        assert_eq!(layout(&["north", "south", "west", "east"]), "130,100 0,0,130,30 0,70,130,30 0,30,30,40 100,30,30,40 40,40,50,20");
+        assert_eq!(layout(&["west", "east", "north", "south"]), "160,100 0,0,30,100 130,0,30,100 30,0,100,30 30,70,100,30 40,40,50,20");
+        assert_eq!(layout(&["north", "north"]), "100,100 0,0,100,30 0,30,100,30 10,70,50,20");
     }
 }

@@ -129,7 +129,7 @@ pub fn pick(owner: Option<Component>, on_hover: impl Fn(Color) + 'static, on_pic
     let picker = Rc::new(Picker { capture, location: Cell::new(center), last_hover_color: Cell::new(None), hover: Box::new(on_hover) });
 
     let d = window::dialog(owner, "", true);
-    window::set_decorated(d, false);
+    window::set_undecorated(d, true);
     let view = Component::new(Kind::Panel);
     view.set_focusable(true);
     let p = picker.clone();

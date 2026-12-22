@@ -353,9 +353,9 @@ fn check_box_list() {
         let b = flatlaf::swing::list::cell_bounds(l.component(), i).unwrap();
         click_at(w, at(l.component(), b.x + dx, b.y + b.height / 2));
     };
-    // rows are as high as those of a normal list
+    // rows are as high as those of a normal list, or as the check box (15 + 2 + 2) if the font is small
     let height = |l: Component| flatlaf::swing::list::cell_bounds(l, 0).unwrap().height;
-    assert_eq!(height(l.component()), height(Component::list(["one"])));
+    assert_eq!(height(l.component()), height(Component::list(["one"])).max(19));
     click(1, 5);
     assert_eq!((l.checked_indices(), l.selected_index()), (vec![1], None));
     click(2, 30);

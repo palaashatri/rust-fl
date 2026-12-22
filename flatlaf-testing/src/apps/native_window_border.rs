@@ -284,7 +284,7 @@ impl FlatNativeWindowBorderTest {
         self.window.set_prop("resizable", self.resizable_check_box.is_selected());
     }
     fn undecorated_changed(&self) {
-        self.window.set_prop("undecorated", self.undecorated_check_box.is_selected());
+        window::set_undecorated(self.window, self.undecorated_check_box.is_selected());
     }
     fn maximized_bounds_changed(&self) {
         if self.window.kind() == Kind::Frame {

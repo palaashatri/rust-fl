@@ -29,6 +29,10 @@ pub const APPLE_USE_SCREEN_MENU_BAR: &str = "apple.laf.useScreenMenuBar";
 /// Name of the application in the application menu on macOS. Must be set before the event loop is started.
 pub const APPLE_APPLICATION_NAME: &str = "apple.awt.application.name";
 
+/// Antialiasing of text: `off`, `on`, `lcd` (same as `lcd_hrgb`), `lcd_hbgr`, `lcd_vrgb` or `lcd_vbgr`.
+/// Overrides the settings of the desktop. Must be set before the event loop is started.
+pub const AWT_USE_SYSTEM_AA_FONT_SETTINGS: &str = "awt.useSystemAAFontSettings";
+
 static PROPS: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 
 /// Sets a property (like `System.setProperty`).

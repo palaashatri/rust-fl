@@ -6,4 +6,5 @@
 
 pub mod macos;
 pub(crate) mod macos_menu;
+pub(crate) mod opacity;
 pub mod windows;

@@ -60,7 +60,9 @@ pub fn click_screen_menu_item(path: &[&str]) -> bool {
     super::macos_menu::click(path)
 }
 
-pub(crate) use imp::{forget, set_title_bar, set_window_rounded_border, window_buttons_bounds as buttons_bounds};
+#[cfg(target_os = "macos")]
+pub(crate) use imp::set_window_alpha;
+pub(crate) use imp::{forget, set_title_bar, set_window_image, set_window_rounded_border, window_buttons_bounds as buttons_bounds};
 
 #[cfg(target_os = "macos")]
 mod imp {
@@ -72,9 +74,9 @@ mod imp {
     use flatlaf::util::geom::Rectangle;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
-    use objc2::{msg_send, msg_send_id};
+    use objc2::{class, msg_send, msg_send_id, ClassType};
     use objc2_app_kit::{
-        NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSColor, NSToolbar, NSView, NSWindow, NSWindowButton, NSWindowDidExitFullScreenNotification,
+        NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSToolbar, NSView, NSWindow, NSWindowButton, NSWindowDidExitFullScreenNotification,
         NSWindowStyleMask, NSWindowTitleVisibility, NSWindowToolbarStyle, NSWindowWillEnterFullScreenNotification, NSWindowWillExitFullScreenNotification,
     };
     use objc2_foundation::{MainThreadMarker, NSNotification, NSNotificationCenter, NSNotificationName, NSObject, NSOperatingSystemVersion, NSProcessInfo};
@@ -333,6 +335,66 @@ mod imp {
         Some(())
     }
 
+    /// Opacity of the window.
+    pub fn set_window_alpha(w: &Window, alpha: f64) -> Option<()> {
+        let n = ns_window(w)?;
+        // SAFETY: invoked on the main thread
+        unsafe { n.setAlphaValue(alpha) };
+        Some(())
+    }
+
+    /// Replaces the image that was shown by `softbuffer` with an image that may be translucent.
+    /// `rgba` are the pixels, multiplied with alpha.
+    pub fn set_window_image(w: &Window, width: u32, height: u32, rgba: &[u8]) -> Option<()> {
+        let v = ns_view(w)?;
+        // SAFETY: buffer of the image is large enough because its size is the same as used for `rgba`
+        let image = unsafe {
+            let i = NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
+                NSBitmapImageRep::alloc(),
+                std::ptr::null_mut(),
+                width as isize,
+                height as isize,
+                8,
+                4,
+                true,
+                false,
+                NSDeviceRGBColorSpace,
+                width as isize * 4,
+                32,
+            )?;
+            let data = i.bitmapData();
+            if data.is_null() || rgba.len() != (width * height * 4) as usize {
+                return None;
+            }
+            std::ptr::copy_nonoverlapping(rgba.as_ptr(), data, rgba.len());
+            i
+        };
+        // SAFETY: messages of CALayer and CATransaction with matching types; invoked on the main thread
+        unsafe {
+            let layer: Option<Retained<AnyObject>> = msg_send_id![&v, layer];
+            let layers: Option<Retained<AnyObject>> = msg_send_id![&layer?, sublayers];
+            let last: Option<Retained<AnyObject>> = msg_send_id![&layers?, lastObject];
+            let last = last?;
+            let cg_image: *mut CGImage = msg_send![&image, CGImage];
+            let () = msg_send![class!(CATransaction), begin];
+            let () = msg_send![class!(CATransaction), setDisableActions: true];
+            let () = msg_send![&last, setOpaque: false];
+            let () = msg_send![&last, setContents: cg_image.cast::<AnyObject>()];
+            let () = msg_send![class!(CATransaction), commit];
+        }
+        Some(())
+    }
+
+    /// Opaque type of Core Graphics.
+    #[repr(C)]
+    struct CGImage {
+        _private: [u8; 0],
+    }
+    // SAFETY: encoding of `CGImageRef`
+    unsafe impl objc2::RefEncode for CGImage {
+        const ENCODING_REF: objc2::Encoding = objc2::Encoding::Pointer(&objc2::Encoding::Struct("CGImage", &[]));
+    }
+
     /// Opaque type of Core Graphics.
     #[repr(C)]
     struct CGColor {
@@ -369,6 +431,9 @@ mod imp {
         None
     }
     pub fn toggle_window_full_screen(_w: &Window) -> Option<()> {
+        None
+    }
+    pub fn set_window_image(_w: &Window, _width: u32, _height: u32, _rgba: &[u8]) -> Option<()> {
         None
     }
     pub fn set_window_rounded_border(_w: &Window, _radius: f32, _border_width: f32, _border_color: Option<Color>) -> Option<()> {

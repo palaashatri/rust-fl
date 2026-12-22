@@ -848,7 +848,6 @@ impl FlatWindowDecorationsTest {
         }
     }
 
-    /// Native windows are always opaque; the translucent color is painted over black.
     fn translucent_window_background_changed(&self) {
         let selected = self.translucent_window_background_check_box.is_selected();
         if selected && !self.undecorated_check_box.is_selected() {
@@ -929,7 +928,7 @@ impl FlatWindowDecorationsTest {
 
     fn undecorated_changed(&self) {
         if let Some(w) = self.window() {
-            w.set_prop("undecorated", self.undecorated_check_box.is_selected());
+            window::set_undecorated(w, self.undecorated_check_box.is_selected());
         }
     }
 

@@ -26,7 +26,11 @@ mod file_dialog;
 mod host;
 pub mod keys;
 pub mod native;
+mod present;
 mod screen;
+mod text_settings;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod wayland;
 
 use std::cell::RefCell;
 
@@ -65,6 +69,7 @@ pub fn run(init: impl FnOnce() + 'static) -> Result<(), EventLoopError> {
     native::macos_menu::init(&mut builder);
     let event_loop = builder.build()?;
     PROXY.with(|p| *p.borrow_mut() = Some(event_loop.create_proxy()));
+    flatlaf::graphics::set_default_text_hints(text_settings::text_hints());
     let mut app = app::App::new(Box::new(init));
     let r = event_loop.run_app(&mut app);
     drop(app);

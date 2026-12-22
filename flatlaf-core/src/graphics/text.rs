@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use tiny_skia::{Mask, Pixmap, Transform};
 
+use super::shape::Path2D;
 use crate::fonts::{self, FaceRef};
 use crate::util::color::Color;
 use crate::util::font::Font;
@@ -435,17 +436,152 @@ impl Bidi {
     }
 }
 
-//---- glyph cache ----
+//---- antialiasing ----
 
-/// face, char or glyph index, size
-type GlyphKey = (usize, Result<char, u16>, u32);
-
-thread_local! {
-    static GLYPH_CACHE: RefCell<HashMap<GlyphKey, Arc<(fontdue::Metrics, Vec<u8>)>>> = RefCell::new(HashMap::new());
+/// Text antialiasing (`RenderingHints.KEY_TEXT_ANTIALIASING`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextAntialiasing {
+    Off,
+    /// grayscale
+    #[default]
+    On,
+    /// Subpixels of LCD screens. The names give the order of the colors from left to right
+    /// (or from top to bottom if vertical).
+    LcdHrgb,
+    LcdHbgr,
+    LcdVrgb,
+    LcdVbgr,
 }
 
-fn rasterize(face: &FaceRef, c: Result<char, u16>, px: f32) -> Arc<(fontdue::Metrics, Vec<u8>)> {
-    let key = (Arc::as_ptr(face) as usize, c, (px * 64.0).round() as u32);
+impl TextAntialiasing {
+    pub const ALL: [TextAntialiasing; 6] = {
+        use TextAntialiasing::*;
+        [Off, On, LcdHrgb, LcdHbgr, LcdVrgb, LcdVbgr]
+    };
+
+    /// Whether this uses the subpixels of LCD screens.
+    pub fn is_lcd(self) -> bool {
+        !matches!(self, TextAntialiasing::Off | TextAntialiasing::On)
+    }
+
+    /// Parses a value of the Java system property `awt.useSystemAAFontSettings`.
+    pub fn parse(s: &str) -> Option<TextAntialiasing> {
+        use TextAntialiasing::*;
+        Some(match s.trim().to_ascii_lowercase().as_str() {
+            "off" | "false" | "default" => Off,
+            "on" | "gasp" => On,
+            "lcd" | "lcd_hrgb" => LcdHrgb,
+            "lcd_hbgr" => LcdHbgr,
+            "lcd_vrgb" => LcdVrgb,
+            "lcd_vbgr" => LcdVbgr,
+            _ => return None,
+        })
+    }
+}
+
+/// Text antialiasing and contrast.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TextHints {
+    pub antialiasing: TextAntialiasing,
+    /// contrast of LCD text in range 100 (highest) to 250 (`RenderingHints.KEY_TEXT_LCD_CONTRAST`)
+    pub lcd_contrast: u32,
+}
+
+impl TextHints {
+    /// Default contrast of LCD text.
+    pub const DEFAULT_LCD_CONTRAST: u32 = 140;
+
+    pub fn new(antialiasing: TextAntialiasing) -> TextHints {
+        TextHints { antialiasing, lcd_contrast: TextHints::DEFAULT_LCD_CONTRAST }
+    }
+}
+
+impl Default for TextHints {
+    fn default() -> Self {
+        TextHints::new(TextAntialiasing::On)
+    }
+}
+
+thread_local! {
+    static DEFAULT_HINTS: Cell<TextHints> = Cell::new(TextHints::default());
+}
+
+/// Hints used by new graphics contexts.
+pub fn default_text_hints() -> TextHints {
+    DEFAULT_HINTS.get()
+}
+
+/// Sets the hints used by new graphics contexts (`awt.font.desktophints`).
+/// Windowing backends set this to the text settings of the desktop.
+pub fn set_default_text_hints(hints: TextHints) {
+    DEFAULT_HINTS.set(hints);
+}
+
+/// Tables that convert colors to linear values and back, for a contrast.
+struct GammaTables {
+    contrast: u32,
+    linear: [u16; 256],
+    /// index is linear value / 16
+    display: Vec<u8>,
+}
+
+impl GammaTables {
+    fn get(contrast: u32) -> Rc<GammaTables> {
+        thread_local! {
+            static TABLES: RefCell<Option<Rc<GammaTables>>> = const { RefCell::new(None) };
+        }
+        TABLES.with(|t| {
+            let mut t = t.borrow_mut();
+            match &*t {
+                Some(t) if t.contrast == contrast => t.clone(),
+                _ => {
+                    let gamma = contrast as f64 / 100.0;
+                    let linear = std::array::from_fn(|i| (65535.0 * (i as f64 / 255.0).powf(gamma)).round() as u16);
+                    let display = (0..4096).map(|i| (255.0 * (i as f64 / 4095.0).powf(1.0 / gamma)).round() as u8).collect();
+                    t.insert(Rc::new(GammaTables { contrast, linear, display })).clone()
+                }
+            }
+        })
+    }
+
+    fn blend(&self, src: u8, dst: u8, cov: u32) -> u8 {
+        match cov {
+            0 => dst,
+            255 => src,
+            _ => {
+                let (s, d) = (self.linear[src as usize] as u32, self.linear[dst as usize] as u32);
+                self.display[((s * cov + d * (255 - cov)) / 255 * 4095 / 65535) as usize]
+            }
+        }
+    }
+}
+
+//---- glyph cache ----
+
+/// Rasterized glyph.
+struct Glyph {
+    /// location of the bitmap relative to the glyph origin
+    left: i32,
+    top: i32,
+    width: i32,
+    height: i32,
+    /// coverage of red, green and blue; all the same if not LCD
+    data: Vec<[u8; 3]>,
+}
+
+/// face, char or glyph index, size, LCD mode
+type GlyphKey = (usize, Result<char, u16>, u32, TextAntialiasing);
+
+thread_local! {
+    static GLYPH_CACHE: RefCell<HashMap<GlyphKey, Rc<Glyph>>> = RefCell::new(HashMap::new());
+}
+
+/// FIR filter that reduces color fringes (same as default filter of FreeType).
+const LCD_FILTER: [u32; 5] = [0x08, 0x4d, 0x56, 0x4d, 0x08];
+
+fn rasterize(face: &FaceRef, c: Result<char, u16>, px: f32, aa: TextAntialiasing) -> Rc<Glyph> {
+    let aa = if aa.is_lcd() { aa } else { TextAntialiasing::On };
+    let key = (Arc::as_ptr(face) as usize, c, (px * 64.0).round() as u32, aa);
     GLYPH_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         if let Some(g) = cache.get(&key) {
@@ -454,21 +590,112 @@ fn rasterize(face: &FaceRef, c: Result<char, u16>, px: f32) -> Arc<(fontdue::Met
         if cache.len() > 8192 {
             cache.clear();
         }
-        let g = Arc::new(match c {
+        let raster = |px: f32| match c {
             Ok(c) => face.rasterize(c, px),
             Err(id) => face.shaped_glyphs().rasterize_indexed(id, px),
+        };
+        let g = Rc::new(if aa.is_lcd() {
+            lcd_glyph(raster(px * 3.0), aa)
+        } else {
+            let (m, bitmap) = raster(px);
+            let (width, height) = (m.width as i32, m.height as i32);
+            Glyph { left: m.xmin, top: -(m.ymin + height), width, height, data: bitmap.into_iter().map(|b| [b; 3]).collect() }
         });
         cache.insert(key, g.clone());
         g
     })
 }
 
+/// Computes the coverage of subpixels from a bitmap that is three times as large.
+fn lcd_glyph((m, bitmap): (fontdue::Metrics, Vec<u8>), aa: TextAntialiasing) -> Glyph {
+    use TextAntialiasing::*;
+    let (w, h) = (m.width as i32, m.height as i32);
+    if w == 0 || h == 0 {
+        return Glyph { left: 0, top: 0, width: 0, height: 0, data: Vec::new() };
+    }
+    let (x0, y0) = (m.xmin, -(m.ymin + h));
+    let vertical = matches!(aa, LcdVrgb | LcdVbgr);
+    // the filter needs two more subpixels at both sides
+    let (px, py) = if vertical { (0, 2) } else { (2, 0) };
+    let (left, top) = ((x0 - px).div_euclid(3), (y0 - py).div_euclid(3));
+    let (right, bottom) = ((x0 + w + px + 2).div_euclid(3), (y0 + h + py + 2).div_euclid(3));
+    let at = |x: i32, y: i32| {
+        let (x, y) = (x - x0, y - y0);
+        if x < 0 || y < 0 || x >= w || y >= h { 0 } else { bitmap[(y * w + x) as usize] as u32 }
+    };
+    let mut data = Vec::with_capacity(((right - left) * (bottom - top)) as usize);
+    for y in top..bottom {
+        for x in left..right {
+            let mut rgb: [u8; 3] = std::array::from_fn(|i| {
+                let i = i as i32;
+                let sum: u32 = LCD_FILTER.iter().zip(-2..).map(|(f, d)| {
+                    let line: u32 = (0..3).map(|j| if vertical { at(x * 3 + j, y * 3 + i + d) } else { at(x * 3 + i + d, y * 3 + j) }).sum();
+                    f * line
+                }).sum();
+                ((sum + 384) / 768).min(255) as u8
+            });
+            if matches!(aa, LcdHbgr | LcdVbgr) {
+                rgb.reverse();
+            }
+            data.push(rgb);
+        }
+    }
+    Glyph { left, top, width: right - left, height: bottom - top, data }
+}
+
 /// Horizontal shift per vertical pixel of synthesized italic glyphs (like FreeType).
 const SLANT: f32 = 0.2126;
 
+/// Outline of a string (like `TextLayout.getOutline()`); `(x, y)` is the baseline start.
+pub fn text_outline(font: &Font, s: &str, x: f32, y: f32) -> Path2D {
+    struct Builder {
+        path: Path2D,
+        x: f32,
+        y: f32,
+        slant: f32,
+    }
+    impl Builder {
+        fn map(&self, x: f32, y: f32) -> (f32, f32) {
+            (self.x + x - y * self.slant, self.y + y)
+        }
+    }
+    impl ttf_parser::OutlineBuilder for Builder {
+        fn move_to(&mut self, x: f32, y: f32) {
+            let (x, y) = self.map(x, y);
+            self.path.move_to(x, y);
+        }
+        fn line_to(&mut self, x: f32, y: f32) {
+            let (x, y) = self.map(x, y);
+            self.path.line_to(x, y);
+        }
+        fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+            let ((x1, y1), (x, y)) = (self.map(x1, y1), self.map(x, y));
+            self.path.quad_to(x1, y1, x, y);
+        }
+        fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+            let ((x1, y1), (x2, y2), (x, y)) = (self.map(x1, y1), self.map(x2, y2), self.map(x, y));
+            self.path.curve_to(x1, y1, x2, y2, x, y);
+        }
+        fn close(&mut self) {
+            self.path.close();
+        }
+    }
+    let (face, synthetic) = fonts::styled_face(font.family(), font.style()).map_or((None, 0), |f| (Some(f.0), f.1));
+    let px = font.size2d();
+    let slant = if synthetic & Font::ITALIC != 0 { SLANT } else { 0.0 };
+    let mut b = Builder { path: Path2D::new(), x, y, slant };
+    for g in &layout(face.as_ref(), s, px, None).glyphs {
+        if let Some(f) = &g.face {
+            (b.x, b.y) = (x + g.x, y - g.dy);
+            f.outline(g.id.map_or(Ok(g.c), Err), px, &mut b);
+        }
+    }
+    b.path
+}
+
 /// Draws a string; `(x, y)` is the baseline start in user space.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: f32, color: Color, t: Transform, clip: Option<super::DeviceRect>, mask: Option<&Mask>, aa: bool, rtl: Option<bool>) {
+pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: f32, color: Color, t: Transform, clip: Option<super::DeviceRect>, mask: Option<&Mask>, hints: TextHints, rtl: Option<bool>) {
     if s.is_empty() || color.a == 0 {
         return;
     }
@@ -494,6 +721,9 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let clip = clip.unwrap_or(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
     let clip = clip.intersect(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
     let (cr, cg, cb, ca) = (color.r as u32, color.g as u32, color.b as u32, color.a as u32);
+    // like Java, translucent text does not use LCD antialiasing
+    let aa = if color.a == 255 { hints.antialiasing } else { TextAntialiasing::On };
+    let gamma = aa.is_lcd().then(|| GammaTables::get(hints.lcd_contrast.clamp(100, 250)));
     let mask_data = mask.map(|m| (m.data(), m.width() as i32));
     let pixels = pixmap.pixels_mut();
     for g in &l.glyphs {
@@ -501,19 +731,18 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
         if g.id.is_none() && (g.c.is_whitespace() || g.c.is_control()) {
             continue;
         }
-        let r = rasterize(f, g.id.map_or(Ok(g.c), Err), dev_px);
-        let (m, bitmap) = (&r.0, &r.1);
+        let m = rasterize(f, g.id.map_or(Ok(g.c), Err), dev_px, aa);
         if m.width == 0 || m.height == 0 {
             continue;
         }
         let mut p = tiny_skia::Point::from_xy(x + g.x / scale, y - g.dy / scale);
         t.map_point(&mut p);
         let (ox, oy) = (p.x.round() as i32, p.y.round() as i32);
-        let (bw, bh) = (m.width as i32, m.height as i32);
-        // location of the bitmap relative to the glyph origin
-        let (left, top) = (m.xmin, -(m.ymin + bh));
-        let pixel = |x: i32, y: i32| if x < 0 || y < 0 || x >= bw || y >= bh { 0 } else { bitmap[(y * bw + x) as usize] as u32 };
-        let coverage = |x: i32, y: i32| (0..=embolden).map(|i| pixel(x - i, y)).max().unwrap_or(0);
+        let (bw, bh) = (m.width, m.height);
+        let (left, top) = (m.left, m.top);
+        // `i` is index of red, green or blue
+        let pixel = |x: i32, y: i32, i: usize| if x < 0 || y < 0 || x >= bw || y >= bh { 0 } else { m.data[(y * bw + x) as usize][i] as u32 };
+        let coverage = |x: i32, y: i32, i: usize| (0..=embolden).map(|d| pixel(x - d, y, i)).max().unwrap_or(0);
         // bounds of the (rotated) bitmap
         let (mut x1, mut y1, mut x2, mut y2) = (left, top, left + bw + embolden, top + bh);
         if rotated {
@@ -533,7 +762,7 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
                 if dx < clip.x1 || dx >= clip.x2 {
                     continue;
                 }
-                let mut cov = if rotated {
+                let cov_at = |i: usize| if rotated {
                     // rotate back and interpolate
                     let (cx, cy) = (gx as f32 + 0.5, gy as f32 + 0.5);
                     let sx = cx * i00 + cy * i01 - left as f32 - 0.5;
@@ -541,13 +770,32 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
                     let (ix, iy) = ((sx + 0.001).floor(), (sy + 0.001).floor());
                     let (fx, fy) = ((sx - ix).clamp(0.0, 1.0), (sy - iy).clamp(0.0, 1.0));
                     let (ix, iy) = (ix as i32, iy as i32);
-                    let c = |x: i32, y: i32| coverage(x, y) as f32;
+                    let c = |x: i32, y: i32| coverage(x, y, i) as f32;
                     let row = |y: i32| c(ix, y) * (1.0 - fx) + c(ix + 1, y) * fx;
                     (row(iy) * (1.0 - fy) + row(iy + 1) * fy).round() as u32
                 } else {
-                    coverage(gx - left, gy - top)
+                    coverage(gx - left, gy - top, i)
                 };
-                if !aa {
+                let idx = (dy * pw + dx) as usize;
+                let mut cov = if let Some(gamma) = &gamma {
+                    let mut rgb = [cov_at(0), cov_at(1), cov_at(2)];
+                    let dst = pixels[idx];
+                    if dst.alpha() == 255 {
+                        if let Some((md, mw)) = mask_data {
+                            rgb = rgb.map(|c| c * md[(dy * mw + dx) as usize] as u32 / 255);
+                        }
+                        let (r, g, b) = (gamma.blend(color.r, dst.red(), rgb[0]), gamma.blend(color.g, dst.green(), rgb[1]), gamma.blend(color.b, dst.blue(), rgb[2]));
+                        if let Some(c) = tiny_skia::PremultipliedColorU8::from_rgba(r, g, b, 255) {
+                            pixels[idx] = c;
+                        }
+                        continue;
+                    }
+                    // a translucent pixel has only one alpha value
+                    (rgb[0] + rgb[1] + rgb[2]) / 3
+                } else {
+                    cov_at(0)
+                };
+                if hints.antialiasing == TextAntialiasing::Off {
                     cov = if cov >= 128 { 255 } else { 0 };
                 }
                 if let Some((md, mw)) = mask_data {
@@ -560,7 +808,6 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
                 if a == 0 {
                     continue;
                 }
-                let idx = (dy * pw + dx) as usize;
                 let dst = pixels[idx];
                 let inv = 255 - a;
                 let blend = |s: u32, d: u8| -> u8 { ((s * a + d as u32 * inv + 127) / 255).min(255) as u8 };
@@ -607,5 +854,55 @@ mod tests {
         assert_eq!(fm.string_width_f(s), a.1 + b.1);
         assert_eq!(fm.index_at(s, 1.0), 2);
         assert_eq!(fm.index_at(s, a.0 + a.1 - 1.0), 0);
+    }
+
+    /// Pixels of a text that is painted black on white (or on a transparent background).
+    fn text_pixels(aa: TextAntialiasing, contrast: u32, opaque: bool, color: Color) -> Vec<[u8; 4]> {
+        let mut p = Pixmap::new(60, 20).unwrap();
+        let mut g = crate::graphics::Graphics2D::new(&mut p);
+        if opaque {
+            g.set_color(Color::WHITE);
+            g.fill_rect(0, 0, 60, 20);
+        }
+        g.set_text_antialiasing(aa);
+        g.set_text_lcd_contrast(contrast);
+        g.set_font(&Font::new(Font::SANS_SERIF, 0, 14.0));
+        g.set_color(color);
+        g.draw_string_i("Hill", 2, 15);
+        p.pixels().iter().map(|p| [p.red(), p.green(), p.blue(), p.alpha()]).collect()
+    }
+
+    #[test]
+    fn lcd_text() {
+        use TextAntialiasing::*;
+        let is_gray = |p: &[u8; 4]| p[0] == p[1] && p[1] == p[2];
+        let text = |aa| text_pixels(aa, 100, true, Color::BLACK);
+        let (gray, hrgb, hbgr, vrgb, vbgr) = (text(On), text(LcdHrgb), text(LcdHbgr), text(LcdVrgb), text(LcdVbgr));
+        assert!(gray.iter().all(is_gray));
+        let reversed = |v: &[[u8; 4]]| v.iter().map(|p| [p[2], p[1], p[0], p[3]]).collect::<Vec<_>>();
+        for (a, b) in [(&hrgb, &hbgr), (&vrgb, &vbgr)] {
+            assert!(!a.iter().all(is_gray));
+            assert_eq!(*a, reversed(b));
+        }
+        assert_ne!(hrgb, vrgb);
+        // the filter does not change the brightness
+        let sum = |v: &[[u8; 4]]| v.iter().map(|p| 765 - p[0] as i32 - p[1] as i32 - p[2] as i32).sum::<i32>();
+        for v in [&hrgb, &vrgb] {
+            assert!((sum(v) - sum(&gray)).abs() < sum(&gray) / 50, "{} {}", sum(v), sum(&gray));
+        }
+        // text gets lighter if the value is increased
+        assert!(sum(&text_pixels(LcdHrgb, 250, true, Color::BLACK)) < sum(&hrgb));
+        // not used for translucent text and on translucent backgrounds
+        assert!(text_pixels(LcdHrgb, 140, true, Color::rgba(0, 0, 0, 100)).iter().all(is_gray));
+        assert!(text_pixels(LcdHrgb, 140, false, Color::BLACK).iter().all(is_gray));
+    }
+
+    #[test]
+    fn outline_covers_text() {
+        let font = Font::new(Font::SANS_SERIF, 0, 40.0);
+        let b = super::super::Shape::Path(text_outline(&font, "HH", 10.0, 50.0)).bounds();
+        let w = FontMetrics::new(&font).string_width("HH") as f32;
+        assert!(b.x > 10.0 && b.x + b.width < 10.0 + w && b.width > w * 0.7, "{b:?}");
+        assert!((b.y + b.height - 50.0).abs() < 1.0 && b.height > 20.0 && b.height < 40.0, "{b:?}");
     }
 }

@@ -49,6 +49,40 @@ impl Face {
         self.all_glyphs.get_or_init(load).as_ref().unwrap_or(&self.font)
     }
 
+    /// Passes the outline of a char or a glyph to the builder, in pixels (y axis points down).
+    pub(crate) fn outline(&self, glyph: Result<char, u16>, px: f32, builder: &mut dyn ttf_parser::OutlineBuilder) -> Option<()> {
+        struct Scaled<'a>(&'a mut dyn ttf_parser::OutlineBuilder, f32);
+        impl ttf_parser::OutlineBuilder for Scaled<'_> {
+            fn move_to(&mut self, x: f32, y: f32) {
+                self.0.move_to(x * self.1, -y * self.1);
+            }
+            fn line_to(&mut self, x: f32, y: f32) {
+                self.0.line_to(x * self.1, -y * self.1);
+            }
+            fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) {
+                self.0.quad_to(x1 * self.1, -y1 * self.1, x * self.1, -y * self.1);
+            }
+            fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
+                self.0.curve_to(x1 * self.1, -y1 * self.1, x2 * self.1, -y2 * self.1, x * self.1, -y * self.1);
+            }
+            fn close(&mut self) {
+                self.0.close();
+            }
+        }
+        with_db(|sys| {
+            sys.db.with_face_data(self.id, |data, index| {
+                let face = ttf_parser::Face::parse(data, index).ok()?;
+                let id = match glyph {
+                    Ok(c) => face.glyph_index(c)?,
+                    Err(id) => ttf_parser::GlyphId(id),
+                };
+                face.outline_glyph(id, &mut Scaled(builder, px / face.units_per_em() as f32))?;
+                Some(())
+            })
+        })
+        .flatten()
+    }
+
     /// Font for shaping complex text (Arabic, Hebrew, Indic, Thai, ...).
     pub(crate) fn shaper_font(&self) -> Option<&harfrust::Font> {
         self.shaper_font.get_or_init(|| with_db(|sys| sys.db.with_face_data(self.id, |data, index| harfrust::Font::new(data.to_vec(), index)).flatten())).as_ref()

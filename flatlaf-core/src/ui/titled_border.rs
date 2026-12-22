@@ -7,6 +7,7 @@ use std::rc::Rc;
 use super::border::Border;
 use crate::defaults::ui_manager;
 use crate::graphics::{FontMetrics, Graphics2D, Path2D, Shape};
+use crate::swing::html::HtmlView;
 use crate::ui::component::Component;
 use crate::ui::flat_ui_utils;
 use crate::util::geom::{Dimension, Insets, Rectangle};
@@ -42,7 +43,7 @@ pub enum TitlePosition {
     BelowBottom,
 }
 
-/// Paints a border and a title. Border, font and color of the title are taken from the UI defaults
+/// Paints a border and a title, which may be HTML. Border, font and color of the title are taken from the UI defaults
 /// `TitledBorder.border`, `TitledBorder.font` and `TitledBorder.titleColor` if not set.
 #[derive(Debug, Default)]
 pub struct TitledBorder {
@@ -95,6 +96,9 @@ impl TitledBorder {
     }
     fn title_size(&self, c: Component) -> Dimension {
         let Some(f) = self.font(c) else { return Dimension::default() };
+        if let Some(v) = HtmlView::get(&self.title.borrow(), &f) {
+            return Dimension::new(v.width, v.height);
+        }
         let fm = FontMetrics::new(&f);
         Dimension::new(fm.string_width(&self.title.borrow()), fm.height())
     }
@@ -214,17 +218,21 @@ impl Border for TitledBorder {
             }
         }
         let Some(f) = self.font(c) else { return };
+        g.set_color(self.color.get().or_else(|| ui_manager::get_color("TitledBorder.titleColor")).or_else(|| c.foreground()).unwrap_or(Color::BLACK));
+        if let Some(v) = HtmlView::get(&title, &f) {
+            v.paint(g, Rectangle::new(label_x, label_y, label_w, size.height), g.color(), true);
+            return;
+        }
         let fm = FontMetrics::new(&f);
         let t = flat_ui_utils::clip_string_if_necessary(&fm, &title, label_w);
         g.set_font(&f);
-        g.set_color(self.color.get().or_else(|| ui_manager::get_color("TitledBorder.titleColor")).or_else(|| c.foreground()).unwrap_or(Color::BLACK));
         flat_ui_utils::draw_string(Some(c), g, &t, label_x, label_y + fm.ascent());
     }
     fn baseline(&self, c: Component, w: i32, h: i32) -> i32 {
         let Some(f) = self.font(c).filter(|_| !self.title.borrow().is_empty()) else { return -1 };
         let border = self.border();
         let (_, y) = self.vertical_layout(Self::edge(&border), Self::inner_insets(&border, c), self.title_size(c), 0, 0, w, h);
-        y + FontMetrics::new(&f).ascent()
+        y + HtmlView::get(&self.title.borrow(), &f).map_or_else(|| FontMetrics::new(&f).ascent(), |v| v.baseline())
     }
     fn is_ui_resource(&self) -> bool {
         false

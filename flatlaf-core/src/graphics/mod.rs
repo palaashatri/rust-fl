@@ -10,7 +10,7 @@ pub mod text;
 
 pub use image::{AnimatedImage, Frame, Image};
 pub use shape::{Path2D, Shape};
-pub use text::{device_scale, set_device_scale, FontMetrics};
+pub use text::{default_text_hints, device_scale, set_default_text_hints, set_device_scale, text_outline, FontMetrics, TextAntialiasing, TextHints};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -172,7 +172,7 @@ struct State {
     stroke: Stroke,
     font: Font,
     antialias: bool,
-    text_antialias: bool,
+    text_hints: TextHints,
     /// `STROKE_PURE` rendering hint (otherwise strokes are normalized to pixel centers)
     stroke_pure: bool,
     alpha: f32,
@@ -200,7 +200,7 @@ impl<'a> Graphics2D<'a> {
                 stroke: Stroke::default(),
                 font: Font::new(Font::DIALOG, Font::PLAIN, 12.0),
                 antialias: false,
-                text_antialias: true,
+                text_hints: text::default_text_hints(),
                 stroke_pure: false,
                 alpha: 1.0,
                 background: Color::WHITE,
@@ -283,8 +283,18 @@ impl<'a> Graphics2D<'a> {
     pub fn antialiasing(&self) -> bool {
         self.state.antialias
     }
-    pub fn set_text_antialiasing(&mut self, on: bool) {
-        self.state.text_antialias = on;
+    /// Sets the antialiasing of text (`KEY_TEXT_ANTIALIASING`).
+    /// LCD antialiasing is used only for opaque text that is painted on an opaque background and not rotated.
+    pub fn set_text_antialiasing(&mut self, aa: TextAntialiasing) {
+        self.state.text_hints.antialiasing = aa;
+    }
+    /// Sets the contrast of LCD text in range 100 to 250 (`KEY_TEXT_LCD_CONTRAST`).
+    pub fn set_text_lcd_contrast(&mut self, contrast: u32) {
+        self.state.text_hints.lcd_contrast = contrast.clamp(100, 250);
+    }
+    /// Returns the antialiasing and contrast of text.
+    pub fn text_hints(&self) -> TextHints {
+        self.state.text_hints
     }
     /// Sets alpha composite (like `AlphaComposite.SrcOver.derive(alpha)`).
     pub fn set_alpha(&mut self, alpha: f32) {
@@ -751,7 +761,7 @@ impl<'a> Graphics2D<'a> {
             return;
         }
         let mask = self.state.clip_shape.clone();
-        text::draw_string(self.pixmap, &font, s, x, y, color, t, r, mask.as_deref(), self.state.text_antialias, rtl);
+        text::draw_string(self.pixmap, &font, s, x, y, color, t, r, mask.as_deref(), self.state.text_hints, rtl);
     }
 
     /// Draws text with a rotated transform: the text is rendered horizontally and then rotated.
@@ -763,7 +773,12 @@ impl<'a> Graphics2D<'a> {
         let (pw, ph) = ((w as f32 * sf).ceil() as u32, (h as f32 * sf).ceil() as u32);
         let Some(mut p) = Pixmap::new(pw.max(1), ph.max(1)) else { return };
         let base = pad as f32 + fm.ascent() as f32;
-        text::draw_string(&mut p, font, s, pad as f32, base, color, Transform::from_scale(sf, sf), None, None, self.state.text_antialias, rtl);
+        // LCD antialiasing would make rotated text look bold (FlatUIUtils.createRotatedTextGraphics())
+        let mut hints = self.state.text_hints;
+        if hints.antialiasing.is_lcd() {
+            hints.antialiasing = TextAntialiasing::On;
+        }
+        text::draw_string(&mut p, font, s, pad as f32, base, color, Transform::from_scale(sf, sf), None, None, hints, rtl);
         self.save();
         self.translate(x - pad as f32, y - base);
         self.scale(1.0 / sf, 1.0 / sf);

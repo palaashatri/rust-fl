@@ -26,6 +26,7 @@ style_fields! {
         "iconified" iconified: bool = false,
         "fullScreen" full_screen: bool = false,
         "alwaysOnTop" always_on_top: bool = false,
+        "opacity" opacity: f32 = 1.0,
         "modal" modal: bool = false,
     }
 }
@@ -289,7 +290,12 @@ pub fn set_dialog_decoration_style(d: Component, style: i32) {
     }
 }
 
-/// Changes whether the title bar of a window is painted by the look and feel.
+/// Changes whether the window has a title bar and borders at all (`Frame.setUndecorated()`).
+pub fn set_undecorated(w: Component, undecorated: bool) {
+    w.set_prop("undecorated", undecorated);
+}
+
+/// Changes whether the title bar of a window is painted by the look and feel (`true`) or by the window system (`false`).
 pub fn set_decorated(w: Component, decorated: bool) {
     let style = match (decorated, w.kind()) {
         (false, _) => decoration::NONE,
@@ -543,6 +549,17 @@ pub fn window_type(w: Component) -> WindowType {
 /// Must be invoked before the window is shown.
 pub fn set_window_type(w: Component, t: WindowType) {
     model(w).window_type.set(t);
+}
+/// Opacity of the window in range 0 (invisible) to 1 (`Window.getOpacity()`).
+pub fn opacity(w: Component) -> f32 {
+    w.prop("opacity").as_float().unwrap_or(1.0)
+}
+/// Sets the opacity of the window, including its contents. The window should be undecorated.
+///
+/// To make only the background translucent, set the background of the window to a translucent color
+/// and make the components in the window non-opaque.
+pub fn set_opacity(w: Component, opacity: f32) {
+    w.set_prop("opacity", opacity.clamp(0.0, 1.0));
 }
 /// Maximizes or restores the window.
 pub fn set_maximized(w: Component, v: bool) {

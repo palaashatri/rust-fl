@@ -1,6 +1,5 @@
 //! The event loop: keeps native windows in sync with frames, dialogs and popups.
 
-use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -13,7 +12,7 @@ use flatlaf::ui::popup::{self, Popup};
 use flatlaf::ui::{focus, timer};
 use flatlaf::util::geom::{Point, Rectangle};
 use flatlaf::Component;
-use tiny_skia::{IntRect, Pixmap};
+use tiny_skia::{Pixmap, PremultipliedColorU8};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton as WinitButton, MouseScrollDelta, StartCause, WindowEvent};
@@ -27,9 +26,9 @@ use crate::keys::{key_name, modifier_mask};
 use crate::native::macos::{self, ButtonsSpacing};
 use crate::native::macos_menu;
 use crate::native::windows::{self, AttributeColor, CornerPreference};
+use crate::native::opacity;
+use crate::present::{Context, Presenter};
 use crate::Task;
-
-type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
 
 /// How long the window system may take to maximize or restore a window.
 const STATE_CHANGE_TIMEOUT: Duration = Duration::from_millis(700);
@@ -55,6 +54,7 @@ struct Properties {
     iconified: bool,
     full_screen: bool,
     always_on_top: bool,
+    opacity: f32,
 }
 
 impl Properties {
@@ -69,6 +69,7 @@ impl Properties {
             iconified: b("iconified"),
             full_screen: b("fullScreen"),
             always_on_top: b("alwaysOnTop"),
+            opacity: window::opacity(w),
         }
     }
 }
@@ -76,9 +77,9 @@ impl Properties {
 struct Native {
     content: Content,
     window: Rc<Window>,
-    surface: Surface,
-    /// size of the surface
-    surface_size: (u32, u32),
+    presenter: Presenter,
+    /// whether the background is painted with a translucent color
+    translucent: bool,
     pixmap: Option<Pixmap>,
     /// area of the pixmap that needs to be painted (in pixels)
     dirty: Option<Rectangle>,
@@ -129,29 +130,31 @@ impl Native {
             return;
         }
         let PhysicalSize { width, height } = self.window.inner_size();
-        let (Some(nw), Some(nh)) = (NonZeroU32::new(width), NonZeroU32::new(height)) else { return };
+        if width == 0 || height == 0 {
+            return;
+        }
         let full = Rectangle::new(0, 0, width as i32, height as i32);
         if self.pixmap.as_ref().is_none_or(|p| (p.width(), p.height()) != (width, height)) {
             self.pixmap = Pixmap::new(width, height);
             self.dirty = Some(full);
         }
-        if self.surface_size != (width, height) {
-            if self.surface.resize(nw, nh).is_err() {
-                return;
-            }
-            self.surface_size = (width, height);
-        }
         let dirty = self.dirty.take().map(|d| d.intersection(&full));
         let scale = self.scale() as f32;
         let Some(pixmap) = self.pixmap.as_mut() else { return };
         if let Some(d) = dirty.filter(|d| d.width > 0 && d.height > 0) {
+            if self.translucent {
+                for row in pixmap.pixels_mut().chunks_mut(width as usize).skip(d.y as usize).take(d.height as usize) {
+                    row[d.x as usize..(d.x + d.width) as usize].fill(PremultipliedColorU8::TRANSPARENT);
+                }
+            }
             let mut g = Graphics2D::new(pixmap);
             g.clip_rect_i(d.x, d.y, d.width, d.height);
             g.scale(scale, scale);
             match &self.content {
                 Content::Window(w) => {
                     let w = *w;
-                    if let Some(bg) = w.background() {
+                    // the window may be a bit larger than the component if the scale factor is fractional
+                    if let Some(bg) = w.background().filter(|_| !self.translucent) {
                         g.set_color(bg);
                         g.fill_rect(0, 0, (width as f32 / scale).ceil() as i32, (height as f32 / scale).ceil() as i32);
                     }
@@ -170,31 +173,13 @@ impl Native {
             }
         }
 
-        // copy to the screen
-        let pixmap = self.pixmap.as_ref().unwrap();
-        let Ok(mut buffer) = self.surface.buffer_mut() else { return };
-        let area = if buffer.age() == 1 { dirty.unwrap_or(full) } else { full };
-        let src = pixmap.pixels();
-        for y in area.y as usize..(area.y + area.height) as usize {
-            let row = y * width as usize + area.x as usize..y * width as usize + (area.x + area.width) as usize;
-            for (d, s) in buffer[row.clone()].iter_mut().zip(&src[row]) {
-                *d = (s.red() as u32) << 16 | (s.green() as u32) << 8 | s.blue() as u32;
-            }
-        }
-        self.window.pre_present_notify();
-        let damage = IntRect::from_xywh(area.x, area.y, area.width as u32, area.height as u32).and_then(|r| {
-            Some(softbuffer::Rect { x: r.x() as u32, y: r.y() as u32, width: NonZeroU32::new(r.width())?, height: NonZeroU32::new(r.height())? })
-        });
-        let _ = match damage {
-            Some(r) => buffer.present_with_damage(&[r]),
-            None => buffer.present(),
-        };
+        self.presenter.present(pixmap, dirty, self.props.opacity);
     }
 }
 
 pub struct App {
     init: Option<Box<dyn FnOnce()>>,
-    context: Option<softbuffer::Context<Rc<Window>>>,
+    context: Option<Context>,
     natives: Vec<Native>,
     modifiers: ModifiersState,
     /// native window that has the focus
@@ -230,9 +215,10 @@ impl App {
                 return;
             }
         };
+        let translucent = matches!(content, Content::Window(w) if is_translucent(w));
         let context = match &self.context {
             Some(c) => c,
-            None => match softbuffer::Context::new(window.clone()) {
+            None => match Context::new(window.clone()) {
                 Ok(c) => self.context.insert(c),
                 Err(e) => {
                     flatlaf::util::logging::severe(&format!("Failed to access display: {e}"));
@@ -240,7 +226,7 @@ impl App {
                 }
             },
         };
-        let surface = match Surface::new(context, window.clone()) {
+        let presenter = match Presenter::new(context, window.clone(), translucent) {
             Ok(s) => s,
             Err(e) => {
                 flatlaf::util::logging::severe(&format!("Failed to paint window: {e}"));
@@ -259,8 +245,8 @@ impl App {
         self.natives.push(Native {
             content,
             window,
-            surface,
-            surface_size: (0, 0),
+            presenter,
+            translucent,
             pixmap: None,
             dirty: None,
             props,
@@ -298,7 +284,9 @@ impl App {
             .with_resizable(props.resizable)
             .with_decorations(!props.undecorated)
             .with_maximized(props.maximized)
+            .with_transparent(is_translucent(w))
             .with_window_level(level(&props));
+        let opacity = props.opacity;
         if props.full_screen {
             attrs = attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
         }
@@ -309,6 +297,9 @@ impl App {
         attrs = platform::window(attrs, w, window::owner(w).and_then(host::native_window), props.undecorated);
         self.open(el, attrs, Content::Window(w), b, props);
         self.sync_minimum_size(w);
+        if let Some(n) = host::native_window(w).filter(|_| opacity < 1.0) {
+            opacity::set_window_opacity(&n, opacity);
+        }
     }
 
     fn sync_minimum_size(&self, w: Component) {
@@ -325,6 +316,12 @@ impl App {
         self.natives.retain(|n| match &n.content {
             Content::Window(w) if !open.contains(w) => {
                 macos::forget(&n.window);
+                false
+            }
+            // whether pixels may be translucent can be specified only when creating a native window
+            Content::Window(w) if is_translucent(*w) != n.translucent => {
+                macos::forget(&n.window);
+                STATE.with(|s| s.windows.borrow_mut().retain(|x| x.0 != *w));
                 false
             }
             Content::Window(_) => true,
@@ -717,6 +714,12 @@ fn update_caps_lock(e: &winit::event::KeyEvent, m: ModifiersState) {
     }
 }
 
+/// Whether the window has a translucent background (`Window.setBackground()`), or the pixels need to be translucent
+/// to support the opacity of the window.
+fn is_translucent(w: Component) -> bool {
+    w.background().is_some_and(|c| c.alpha() < 255) || (window::opacity(w) < 1.0 && STATE.with(|s| s.is_wayland.get()))
+}
+
 fn level(p: &Properties) -> WindowLevel {
     if p.always_on_top {
         WindowLevel::AlwaysOnTop
@@ -825,6 +828,11 @@ fn sync_window(n: &mut Native, w: Component) {
         }
         if old.always_on_top != new.always_on_top {
             n.window.set_window_level(level(&new));
+        }
+        if old.opacity != new.opacity {
+            opacity::set_window_opacity(&n.window, new.opacity);
+            // if not supported by the window system, it is applied to the pixels
+            n.window.request_redraw();
         }
         if old.maximized != new.maximized {
             n.window.set_maximized(new.maximized);
@@ -957,7 +965,7 @@ mod platform {
                 None => a,
             };
             // keep shadow and rounded corners if the title bar is painted by the look and feel
-            a.with_undecorated_shadow(undecorated).with_corner_preference(CornerPreference::Round)
+            a.with_undecorated_shadow(undecorated && !is_translucent(w)).with_corner_preference(CornerPreference::Round)
         }
         pub fn popup(a: WindowAttributes, owner: &Window) -> WindowAttributes {
             let a = match hwnd(owner) {
