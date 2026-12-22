@@ -2,12 +2,14 @@ name: dbg
 on: { push: { branches: [claude/snap-debug] } }
 jobs:
   w:
-    strategy: { fail-fast: false, matrix: { os: [macos-latest] } }
+    strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, fonts: '"Segoe UI" "Tahoma" "Arial" "Consolas" "Courier New" "Verdana"' }, { os: macos-latest, fonts: '"Helvetica Neue" "Arial" "Menlo" "Lucida Grande" ".AppleSystemUIFont"' }, { os: ubuntu-latest, fonts: '' } ] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          export PATH="$JAVA_HOME_17_arm64/bin:$PATH"
-          python3 -m venv v; v/bin/pip -q install fonttools
-          v/bin/python dbg/sf.py
-          javac -d dbg dbg/A.java && java -Djava.awt.headless=true -cp dbg A
+      - shell: bash
+        run: |
+          export PATH="$JAVA_HOME_17_X64/bin:$JAVA_HOME_17_arm64/bin:$PATH"
+          [ "$RUNNER_OS" = Linux ] && { sudo apt-get update; sudo apt-get install -y fontconfig fonts-dejavu; } >/dev/null
+          javac -d dbg dbg/C.java && java -Djava.awt.headless=true -cp dbg C chars.txt dbg/ttf/*.?tf ${{ matrix.fonts }} && echo RES ok $(wc -l < chars.txt)
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.os }}", path: chars.txt }
