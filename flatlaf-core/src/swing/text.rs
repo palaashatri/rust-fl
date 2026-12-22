@@ -102,11 +102,24 @@ pub struct TextState {
     drop: Cell<Option<usize>>,
     /// Style for text typed next (`StyledEditorKit.getInputAttributes()`).
     input_style: RefCell<Option<CharStyle>>,
+    /// text of an input method that is not yet committed
+    composed: RefCell<Option<Composed>>,
+    /// whether the document is changed by the input method
+    composing: Cell<bool>,
     // JFormattedTextField
     formatter: RefCell<Option<Rc<dyn Formatter>>>,
     value: RefCell<Value>,
     edited: Cell<bool>,
     pub focus_lost_behavior: Cell<FocusLostBehavior>,
+}
+
+/// Text in the document that an input method has not yet committed.
+#[derive(Clone, Debug, PartialEq)]
+struct Composed {
+    start: usize,
+    end: usize,
+    /// part that is currently converted
+    active: std::ops::Range<usize>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -642,6 +655,8 @@ impl TextState {
             drag_selection: Cell::new((0, 0)),
             drop: Cell::new(None),
             input_style: RefCell::default(),
+            composed: RefCell::default(),
+            composing: Cell::new(false),
             formatter: RefCell::new(None),
             value: RefCell::new(Value::Null),
             edited: Cell::new(false),
@@ -679,6 +694,10 @@ fn state(c: Component) -> Option<Rc<TextState>> {
 
 fn document_changed(c: Component, e: &DocumentEvent) {
     let Some(s) = state(c) else { return };
+    if !s.composing.get() {
+        // the application has changed the text
+        s.composed.take();
+    }
     let adjust = |o: usize| {
         if o < e.offset {
             o
@@ -997,9 +1016,26 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
         for sp in &r.spans {
             paint_span(g, c, &doc, r, sp, o, ry, echo, (ss, se), fg, sel_fg);
         }
+        if let (Some(composed), Some(fg)) = (&*s.composed.borrow(), fg) {
+            g.set_color(fg);
+            underline(g, r, composed.start..composed.end, o, ry, 1);
+            underline(g, r, composed.active.clone(), o, ry, 2);
+        }
     }
     g.restore();
     paint_caret(g, c, &s, &p);
+}
+
+/// Paints a line below a part of the text.
+fn underline(g: &mut Graphics2D, r: &Row, range: std::ops::Range<usize>, o: Point, ry: i32, thickness: i32) {
+    for sp in &r.spans {
+        let (a, b) = (range.start.max(sp.start), range.end.min(sp.end));
+        if a < b {
+            let (x1, x2) = sp.x_range(a, b);
+            let (x1, x2) = ((o.x as f32 + r.x + x1) as i32, (o.x as f32 + r.x + x2) as i32);
+            g.fill_rect(x1, ry + r.ascent + 1, x2 - x1, thickness);
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1236,6 +1272,7 @@ fn select_all_on_focus_gained(c: Component, s: &TextState) {
 }
 
 fn focus_lost(c: Component, s: &TextState, e: &FocusEvent) {
+    commit_composed_text(c);
     s.was_focus_temporary_lost.set(e.temporary);
     c.set_caret_visible(false);
     // DefaultCaret keeps selection visible if focus is lost temporarily or if component does not own the selection
@@ -1777,6 +1814,77 @@ fn handle_key(c: Component, k: &KeyEvent) -> bool {
             true
         }
         KeyEventKind::Released => false,
+    }
+}
+
+//---- input methods ----
+
+/// Shows text of an input method that is not yet committed (e.g. Pinyin before it is converted to Chinese).
+///
+/// As in Swing, the text is in the document, but it is underlined and is replaced when this function is invoked again.
+/// The input method has to remove it (with an empty text) before it commits the final text, which is
+/// inserted like typed text. `cursor` is the caret, or the part of the text that is currently converted (in characters).
+pub fn set_composed_text(c: Component, text: &str, cursor: Option<(usize, usize)>) {
+    let Some(s) = state(c) else { return };
+    let old = s.composed.borrow().clone();
+    if (old.is_none() && text.is_empty()) || !c.is_editable() || !c.is_enabled() || html_view(c).is_some() {
+        return;
+    }
+    let doc = s.doc.borrow().clone();
+    let input_style = s.input_style.borrow().clone();
+    let (start, end) = match old {
+        Some(old) => (old.start, old.end),
+        None => {
+            if c.selection_start() < c.selection_end() {
+                c.replace_selection("");
+            }
+            (c.caret_position(), c.caret_position())
+        }
+    };
+
+    let old_len = doc.len();
+    s.composing.set(true);
+    let mut replaced = false;
+    // for listeners
+    let new_end = start + text.chars().count();
+    *s.composed.borrow_mut() = (start < new_end).then_some(Composed { start, end: new_end, active: new_end..new_end });
+    doc.without_undo(|| replaced = doc.replace(start, end - start, text));
+    s.composing.set(false);
+    if !replaced {
+        // rejected by a filter
+        s.composed.take();
+        if start < end {
+            doc.without_undo(|| {
+                doc.remove(start, end - start);
+            });
+        }
+        return;
+    }
+
+    // the text may have been changed by a filter
+    let len = (doc.len() + (end - start)).saturating_sub(old_len);
+    let range = |(a, b): (usize, usize)| start + a.min(len)..start + b.min(len);
+    let active = range(cursor.unwrap_or((len, len)));
+    let end = start + len;
+    *s.composed.borrow_mut() = (len > 0).then(|| Composed { start, end, active: active.clone() });
+    move_caret(c, active.end, false);
+    *s.input_style.borrow_mut() = input_style;
+    c.repaint();
+}
+
+/// Text of an input method that is not yet committed.
+pub fn composed_text(c: Component) -> Option<String> {
+    let s = state(c)?;
+    let composed = s.composed.borrow().clone()?;
+    let text = s.doc.borrow().text_range(composed.start, composed.end);
+    Some(text)
+}
+
+/// Keeps the text of the input method, e.g. if the component loses the focus (`InputContext.endComposition()`).
+pub fn commit_composed_text(c: Component) {
+    if let Some(text) = composed_text(c) {
+        set_composed_text(c, "", None);
+        c.replace_selection(&text);
     }
 }
 

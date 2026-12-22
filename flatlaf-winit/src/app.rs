@@ -89,7 +89,10 @@ struct Native {
     icon_images: usize,
     state_changed_at: Option<Instant>,
     cursor: Cursor,
-    ime_allowed: bool,
+    /// Component for which input methods are enabled.
+    ime_owner: Option<Component>,
+    /// Bounds of the caret, which the input method knows.
+    ime_area: Rectangle,
     /// title bar on macOS
     title_bar: Option<macos::TitleBar>,
     title_bar_buttons: windows::TitleBarButtons,
@@ -254,7 +257,8 @@ impl App {
             icon_images: 0,
             state_changed_at: None,
             cursor: Cursor::Default,
-            ime_allowed: false,
+            ime_owner: None,
+            ime_area: Rectangle::default(),
             title_bar: None,
             title_bar_buttons: Default::default(),
         });
@@ -466,18 +470,31 @@ impl App {
             }
         }
         // input methods are used in text components only
-        let owner = focus::focus_owner().filter(|c| c.kind().is_text_component() && c.is_enabled() && c.prop("editable").as_bool() != Some(false) && c.kind() != Kind::PasswordField);
+        let owner = ime_owner();
         for n in &mut self.natives {
             let Content::Window(w) = n.content else { continue };
             let text = owner.filter(|c| w.is_alive() && c.window() == Some(w));
-            if n.ime_allowed != text.is_some() {
-                n.ime_allowed = text.is_some();
-                n.window.set_ime_allowed(n.ime_allowed);
+            if n.ime_owner != text {
+                if n.ime_owner.is_some() {
+                    // also end the composition if another component gets the focus
+                    n.window.set_ime_allowed(false);
+                }
+                if text.is_some() {
+                    n.window.set_ime_allowed(true);
+                }
+                n.ime_owner = text;
+                n.ime_area = Rectangle::default();
             }
             if let Some(c) = text {
                 let l = c.location_in_root();
                 let r = text::model_to_view(c, c.caret_position());
-                n.window.set_ime_cursor_area(LogicalPosition::new(l.x + r.x, l.y + r.y), LogicalSize::new(r.width.max(1), r.height));
+                // X11 uses only the location and shows the window of the input method below it
+                let below = if cfg!(all(unix, not(target_os = "macos"))) && !STATE.with(|s| s.is_wayland.get()) { r.height } else { 0 };
+                let area = Rectangle::new(l.x + r.x, l.y + r.y + below, r.width.max(1), r.height);
+                if n.ime_area != area {
+                    n.ime_area = area;
+                    n.window.set_ime_cursor_area(LogicalPosition::new(area.x, area.y), LogicalSize::new(area.width, area.height));
+                }
             }
         }
     }
@@ -648,7 +665,12 @@ impl App {
                 input::mouse_wheel(w, self.mouse, -dx, -dy, precise, mods);
             }
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => self.key(w, event),
-            WindowEvent::Ime(Ime::Commit(t)) => type_text(&t, 0),
+            WindowEvent::Ime(Ime::Commit(t)) => {
+                compose_text("", None);
+                type_text(&t, 0);
+            }
+            WindowEvent::Ime(Ime::Preedit(t, cursor)) => compose_text(&t, cursor),
+            WindowEvent::Ime(Ime::Disabled) => compose_text("", None),
             _ => {}
         }
     }
@@ -696,6 +718,19 @@ impl ApplicationHandler<Task> for App {
 }
 
 /// Sends the characters typed by the user.
+/// Shows text of an input method that is not yet committed. `cursor` is in bytes.
+fn compose_text(t: &str, cursor: Option<(usize, usize)>) {
+    let chars = |bytes: usize| t.char_indices().take_while(|(i, _)| *i < bytes).count();
+    if let Some(c) = ime_owner() {
+        text::set_composed_text(c, t, cursor.map(|(a, b)| (chars(a), chars(b))));
+    }
+}
+
+/// Component that uses input methods.
+fn ime_owner() -> Option<Component> {
+    focus::focus_owner().filter(|c| c.kind().is_text_component() && c.is_enabled() && c.prop("editable").as_bool() != Some(false) && c.kind() != Kind::PasswordField)
+}
+
 fn type_text(t: &str, mods: u32) {
     for ch in t.chars().filter(|c| !c.is_control()) {
         // the active window may have changed after the first character

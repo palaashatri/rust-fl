@@ -89,3 +89,57 @@ fn scrollable_width() {
         assert_eq!(width(400), sp.viewport().unwrap().width(), "{kind:?}");
     }
 }
+
+#[test]
+fn input_methods() {
+    use flatlaf::swing::text::{commit_composed_text, composed_text, set_composed_text};
+    let _lock = common::setup(false);
+    let c = Component::text_field("abc", 10);
+    let doc = c.document().unwrap();
+    doc.set_undo_enabled(true);
+    c.set_size(200, 30);
+
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let seen2 = seen.clone();
+    c.on_text_change(move |c| *seen2.borrow_mut() = composed_text(c));
+
+    // the selection is replaced
+    c.select(1, 2);
+    set_composed_text(c, "ni", Some((2, 2)));
+    assert_eq!((c.text(), composed_text(c), c.caret_position()), ("anic".into(), Some("ni".into()), 3));
+    set_composed_text(c, "ni hao", Some((0, 2)));
+    assert_eq!(seen.borrow().as_deref(), Some("ni hao"));
+    assert_eq!((c.text(), c.caret_position()), ("ani haoc".into(), 3));
+    let paint = || flatlaf::graphics::Image::paint(200, 30, |g| c.paint(g)).unwrap().encode_png().unwrap();
+    let composed = paint();
+    set_composed_text(c, "ni hao", Some((6, 6)));
+    assert_ne!(paint(), composed, "converted part is emphasized");
+
+    // commit
+    set_composed_text(c, "", None);
+    assert_eq!((c.text(), composed_text(c)), ("ac".into(), None));
+    c.replace_selection("\u{4f60}\u{597d}");
+    assert_eq!((c.text(), c.caret_position()), ("a\u{4f60}\u{597d}c".into(), 3));
+    // composed text is not part of the history
+    doc.undo();
+    assert_eq!(c.text(), "ac");
+    doc.undo();
+    assert_eq!(c.text(), "abc");
+
+    // the application changes the text
+    set_composed_text(c, "x", None);
+    c.set_text("new");
+    assert_eq!(composed_text(c), None);
+    set_composed_text(c, "", None);
+    assert_eq!(c.text(), "new");
+
+    // the text is kept if the component loses the focus
+    c.set_caret_position(3);
+    set_composed_text(c, "er", None);
+    commit_composed_text(c);
+    assert_eq!((c.text(), composed_text(c)), ("newer".into(), None));
+
+    c.set_editable(false);
+    set_composed_text(c, "x", None);
+    assert_eq!(c.text(), "newer");
+}

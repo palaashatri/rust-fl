@@ -84,7 +84,7 @@
 		"licenseFile": "DarkPurple.LICENSE.txt",
 		"pluginUrl": "https://plugins.jetbrains.com/plugin/12100-dark-purple-theme",
 		"sourceCodeUrl": "https://github.com/OlyaB/DarkPurpleTheme",
-		"sourceCodePath": "blob/master/src/DarkPurple.theme.json"
+		"sourceCodePath": "blob/master/resources/theme/DarkPurpleClassic.theme.json"
 	},
 	"Dracula.theme.json": {
 		"name": "Dracula",
@@ -230,7 +230,7 @@
 		"licenseFile": "one_dark.LICENSE.txt",
 		"pluginUrl": "https://plugins.jetbrains.com/plugin/11938-one-dark-theme",
 		"sourceCodeUrl": "https://github.com/one-dark/jetbrains-one-dark-theme",
-		"sourceCodePath": "blob/master/buildSrc/templates/oneDark.template.theme.json"
+		"sourceCodePath": "blob/master/src/main/resources/one_dark.theme.json"
 	},
 	"SolarizedDark.theme.json": {
 		"name": "Solarized Dark",

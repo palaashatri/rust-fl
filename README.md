@@ -120,8 +120,11 @@ Behaves differently:
   On Linux, Windows and macOS, CI runs the unit tests and a smoke test (`flatlaf-winit/examples/smoke.rs`)
   that opens windows, dialogs and popups and searches for them in screenshots.
   Further examples check maximized and translucent windows and native file dialogs. On macOS, it also uses the screen menu bar.
-  On Wayland, only a translucent window was tried, in a nested compositor.
-  Not tested on a screen: input methods, Windows 10, and snap layouts of Windows 11.
+  CI uses two versions of Windows: Server 2025 (user interface of Windows 11) and Server 2022 (Windows 10).
+- On Wayland, the demo (menus, dialogs, resizing) and translucent windows were tried in sway, and maximizing in weston.
+- Input methods were tried on X11 and Wayland with Fcitx and Pinyin (`flatlaf-winit/examples/input_method.rs`),
+  but not on Windows and macOS.
+- Snap layouts of Windows 11 were not tested on a screen.
 
 ```sh
 cargo test --workspace
