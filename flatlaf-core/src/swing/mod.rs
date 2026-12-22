@@ -13,6 +13,7 @@ pub mod internal_frame;
 pub mod layout;
 pub mod list;
 pub mod menu;
+pub mod mig_layout;
 pub mod option_pane;
 pub mod range;
 pub mod renderer;
