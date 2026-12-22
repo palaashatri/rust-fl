@@ -28,6 +28,7 @@ mod jide_oss_container;
 mod macos;
 mod menus;
 mod mnemonics;
+mod native_dialogs;
 mod native_window_border;
 mod option_pane;
 mod painting;
@@ -46,6 +47,9 @@ mod sub_menus;
 mod swingx;
 mod system_colors;
 mod system_file_chooser;
+mod system_file_chooser_linux;
+mod system_file_chooser_mac;
+mod system_file_chooser_windows;
 mod text_components;
 mod text_select_all_on_focus;
 mod tool_bar;
@@ -101,7 +105,10 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatSubMenusTest", sub_menus::FlatSubMenusTest::show),
     ("FlatSwingXTest", swingx::FlatSwingXTest::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
+    ("FlatSystemFileChooserLinuxTest", system_file_chooser_linux::FlatSystemFileChooserLinuxTest::show),
+    ("FlatSystemFileChooserMacTest", system_file_chooser_mac::FlatSystemFileChooserMacTest::show),
     ("FlatSystemFileChooserTest", system_file_chooser::FlatSystemFileChooserTest::show),
+    ("FlatSystemFileChooserWindowsTest", system_file_chooser_windows::FlatSystemFileChooserWindowsTest::show),
     ("FlatTextComponentsTest", text_components::FlatTextComponentsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),
     ("FlatToolBarTest", tool_bar::FlatToolBarTest::show),

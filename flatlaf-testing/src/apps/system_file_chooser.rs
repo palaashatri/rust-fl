@@ -292,7 +292,7 @@ impl FlatSystemFileChooserTest {
     }
 }
 
-type Show = Rc<dyn Fn(Option<Component>)>;
+pub(super) type Show = Rc<dyn Fn(Option<Component>)>;
 
 impl FlatSystemFileChooserTest {
     pub fn show(frame: &Rc<FlatTestFrame>) {
@@ -342,11 +342,11 @@ impl FlatSystemFileChooserTest {
     }
     fn open(&self) {
         let (chooser, output) = (self.configure_system_file_chooser(), self.output_field);
-        self.show_with_owner(Rc::new(move |owner| chooser.show_open_dialog(owner, move |c, approved| output_system_file_chooser(output, "Open", c, approved))));
+        show_with_owner(self.this, self.owner_frame_radio_button, self.owner_dialog_radio_button, Rc::new(move |owner| chooser.show_open_dialog(owner, move |c, approved| output_system_file_chooser(output, "Open", c, approved))));
     }
     fn save(&self) {
         let (chooser, output) = (self.configure_system_file_chooser(), self.output_field);
-        self.show_with_owner(Rc::new(move |owner| chooser.show_save_dialog(owner, move |c, approved| output_system_file_chooser(output, "Save", c, approved))));
+        show_with_owner(self.this, self.owner_frame_radio_button, self.owner_dialog_radio_button, Rc::new(move |owner| chooser.show_save_dialog(owner, move |c, approved| output_system_file_chooser(output, "Save", c, approved))));
     }
     fn swing_open(&self) {
         self.show_swing_file_chooser(FileDialogType::Open);
@@ -357,7 +357,7 @@ impl FlatSystemFileChooserTest {
     fn show_swing_file_chooser(&self, dialog_type: FileDialogType) {
         let (chooser, output) = (self.configure_swing_file_chooser(), self.output_field);
         chooser.set_file_dialog_type(dialog_type);
-        self.show_with_owner(Rc::new(move |owner| {
+        show_with_owner(self.this, self.owner_frame_radio_button, self.owner_dialog_radio_button, Rc::new(move |owner| {
             chooser.show_file_dialog(owner, move |c, approved| {
                 let files = c.selected_files();
                 let filter = c.file_filter().map(|f| f.description);
@@ -467,17 +467,6 @@ impl FlatSystemFileChooserTest {
         (self.file_type_index_slider.value().max(0) as usize).min(filter_count - 1)
     }
 
-    fn show_with_owner(&self, show: Show) {
-        let frame = self.this.window();
-        if self.owner_frame_radio_button.is_selected() {
-            show(frame);
-        } else if self.owner_dialog_radio_button.is_selected() {
-            show_dummy_modal_dialog(frame, show);
-        } else {
-            show(None);
-        }
-    }
-
     fn current_dir_changed(&self) {
         enable(self.current_dir_check_box, self.current_dir_field, self.current_dir_choose_button, "currentdir");
     }
@@ -579,7 +568,7 @@ fn append_output(output: Component, title: &str, approved: bool, directory: Opti
 
 //---- window events ----
 
-fn add_listeners(w: Component) {
+pub(super) fn add_listeners(w: Component) {
     let name = |w: Component| w.prop_str("title").unwrap_or_default();
     w.add_property_listener(Rc::new(move |w, property, _, new| {
         let event = match (property, new.as_bool()) {
@@ -598,7 +587,19 @@ fn add_listeners(w: Component) {
     window::on_closed(w, move |w| println!("WINDOW_CLOSED         source {}", name(w)));
 }
 
-//---- dummy modal dialog ----
+//---- owner ----
+
+/// Shows a file dialog that is owned by the window of a component, by another dialog, or has no owner.
+pub(super) fn show_with_owner(c: Component, owner_frame_radio_button: Component, owner_dialog_radio_button: Component, show: Show) {
+    let frame = c.window();
+    if owner_frame_radio_button.is_selected() {
+        show(frame);
+    } else if owner_dialog_radio_button.is_selected() {
+        show_dummy_modal_dialog(frame, show);
+    } else {
+        show(None);
+    }
+}
 
 /// Shows a modal dialog that owns the file dialog.
 fn show_dummy_modal_dialog(owner: Option<Component>, show: Show) {
