@@ -40,6 +40,7 @@ mod resources;
 mod rounded_scroll_pane;
 mod scaled_image_icon;
 mod sub_menus;
+mod swingx;
 mod system_colors;
 mod text_components;
 mod text_select_all_on_focus;
@@ -89,6 +90,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatRoundedScrollPaneTest", rounded_scroll_pane::FlatRoundedScrollPaneTest::show),
     ("FlatScaledImageIconTest", scaled_image_icon::show),
     ("FlatSubMenusTest", sub_menus::FlatSubMenusTest::show),
+    ("FlatSwingXTest", swingx::FlatSwingXTest::show),
     ("FlatSystemColorsTest", system_colors::FlatSystemColorsTest::show),
     ("FlatTextComponentsTest", text_components::FlatTextComponentsTest::show),
     ("FlatTextSelectAllOnFocusTest", text_select_all_on_focus::FlatTextSelectAllOnFocusTest::show),

@@ -4,15 +4,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use flatlaf::component_type;
-use flatlaf::laf::client_properties::{TEXT_FIELD_LEADING_COMPONENT, TEXT_FIELD_SHOW_CLEAR_BUTTON};
+use flatlaf::laf::client_properties::{TEXT_FIELD_LEADING_COMPONENT, TEXT_FIELD_TRAILING_COMPONENT};
 use flatlaf::ui::component::ListenerKind;
 use flatlaf::ui::event::{Event, KeyEventKind};
 use flatlaf::ui::timer::Timer;
 use flatlaf::{ui_manager, Component, Value};
 
-
 struct Data {
     button: Component,
+    clear_button: Component,
     recent: RefCell<Option<Vec<String>>>,
     /// text that was searched last
     last: RefCell<String>,
@@ -36,17 +36,27 @@ impl JXSearchField {
     pub fn new(prompt: &str) -> JXSearchField {
         let c = Component::text_field("", 0);
         c.put_client_property("JTextField.placeholderText", Value::str(prompt));
-        c.put_client_property(TEXT_FIELD_SHOW_CLEAR_BUTTON, Value::Bool(true));
-        let button = Component::button("");
-        button.put_client_property("JButton.buttonType", Value::str("toolBarButton"));
-        button.set_focusable(false);
+        let new_button = || {
+            let b = Component::button("");
+            b.put_client_property("JButton.buttonType", Value::str("toolBarButton"));
+            b.set_focusable(false);
+            b
+        };
+        let (button, clear_button) = (new_button(), new_button());
+        clear_button.set_visible(false);
         let f = JXSearchField::attach(
             c,
-            Data { button, recent: RefCell::default(), last: RefCell::default(), instant: Timer::new(), listeners: RefCell::default() },
+            Data { button, clear_button, recent: RefCell::default(), last: RefCell::default(), instant: Timer::new(), listeners: RefCell::default() },
         );
         f.update_icons();
         c.put_client_property(TEXT_FIELD_LEADING_COMPONENT, Value::Object(Rc::new(button)));
+        c.put_client_property(TEXT_FIELD_TRAILING_COMPONENT, Value::Object(Rc::new(clear_button)));
 
+        clear_button.on_action(move |_| {
+            if let Some(f) = JXSearchField::of(c) {
+                f.clear();
+            }
+        });
         button.on_action(move |_| {
             if let Some(f) = JXSearchField::of(c) {
                 if f.data.recent.borrow().as_ref().is_some_and(|r| !r.is_empty()) {
@@ -57,6 +67,7 @@ impl JXSearchField {
             }
         });
         c.on_text_change(move |c| {
+            clear_button.set_visible(!c.text().is_empty());
             if let Some(f) = JXSearchField::of(c) {
                 f.data.instant.start(DELAY, None, move || {
                     if let Some(f) = c.is_alive().then(|| JXSearchField::of(c)).flatten() {
@@ -79,8 +90,7 @@ impl JXSearchField {
                         true
                     }
                     "ESCAPE" if !c.text().is_empty() => {
-                        c.set_text("");
-                        f.search();
+                        f.clear();
                         true
                     }
                     _ => false,
@@ -90,15 +100,14 @@ impl JXSearchField {
         f
     }
 
+    fn clear(&self) {
+        self.component.set_text("");
+        self.search();
+    }
     fn update_icons(&self) {
-        let popup = self.data.recent.borrow().is_some();
-        let icon = |state: &str| {
-            let key = if popup { format!("SearchField.popup{state}Icon") } else { format!("SearchField.{}{}", if state.is_empty() { "icon".into() } else { state.to_lowercase() }, if state.is_empty() { "" } else { "Icon" }) };
-            ui_manager::get_icon(&key)
-        };
-        self.data.button.set_icon(icon(""));
-        self.data.button.set_prop("rolloverIcon", icon("Rollover").map_or(Value::Null, Value::Icon));
-        self.data.button.set_prop("pressedIcon", icon("Pressed").map_or(Value::Null, Value::Icon));
+        let prefix = if self.data.recent.borrow().is_some() { "popup" } else { "" };
+        set_icons(self.data.button, prefix);
+        set_icons(self.data.clear_button, "clear");
     }
 
     /// Adds a listener that is invoked with the text if it should be searched.
@@ -153,4 +162,15 @@ impl JXSearchField {
         popup.add(clear);
         popup.show_popup(c, 0, c.height());
     }
+}
+
+/// Sets the icons of a button, for example `SearchField.popupIcon` and `SearchField.popupRolloverIcon`.
+fn set_icons(button: Component, prefix: &str) {
+    let icon = |state: &str| {
+        let name = format!("{prefix}{state}Icon");
+        ui_manager::get_icon(&format!("SearchField.{}{}", name[..1].to_lowercase(), &name[1..]))
+    };
+    button.set_icon(icon(""));
+    button.set_prop("rolloverIcon", icon("Rollover").map_or(Value::Null, Value::Icon));
+    button.set_prop("pressedIcon", icon("Pressed").map_or(Value::Null, Value::Icon));
 }

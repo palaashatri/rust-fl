@@ -168,7 +168,8 @@ impl JXTaskPane {
             a.cancel();
         }
         self.data.content.set_visible(true);
-        if self.is_animated() && animator::use_animation() && self.component.is_showing() {
+        let showing = self.component.window().is_some() && self.component.is_showing();
+        if self.is_animated() && animator::use_animation() && showing {
             let (c, d) = (self.component, Rc::downgrade(&self.data));
             let d2 = d.clone();
             let update = move |f: f32| {
