@@ -17,6 +17,7 @@ use crate::laf::client_properties::{BUTTON_TYPE, BUTTON_TYPE_TOOLBAR_BUTTON, STY
 use crate::laf::input_maps;
 use crate::swing::button::{set_default_button, ButtonGroup};
 use crate::swing::constants::{BOTTOM, CENTER as CENTER_ALIGN, LEADING, TRAILING, VERTICAL};
+use crate::swing::dnd::{TransferData, TransferHandler};
 use crate::swing::file_chooser::{self as fc, model, text, FileDialogType, FileEntry, FileFilter, FileSelectionMode};
 use crate::swing::layout::{BorderLayout, BoxLayout, FnLayout, CENTER, LINE_END, LINE_START, NORTH, SOUTH};
 use crate::swing::list::{self, CellState, LAYOUT_VERTICAL_WRAP};
@@ -260,6 +261,17 @@ fn row_panel(vertical: bool) -> Component {
 
 //---- delegate ----
 
+/// Drags the selected files.
+struct FilesTransferHandler(Component);
+
+impl TransferHandler for FilesTransferHandler {
+    fn create_transferable(&self, _c: Component) -> Option<TransferData> {
+        let files = self.0.is_alive().then(|| self.0.selected_files()).filter(|f| !f.is_empty())?;
+        let text = files.iter().map(|f| f.to_string_lossy()).collect::<Vec<_>>().join("\n");
+        Some(TransferData { text: Some(text), object: Some(Rc::new(files)) })
+    }
+}
+
 impl FlatFileChooserUI {
     pub fn new() -> FlatFileChooserUI {
         FlatFileChooserUI::default()
@@ -343,6 +355,10 @@ impl FlatFileChooserUI {
         //---- files ----
 
         let (list, table) = (self.create_list(c), self.create_table(c));
+        for files in [list, table] {
+            files.set_prop("dragEnabled", m.drag.get());
+            files.set_transfer_handler(Some(Rc::new(FilesTransferHandler(c))));
+        }
         let files_panel = Component::panel(BorderLayout::new(0, 0));
         files_panel.set_preferred_size(Some(LIST_SIZE));
         let accessory_panel = Component::panel(BorderLayout::new(0, 0));

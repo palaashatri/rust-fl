@@ -149,6 +149,7 @@ pub(crate) struct ChooserModel {
     pub mode: Cell<FileSelectionMode>,
     pub multi: Cell<bool>,
     pub hidden_files: Cell<bool>,
+    pub drag: Cell<bool>,
     pub filters: RefCell<Vec<FileFilter>>,
     pub accept_all: Cell<bool>,
     pub filter: RefCell<Option<FileFilter>>,
@@ -175,6 +176,7 @@ pub(crate) fn init(c: Component) {
         mode: Cell::default(),
         multi: Cell::new(false),
         hidden_files: Cell::new(false),
+        drag: Cell::new(false),
         filters: RefCell::default(),
         accept_all: Cell::new(true),
         filter: RefCell::new(None),
@@ -365,9 +367,21 @@ impl Component {
         model(self).multi.set(v);
         ui::rebuild(self);
     }
+    pub fn is_show_hidden_files(self) -> bool {
+        model(self).hidden_files.get()
+    }
     pub fn set_show_hidden_files(self, v: bool) {
         model(self).hidden_files.set(v);
         self.rescan_current_directory();
+    }
+    pub fn is_file_drag_enabled(self) -> bool {
+        model(self).drag.get()
+    }
+    /// Whether files can be dragged from the file chooser to other components.
+    /// The transferred object is a `Vec<PathBuf>`; the text contains one path per line.
+    pub fn set_file_drag_enabled(self, v: bool) {
+        model(self).drag.set(v);
+        ui::rebuild(self);
     }
     /// Text of the approve button; `None` for the default text.
     pub fn set_approve_button_text(self, t: Option<&str>) {
@@ -386,6 +400,9 @@ impl Component {
             FileDialogType::Save => text("FileChooser.saveDialogTitleText"),
             FileDialogType::Custom => m.approve_text.borrow().clone().unwrap_or_default(),
         })
+    }
+    pub fn is_control_buttons_shown(self) -> bool {
+        model(self).control_buttons.get()
     }
     /// Whether the buttons to approve and cancel are shown.
     pub fn set_control_buttons_shown(self, v: bool) {
@@ -420,6 +437,19 @@ impl Component {
         }
         rescan_model(self);
         ui::rebuild(self);
+    }
+    /// Removes the filters with a description from the choosable filters.
+    pub fn remove_choosable_file_filter(self, description: &str) {
+        let m = model(self);
+        m.filters.borrow_mut().retain(|f| f.description != description);
+        if m.filter.borrow().as_ref().is_some_and(|f| f.description == description) {
+            *m.filter.borrow_mut() = self.choosable_file_filters().into_iter().next();
+        }
+        rescan_model(self);
+        ui::rebuild(self);
+    }
+    pub fn is_accept_all_file_filter_used(self) -> bool {
+        model(self).accept_all.get()
     }
     /// Whether the filter "All Files" is available.
     pub fn set_accept_all_file_filter_used(self, v: bool) {

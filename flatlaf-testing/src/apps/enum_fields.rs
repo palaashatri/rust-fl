@@ -44,7 +44,7 @@ pub fn init_enum_selector(selector: Component, values: &[&str], support_default:
     let Some(tool_bar) = selector.child(0) else { return };
     let group = ButtonGroup::new();
     for value in support_default.then_some(None).into_iter().chain(values.iter().copied().map(Some)) {
-        if value.is_some() {
+        if tool_bar.child_count() > 0 {
             tool_bar.add_separator();
         }
         let button = Component::toggle_button(value.unwrap_or(DEFAULT));
@@ -55,6 +55,15 @@ pub fn init_enum_selector(selector: Component, values: &[&str], support_default:
         group.add(button);
         button.set_selected(tool_bar.child_count() == 0);
         tool_bar.add(button);
+    }
+}
+
+/// Selects a value of a component created with [`enum_selector`]; `None` for `(default)`.
+pub fn set_selected_enum_button(selector: Component, value: Option<&str>) {
+    for button in selector.child(0).into_iter().flat_map(|t| t.children()) {
+        if button.kind() == Kind::ToggleButton && button.client_property(VALUE).as_str() == value {
+            button.set_selected(true);
+        }
     }
 }
 

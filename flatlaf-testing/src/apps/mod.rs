@@ -16,6 +16,7 @@ mod disabled_icons;
 mod draw_string;
 mod enum_fields;
 mod extras;
+mod file_chooser;
 mod focus_lost;
 mod fonts;
 mod frame;
@@ -69,6 +70,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatDisabledIconsTest", disabled_icons::FlatDisabledIconsTest::show),
     ("FlatDrawStringTest", draw_string::FlatDrawStringTest::show),
     ("FlatExtrasTest", extras::FlatExtrasTest::show),
+    ("FlatFileChooserTest", file_chooser::FlatFileChooserTest::show),
     ("FlatFocusLostTest", focus_lost::FlatFocusLostTest::show),
     ("FlatFontsTest", fonts::FlatFontsTest::show),
     ("FlatHtmlTest", html::FlatHtmlTest::show),
