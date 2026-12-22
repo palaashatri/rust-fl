@@ -310,7 +310,7 @@ impl FlatSliderUI {
         if pos <= start {
             return if ascending { r.min } else { r.max };
         }
-        if pos > start + len - 1 || (pos == start + len - 1) {
+        if pos >= start + len - 1 {
             return if ascending { r.max } else { r.min };
         }
         let d = ((pos - start) as f64 * ((r.max as f64 - r.min as f64) / len as f64) + 0.5).floor() as i32;

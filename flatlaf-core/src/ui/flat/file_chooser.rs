@@ -530,7 +530,7 @@ impl FlatFileChooserUI {
 
         let sorter = Rc::new(RowSorter::new());
         let entry = |v: &Value| v.as_object::<FileEntry>().map(|e| (e.size, e.modified));
-        sorter.set_comparator(0, Rc::new(|a, b| table::compare(a, b)));
+        sorter.set_comparator(0, Rc::new(table::compare));
         sorter.set_comparator(1, Rc::new(move |a, b| entry(a).map(|e| e.0).cmp(&entry(b).map(|e| e.0))));
         sorter.set_comparator(2, Rc::new(move |a, b| entry(a).map(|e| e.1).cmp(&entry(b).map(|e| e.1))));
         // directories are always shown before files

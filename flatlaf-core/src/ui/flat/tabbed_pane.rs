@@ -1817,9 +1817,9 @@ impl FlatTabbedPaneUI {
                     y2 = y2.min(v.bottom() as f32);
                 }
                 let gap = if is_horizontal(placement) {
-                    (x2 > x1).then(|| (x1, if placement == TOP { y } else { y + h - csh }, x2 - x1, csh))
+                    (x2 > x1).then_some((x1, if placement == TOP { y } else { y + h - csh }, x2 - x1, csh))
                 } else {
-                    (y2 > y1).then(|| (if placement == LEFT { x } else { x + w - csh }, y1, csh, y2 - y1))
+                    (y2 > y1).then_some((if placement == LEFT { x } else { x + w - csh }, y1, csh, y2 - y1))
                 };
                 if let Some((gx, gy, gw, gh)) = gap {
                     path.append_rect(gx, gy, gw, gh);

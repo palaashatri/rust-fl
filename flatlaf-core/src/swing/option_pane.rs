@@ -120,6 +120,13 @@ impl Component {
         *model(self).message.borrow_mut() = Some(message.into());
         ui::rebuild(self);
     }
+    pub fn message(self) -> Message {
+        model(self).message.borrow().clone().unwrap_or(Message::List(Vec::new()))
+    }
+    /// Whether the user can enter or select a value.
+    pub fn wants_input(self) -> bool {
+        self.prop_bool("wantsInput")
+    }
     /// Sets the options that the user can choose from; `None` for the buttons of the option type.
     pub fn set_options(self, options: Option<Vec<Message>>, initial: Option<usize>) {
         let m = model(self);

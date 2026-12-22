@@ -131,9 +131,7 @@ fn position_adjustment(parent: i32, child: i32, at: i32) -> i32 {
         0
     } else if at > 0 && child <= parent {
         -at + parent - child
-    } else if at >= 0 && child >= parent {
-        -at
-    } else if at <= 0 && child <= parent {
+    } else if at >= 0 && child >= parent || at <= 0 && child <= parent {
         -at
     } else if at < 0 && child >= parent {
         -at + parent - child

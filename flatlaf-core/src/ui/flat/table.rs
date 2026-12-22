@@ -356,7 +356,7 @@ impl ComponentUI for FlatTableUI {
         let mut row = t.row_count();
         let mut y = h;
         while y < vh {
-            if row % 2 != 0 {
+            if !row.is_multiple_of(2) {
                 let r = Rectangle::new(x, y, w, rh);
                 if is_file_list(t) {
                     g.fill_rect(r.x, r.y, r.width, r.height);

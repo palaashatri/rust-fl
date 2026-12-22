@@ -360,7 +360,7 @@ impl FlatTitlePane {
             let l = self.button_panel.convert_point(Point::new(0, 0), self.root_pane);
             let s = self.button_panel.size();
             let r = Rectangle::new(l.x, l.y, s.width, s.height);
-            if self.root_pane.client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS).as_object::<Rectangle>().as_deref() == Some(&r) {
+            if self.root_pane.client_property(cp::FULL_WINDOW_CONTENT_BUTTONS_BOUNDS).as_object::<Rectangle>() == Some(&r) {
                 return;
             }
             Value::Object(Rc::new(r))

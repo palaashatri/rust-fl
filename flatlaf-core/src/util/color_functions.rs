@@ -155,13 +155,7 @@ pub fn apply_functions(color: Color, functions: &[ColorFunction]) -> Color {
 }
 
 pub fn clamp(value: f32) -> f32 {
-    if value < 0.0 {
-        0.0
-    } else if value > 100.0 {
-        100.0
-    } else {
-        value
-    }
+    value.clamp(0.0, 100.0)
 }
 
 fn clamp1(value: f32) -> f32 {

@@ -268,7 +268,7 @@ fn color_components() {
     assert_eq!(c.chooser_color(), Color::from_rgb_u32(0xff6699));
     assert_eq!(n.get(), 1);
     assert_eq!(values(1)[1..], [60, 100, 0]);
-    let code = descendants(c).into_iter().filter(|x| x.kind() == Kind::FormattedTextField && x.prop_int("columns") == 6).last().unwrap();
+    let code = descendants(c).into_iter().filter(|x| x.kind() == Kind::FormattedTextField && x.prop_int("columns") == 6).next_back().unwrap();
     assert_eq!(code.text(), "ff6699");
     code.set_text("00ff00");
     assert_eq!(c.chooser_color(), Color::from_rgb_u32(0x00ff00));

@@ -91,7 +91,7 @@ impl ColorModel {
             ColorModel::Cmyk => v[4],
         }
     }
-    fn from_color(self, c: Color) -> Values {
+    fn values_of(self, c: Color) -> Values {
         let [r, g, b, a] = [c.r, c.g, c.b, c.a].map(|v| v as f32 / 255.0);
         let (max, min) = (r.max(g).max(b), r.min(g).min(b));
         match self {
@@ -423,7 +423,7 @@ impl ModelPanel {
         let panel = Rc::new(ModelPanel {
             chooser,
             model: m,
-            values: Cell::new(m.from_color(chooser.chooser_color())),
+            values: Cell::new(m.values_of(chooser.chooser_color())),
             selected: Cell::new(0),
             rows: RefCell::default(),
             code: Cell::new(None),
@@ -463,7 +463,7 @@ impl ModelPanel {
             };
             let slider = Component::slider(HORIZONTAL, 0, *max, 0);
             let spinner = Component::spinner(Rc::new(NumberModel::int(0, Some(0), Some(*max), 1)));
-            if let Some(f) = spinner.spinner_editor().and_then(|e| crate::swing::spinner::editor_text_field(e)) {
+            if let Some(f) = spinner.spinner_editor().and_then(crate::swing::spinner::editor_text_field) {
                 // all spinners have the same width
                 f.set_prop("columns", 3);
             }
@@ -684,7 +684,7 @@ impl ModelPanel {
         let Some(f) = self.code.get().filter(|f| f.is_alive()) else { return };
         if let Some(c) = HexFormatter.string_to_value(&f.text()).and_then(|v| v.as_int()) {
             let alpha = self.chooser.chooser_color().a;
-            self.values.set(self.model.from_color(Color::from_rgb_u32(c as u32).with_alpha(alpha)));
+            self.values.set(self.model.values_of(Color::from_rgb_u32(c as u32).with_alpha(alpha)));
             self.update_components(false);
             self.chooser.set_chooser_color(self.model.to_color(&self.values.get()));
         }
@@ -698,7 +698,7 @@ impl ModelPanel {
     fn color_changed(&self, c: Color) {
         // keep values (e.g. hue of gray colors) if they represent the color
         if self.model.to_color(&self.values.get()) != c {
-            self.values.set(self.model.from_color(c));
+            self.values.set(self.model.values_of(c));
             self.update();
         }
     }
@@ -928,7 +928,7 @@ mod tests {
     #[test]
     fn color_models() {
         let c = Color::from_rgb_u32(0x336699);
-        let ints = |m: ColorModel| m.components().iter().enumerate().map(|(i, x)| (m.from_color(c)[i] * x.1 as f32) as i32).collect::<Vec<_>>();
+        let ints = |m: ColorModel| m.components().iter().enumerate().map(|(i, x)| (m.values_of(c)[i] * x.1 as f32) as i32).collect::<Vec<_>>();
         assert_eq!(ints(ColorModel::Hsv), [210, 66, 60, 0]);
         assert_eq!(ints(ColorModel::Hsl), [210, 50, 40, 0]);
         assert_eq!(ints(ColorModel::Rgb), [51, 102, 153, 255]);
@@ -936,7 +936,7 @@ mod tests {
         for rgb in [0u32, 0xffffff, 0x336699, 0xff0000, 0x00ff80, 0x123456, 0x808080] {
             let c = Color::from_rgb_u32(rgb).with_alpha(51);
             for m in ColorModel::ALL {
-                assert_eq!(m.to_color(&m.from_color(c)), c, "{m:?}");
+                assert_eq!(m.to_color(&m.values_of(c)), c, "{m:?}");
             }
         }
     }

@@ -219,6 +219,7 @@ pub fn create_active_value(active: &ActiveValue) -> Value {
         ActiveValue::ScaledFloat(v) => Value::Float(ui_scale::scale_f(*v)),
         ActiveValue::ScaledInsets(v) => Value::Insets(ui_scale::scale_insets(*v)),
         ActiveValue::ScaledDimension(v) => Value::Dimension(ui_scale::scale_dimension(*v)),
+        ActiveValue::Fn(f) => (f.0)(),
         ActiveValue::UserScaleFactor => Value::Float(ui_scale::user_scale_factor()),
     }
 }

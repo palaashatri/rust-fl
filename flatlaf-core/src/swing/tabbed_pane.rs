@@ -45,11 +45,15 @@ pub struct Tab {
 
 impl Tab {
     pub fn new(title: &str, component: Component) -> Tab {
+        Tab { component: Some(component), ..Tab::without_component(title) }
+    }
+    /// A tab that has no content.
+    pub fn without_component(title: &str) -> Tab {
         Tab {
             title: Some(title.to_string()),
             icon: None,
             disabled_icon: None,
-            component: Some(component),
+            component: None,
             tab_component: None,
             tooltip: None,
             foreground: None,

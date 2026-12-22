@@ -277,7 +277,7 @@ impl FlatOptionPaneUI {
                 for line in s.split('\n').map(|l| l.trim_end_matches('\r')) {
                     if line.is_empty() {
                         let p = self.panel("OptionPane.break", BorderLayout::new(0, 0));
-                        p.set_preferred_size(Some(Dimension::new(1, p.font_or_default().size() as i32 + 2)));
+                        p.set_preferred_size(Some(Dimension::new(1, p.font_or_default().size() + 2)));
                         body.add(p);
                     } else {
                         self.add_message(body, &Message::Text(line.to_string()), max);

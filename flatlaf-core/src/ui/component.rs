@@ -396,12 +396,14 @@ impl Component {
         if let Some(p) = self.parent().filter(|p| p.is_alive()) {
             p.remove(self);
         }
+        self.fire_property_change("disposed", &Value::Bool(false), &Value::Bool(true));
+        // UI delegates may access children that they have added
+        if let Some(ui) = self.ui() {
+            ui.uninstall_ui(self);
+        }
         for ch in self.children() {
             self.remove(ch);
             ch.dispose();
-        }
-        if let Some(ui) = self.ui() {
-            ui.uninstall_ui(self);
         }
         crate::swing::dispose_component(self);
         ARENA.with(|a| {
@@ -411,6 +413,15 @@ impl Component {
             slot.gen = slot.gen.wrapping_add(1);
         });
         FREE.with(|f| f.borrow_mut().push(self.idx));
+    }
+
+    /// Invokes a function when this component is destroyed.
+    pub fn on_dispose(self, f: impl Fn() + 'static) {
+        self.add_property_listener(Rc::new(move |_, name, _, _| {
+            if name == "disposed" {
+                f();
+            }
+        }));
     }
 
     pub fn is_alive(self) -> bool {

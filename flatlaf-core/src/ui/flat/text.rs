@@ -699,3 +699,20 @@ impl ComponentUI for FlatTextAreaUI {
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dispose_password_field_with_reveal_button() {
+        crate::laf::themes::FlatLightLaf::setup();
+        let p = Component::panel(crate::swing::layout::FlowLayout::centered());
+        let c = Component::password_field("secret", 10);
+        c.put_client_property(STYLE, "showRevealButton: true");
+        assert!(c.child_count() > 0);
+        p.add(c);
+        p.dispose();
+        assert!(!c.is_alive());
+    }
+}

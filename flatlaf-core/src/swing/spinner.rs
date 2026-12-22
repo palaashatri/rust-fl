@@ -70,6 +70,12 @@ pub struct NumberModel {
     integer: bool,
 }
 
+impl Default for NumberModel {
+    fn default() -> Self {
+        NumberModel::int(0, None, None, 1)
+    }
+}
+
 impl NumberModel {
     pub fn int(value: i32, min: Option<i32>, max: Option<i32>, step: i32) -> NumberModel {
         NumberModel { value: Cell::new(value as f64), min: min.map(f64::from), max: max.map(f64::from), step: step as f64, integer: true }
@@ -85,7 +91,7 @@ impl NumberModel {
         }
     }
     fn number(v: &Value) -> Option<f64> {
-        v.as_object::<f64>().copied().or_else(|| match v {
+        v.as_object::<f64>().copied().or(match v {
             Value::Int(i) => Some(*i as f64),
             Value::Float(f) => Some(*f as f64),
             _ => None,
@@ -462,7 +468,7 @@ mod tests {
         assert_eq!(format_decimal(1234567.0, 3, true), "1,234,567");
         assert_eq!(format_decimal(-0.5, 3, true), "-0.5");
         assert_eq!(format_decimal(-0.0001, 3, true), "0");
-        assert_eq!(format_decimal(2.7182, 3, true), "2.718");
+        assert_eq!(format_decimal(3.7182, 3, true), "3.718");
         let m = NumberModel::int(9, Some(0), Some(10), 1);
         assert_eq!(m.next_value(), Some(Value::Int(10)));
         assert_eq!(m.columns(), 2);

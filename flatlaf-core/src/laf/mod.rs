@@ -478,7 +478,7 @@ fn preferred_family(families: &[String]) -> Option<String> {
         if f.ends_with(" semibold") || f.ends_with("-medium") {
             return preferred_semibold_font_family();
         }
-        if f == "monospaced" {
+        if f.eq_ignore_ascii_case("monospaced") {
             return preferred_monospaced_font_family();
         }
     }

@@ -26,8 +26,12 @@ impl Font {
     pub const SERIF: &'static str = "Serif";
     pub const MONOSPACED: &'static str = "Monospaced";
 
+    pub const LOGICAL_FAMILIES: [&'static str; 5] = ["Dialog", "DialogInput", "Monospaced", "SansSerif", "Serif"];
+
     pub fn new(family: &str, style: i32, size: f32) -> Font {
-        Font { family: Rc::from(family), style, size }
+        // logical font families of Java (names are case-insensitive)
+        let logical = Font::LOGICAL_FAMILIES.iter().find(|f| f.eq_ignore_ascii_case(family));
+        Font { family: Rc::from(logical.copied().unwrap_or(family)), style, size }
     }
 
     pub fn family(&self) -> &str {

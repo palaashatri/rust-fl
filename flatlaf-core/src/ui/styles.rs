@@ -460,14 +460,14 @@ style_fields! {
         "trackColor" track_color: Option<UIColor> = ui_manager::get_ui_color("Slider.trackColor"),
         "thumbColor" thumb_color: Option<UIColor> = ui_manager::get_ui_color("Slider.thumbColor"),
         "thumbBorderColor" thumb_border_color: Option<UIColor> = ui_manager::get_ui_color("Slider.thumbBorderColor"),
-        "focusedColor" focused_color: Option<UIColor> = ui_manager::get_ui_color("Slider.focusedColor").or_else(|| None),
+        "focusedColor" focused_color: Option<UIColor> = ui_manager::get_ui_color("Slider.focusedColor").or(None),
         "focusedThumbBorderColor" focused_thumb_border_color: Option<UIColor> = ui_manager::get_ui_color("Slider.focusedThumbBorderColor").or_else(|| ui_manager::get_ui_color("Component.focusedBorderColor")),
         "hoverThumbColor" hover_thumb_color: Option<UIColor> = ui_manager::get_ui_color("Slider.hoverThumbColor"),
         "pressedThumbColor" pressed_thumb_color: Option<UIColor> = ui_manager::get_ui_color("Slider.pressedThumbColor"),
         "disabledTrackColor" disabled_track_color: Option<UIColor> = ui_manager::get_ui_color("Slider.disabledTrackColor"),
         "disabledThumbColor" disabled_thumb_color: Option<UIColor> = ui_manager::get_ui_color("Slider.disabledThumbColor"),
         "disabledThumbBorderColor" disabled_thumb_border_color: Option<UIColor> = ui_manager::get_ui_color("Slider.disabledThumbBorderColor").or_else(|| ui_manager::get_ui_color("Component.disabledBorderColor")),
-        "tickColor" tick_color: Option<UIColor> = ui_manager::get_ui_color("Slider.tickColor").or_else(|| None),
+        "tickColor" tick_color: Option<UIColor> = ui_manager::get_ui_color("Slider.tickColor").or(None),
     }
 }
 

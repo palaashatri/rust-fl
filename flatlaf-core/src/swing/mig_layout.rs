@@ -258,12 +258,15 @@ impl Lc {
             let ok = match key.as_str() {
                 "insets" | "ins" => {
                     let p = platform();
-                    let side = |v: f32| Some(vec![Unit::Pixel(v * ui_scale::user_scale_factor())]);
-                    let v = match arg {
-                        Some("dialog") => side(p[3]),
-                        Some("panel") => side(p[4]),
-                        _ => args.iter().map(|a| Unit::parse(a)).collect(),
-                    };
+                    let side = |v: f32| Some(Unit::Pixel(v * ui_scale::user_scale_factor()));
+                    let v: Option<Vec<Unit>> = args
+                        .iter()
+                        .map(|a| match *a {
+                            "dialog" => side(p[3]),
+                            "panel" => side(p[4]),
+                            _ => Unit::parse(a),
+                        })
+                        .collect();
                     // missing sides use the last value
                     lc.insets = v.filter(|v| !v.is_empty()).map(|v| std::array::from_fn(|i| v[i.min(v.len() - 1)]));
                     lc.insets.is_some()
@@ -341,8 +344,7 @@ fn parse_dims(s: &str) -> Vec<DimC> {
         return vec![DimC::default()];
     }
     let mut gap = None;
-    loop {
-        let Some(i) = rest.find('[') else { break };
+    while let Some(i) = rest.find('[') {
         let before = rest[..i].trim().trim_matches(',');
         if !before.is_empty() {
             gap = Bound::parse(before, true);
@@ -1356,6 +1358,9 @@ impl MigLayout {
 }
 
 impl LayoutManager for MigLayout {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
     fn preferred_layout_size(&self, p: Component) -> Dimension {
         self.size(p, PREF)
     }

@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use super::clipboard;
 use super::constants::*;
+use super::html::HtmlView;
 use super::document::{Align, CharStyle, Document, DocumentEvent, ParagraphStyle};
 use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
@@ -37,6 +38,7 @@ style_fields! {
         "disabledTextColor" disabled_text_color: Option<crate::defaults::value::UIColor> = None,
         "echoChar" echo_char: i32 = 0,
         "focusAccelerator" focus_accelerator: i32 = 0,
+        "contentType" content_type: Option<String> = None,
     }
 }
 
@@ -47,6 +49,19 @@ pub trait Formatter {
     /// Whether the text may be typed (e.g. only digits).
     fn accepts(&self, _text: &str) -> bool {
         true
+    }
+}
+
+/// Formatter that accepts any text.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DefaultFormatter;
+
+impl Formatter for DefaultFormatter {
+    fn string_to_value(&self, s: &str) -> Option<Value> {
+        Some(Value::str(s))
+    }
+    fn value_to_string(&self, v: &Value) -> String {
+        crate::swing::renderer::value_text(v)
     }
 }
 
@@ -674,6 +689,9 @@ pub fn view_to_model(c: Component, x: i32, y: i32) -> usize {
 
 /// Preferred size of the text plus insets (`BasicTextUI.getPreferredSize()`).
 pub fn basic_preferred_size(c: Component) -> Dimension {
+    if let Some(v) = html_view(c) {
+        return html_preferred_size(c, &v);
+    }
     let i = c.insets();
     let wrap = wrap_mode(c);
     let (w, h) = (c.width(), c.height());
@@ -690,6 +708,9 @@ pub fn basic_preferred_size(c: Component) -> Dimension {
 
 /// Minimum size (`BasicTextUI.getMinimumSize()`).
 pub fn basic_minimum_size(c: Component) -> Dimension {
+    if let Some(v) = html_view(c) {
+        return Dimension::new(v.minimum_width + c.insets().width(), html_preferred_size(c, &v).height);
+    }
     let d = basic_preferred_size(c);
     if c.kind().is_text_field() {
         if c.is_left_to_right() {
@@ -736,12 +757,40 @@ pub fn baseline(c: Component, w: i32, h: i32) -> i32 {
     }
 }
 
+//---- HTML ----
+
+/// View of editor and text panes whose property `contentType` is `text/html`.
+/// Such panes display HTML text, but do not support selecting and editing it.
+pub fn html_view(c: Component) -> Option<Rc<HtmlView>> {
+    if !matches!(c.kind(), Kind::EditorPane | Kind::TextPane) || !c.prop_str("contentType").is_some_and(|t| t.starts_with("text/html")) {
+        return None;
+    }
+    c.font().map(|f| HtmlView::of(&c.text(), &f))
+}
+
+/// Preferred size of HTML text, which depends on the width of the component.
+fn html_preferred_size(c: Component, v: &HtmlView) -> Dimension {
+    let i = c.insets();
+    let w = c.width() - i.width();
+    if w > 0 && w < v.width {
+        let w = w.max(v.minimum_width);
+        return Dimension::new(w + i.width(), v.height_for_width(w) + i.height());
+    }
+    Dimension::new(v.width + i.width(), v.height + i.height())
+}
+
 //---- painting ----
 
 /// Paints selection, text and caret (`BasicTextUI.paintSafely()`).
 pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let Some(s) = state(c) else { return };
     let Some(p) = c.props::<TextProps>() else { return };
+    if let Some(v) = html_view(c) {
+        let i = c.insets();
+        let r = Rectangle::new(i.left, i.top, c.width() - i.width(), c.height() - i.height());
+        let fg = if c.is_enabled() { c.foreground() } else { p.disabled_text_color.color() };
+        return v.paint(g, r, fg.unwrap_or(crate::Color::BLACK), c.is_enabled());
+    }
     let er = editor_rect(c);
     if er.width <= 0 || er.height <= 0 {
         return;
@@ -1381,6 +1430,7 @@ pub fn perform_action(c: Component, action: &str) -> bool {
 pub fn handle_event(c: Component, e: &Event) -> bool {
     let Some(s) = state(c) else { return false };
     match e {
+        Event::Key(_) | Event::Mouse(_) if html_view(c).is_some() => false,
         Event::Mouse(m) => handle_mouse(c, &s, m),
         Event::Key(k) => handle_key(c, k),
         Event::Focus(f) => {

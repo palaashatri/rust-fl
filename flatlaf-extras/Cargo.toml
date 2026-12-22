@@ -10,3 +10,6 @@ flatlaf.workspace = true
 resvg.workspace = true
 tiny-skia.workspace = true
 indexmap.workspace = true
+
+[lints]
+workspace = true

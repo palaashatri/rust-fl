@@ -173,6 +173,10 @@ pub trait LayoutManager: Any {
     fn type_name(&self) -> &'static str {
         std::any::type_name::<Self>()
     }
+    /// Allows access to the concrete layout manager.
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
     fn add_layout_component(&self, _parent: Component, _c: Component, _constraints: Option<&Value>) {}
     fn remove_layout_component(&self, _parent: Component, _c: Component) {}
     fn preferred_layout_size(&self, parent: Component) -> Dimension;

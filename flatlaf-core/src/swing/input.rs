@@ -230,6 +230,22 @@ pub fn mouse_left(w: Component) {
     })
 }
 
+thread_local! {
+    static MODIFIERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Modifiers of the last key or mouse button event.
+pub fn current_modifiers() -> u32 {
+    MODIFIERS.get()
+}
+
+/// Names of the modifier keys that were pressed in the last event, e.g. `Ctrl+Shift`.
+pub fn current_modifiers_text() -> String {
+    let m = current_modifiers();
+    let names = [(modifiers::META, "Meta"), (modifiers::CTRL, "Ctrl"), (modifiers::ALT, "Alt"), (modifiers::SHIFT, "Shift"), (modifiers::ALT_GRAPH, "Alt Graph")];
+    names.iter().filter(|(k, _)| m & k != 0).map(|(_, n)| *n).collect::<Vec<_>>().join("+")
+}
+
 /// A mouse button was pressed.
 pub fn mouse_pressed(w: Component, p: Point, b: MouseButton, mods: u32) {
     mouse_pressed_at(w, p, b, mods, Instant::now());
@@ -237,6 +253,7 @@ pub fn mouse_pressed(w: Component, p: Point, b: MouseButton, mods: u32) {
 
 /// Same as [`mouse_pressed`] for an event that has occurred at the given time.
 pub fn mouse_pressed_at(w: Component, p: Point, b: MouseButton, mods: u32, time: Instant) {
+    MODIFIERS.set(mods);
     STATE.with(|s| {
         event::set_mouse_location(Some((w, p)));
         s.buttons.set(s.buttons.get() | button_mask(b));
@@ -301,6 +318,7 @@ fn is_mac_popup_trigger(b: MouseButton, mods: u32) -> bool {
 
 /// A mouse button was released.
 pub fn mouse_released(w: Component, p: Point, b: MouseButton, mods: u32) {
+    MODIFIERS.set(mods);
     STATE.with(|s| {
         event::set_mouse_location(Some((w, p)));
         s.buttons.set(s.buttons.get() & !button_mask(b));
@@ -380,6 +398,7 @@ pub fn cursor(w: Component) -> Cursor {
 /// Dispatches a key event to the focused component and processes key bindings of
 /// the window. Returns `true` if the event was consumed.
 pub fn key_event(w: Component, e: &KeyEvent) -> bool {
+    MODIFIERS.set(e.modifiers);
     if blocked(w) {
         return false;
     }

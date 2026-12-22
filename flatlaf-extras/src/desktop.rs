@@ -113,6 +113,31 @@ pub fn invoke(action: Action, respond: impl Fn(bool) + 'static) -> bool {
     }
 }
 
+/// Opens a web page in the default browser (`Desktop.browse()`).
+/// Only URLs with the schemes `http`, `https`, `mailto` and `file` are accepted.
+pub fn browse(url: &str) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    use std::process::{Command, Stdio};
+
+    let scheme = url.split_once(':').map(|s| s.0.to_ascii_lowercase()).unwrap_or_default();
+    if !["http", "https", "mailto", "file"].contains(&scheme.as_str()) || url.chars().any(|c| c.is_control()) {
+        return Err(Error::new(ErrorKind::InvalidInput, format!("invalid URL '{url}'")));
+    }
+    let mut c = if cfg!(target_os = "macos") {
+        Command::new("open")
+    } else if cfg!(windows) {
+        let mut c = Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    } else {
+        Command::new("xdg-open")
+    };
+    let mut child = c.arg(url).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+    // avoid zombie processes
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

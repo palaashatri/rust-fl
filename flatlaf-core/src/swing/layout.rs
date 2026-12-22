@@ -165,6 +165,10 @@ impl FlowLayout {
     pub fn new(align: FlowAlign, hgap: i32, vgap: i32) -> Rc<FlowLayout> {
         Rc::new(FlowLayout { align, hgap, vgap })
     }
+    /// Default layout of panels (centered, gap 5).
+    pub fn centered() -> Rc<FlowLayout> {
+        FlowLayout::new(FlowAlign::Center, 5, 5)
+    }
     fn size(&self, p: Component, f: SizeFn) -> Dimension {
         let mut d = Dimension::default();
         for (n, c) in visible_children(p).into_iter().enumerate() {
@@ -450,6 +454,12 @@ impl Component {
     pub fn glue() -> Component {
         let m = i16::MAX as i32;
         Component::filler(Dimension::default(), Dimension::default(), Dimension::new(m, m))
+    }
+    pub fn horizontal_glue() -> Component {
+        Component::filler(Dimension::default(), Dimension::default(), Dimension::new(i16::MAX as i32, 0))
+    }
+    pub fn vertical_glue() -> Component {
+        Component::filler(Dimension::default(), Dimension::default(), Dimension::new(0, i16::MAX as i32))
     }
     pub fn horizontal_strut(w: i32) -> Component {
         Component::filler(Dimension::new(w, 0), Dimension::new(w, 0), Dimension::new(w, i16::MAX as i32))

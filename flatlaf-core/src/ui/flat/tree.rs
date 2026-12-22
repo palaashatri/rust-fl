@@ -61,7 +61,7 @@ impl FlatTreeUI {
         let drop_row = drop_location(c).is_some_and(|d| d.index.is_none() && d.node == r.node);
 
         // paint alternating row background
-        if let Some(col) = self.s.alternate_row_color.color().filter(|_| row % 2 != 0) {
+        if let Some(col) = self.s.alternate_row_color.color().filter(|_| !row.is_multiple_of(2)) {
             g.set_color(col);
             let arc = scale_f(self.s.selection_arc.get() as f32 / 2.0);
             fuu::paint_selection(g, 0, b.y, c.width(), b.height, self.insets(), arc, arc, arc, arc, 0);

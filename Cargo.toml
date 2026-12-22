@@ -12,6 +12,7 @@ members = [
     "flatlaf-jide-oss",
     "flatlaf-testing",
     "flatlaf-winit",
+    "flatlaf-demo",
 ]
 
 [workspace.package]
@@ -32,6 +33,7 @@ flatlaf-intellij-themes = { path = "flatlaf-intellij-themes" }
 flatlaf-swingx = { path = "flatlaf-swingx" }
 flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
 flatlaf-winit = { path = "flatlaf-winit" }
+flatlaf-demo = { path = "flatlaf-demo" }
 indexmap = "2"
 tiny-skia = "0.12"
 resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }
@@ -44,3 +46,10 @@ winit = "0.30"
 softbuffer = "0.4"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+
+[workspace.lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+needless_range_loop = "allow"
+large_enum_variant = "allow"
+new_without_default = "allow"

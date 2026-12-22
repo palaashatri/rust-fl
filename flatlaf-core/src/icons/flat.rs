@@ -934,6 +934,19 @@ fn internal_frame_restore() -> FlatIcon {
 #[derive(Debug)]
 pub struct FlatTabbedPaneCloseIcon(FlatTabbedPaneCloseIconStyle);
 
+impl Default for FlatTabbedPaneCloseIcon {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FlatTabbedPaneCloseIcon {
+    /// Creates an icon that uses the current UI defaults.
+    pub fn new() -> FlatTabbedPaneCloseIcon {
+        FlatTabbedPaneCloseIcon(FlatTabbedPaneCloseIconStyle::new())
+    }
+}
+
 impl Icon for FlatTabbedPaneCloseIcon {
     fn icon_width(&self) -> i32 {
         scaled_size(16, self.0.scale.get())
@@ -963,7 +976,7 @@ impl Icon for FlatTabbedPaneCloseIcon {
     }
     styleable_icon!(Self, |s| [&s.0 as &dyn StyleFields], {
         let _ = s;
-        FlatTabbedPaneCloseIcon(FlatTabbedPaneCloseIconStyle::new())
+        FlatTabbedPaneCloseIcon::new()
     });
 }
 
@@ -1301,7 +1314,7 @@ pub(crate) fn register_classes() {
         "FlatInternalFrameIconifyIcon" => internal_frame_iconify(),
         "FlatInternalFrameMaximizeIcon" => internal_frame_maximize(),
         "FlatInternalFrameRestoreIcon" => internal_frame_restore(),
-        "FlatTabbedPaneCloseIcon" => FlatTabbedPaneCloseIcon(FlatTabbedPaneCloseIconStyle::new()),
+        "FlatTabbedPaneCloseIcon" => FlatTabbedPaneCloseIcon::new(),
         "FlatTreeClosedIcon" => tree_closed(),
         "FlatTreeCollapsedIcon" => tree_expand_icon(false),
         "FlatTreeExpandedIcon" => tree_expand_icon(true),

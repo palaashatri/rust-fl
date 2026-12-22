@@ -565,6 +565,7 @@ impl App {
             WindowEvent::ScaleFactorChanged { .. } => {
                 self.natives[i].pixmap = None;
                 input::window_moved(w);
+                w.fire_property_change("scaleFactor", &flatlaf::Value::Null, &flatlaf::Value::Float(self.natives[i].window.scale_factor() as f32));
                 w.repaint();
             }
             WindowEvent::ThemeChanged(t) => {

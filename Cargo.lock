@@ -569,6 +569,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "flatlaf-demo"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+ "flatlaf-extras",
+ "flatlaf-fonts-inter",
+ "flatlaf-fonts-jetbrains-mono",
+ "flatlaf-fonts-roboto",
+ "flatlaf-fonts-roboto-mono",
+ "flatlaf-intellij-themes",
+ "flatlaf-winit",
+]
+
+[[package]]
 name = "flatlaf-extras"
 version = "3.8.0"
 dependencies = [

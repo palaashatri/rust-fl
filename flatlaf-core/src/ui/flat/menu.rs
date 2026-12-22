@@ -301,7 +301,7 @@ impl FlatMenuItemUI {
         }
         self.arrow_icon.0.borrow().clone()
     }
-    fn from_menu_bar<T>(&self, c: Component, f: impl FnOnce(&FlatMenuBarUIStyle) -> Option<T>) -> Option<T> {
+    fn menu_bar_style<T>(&self, c: Component, f: impl FnOnce(&FlatMenuBarUIStyle) -> Option<T>) -> Option<T> {
         with_ui::<FlatMenuBarUI, _>(c.parent()?, |ui| f(&ui.s)).flatten()
     }
 
@@ -449,7 +449,7 @@ impl FlatMenuItemUI {
         }
         // paint hover background of top level menus
         if c.is_top_level_menu() && self.is_hover(c) {
-            let bg = self.from_menu_bar(c, |s| s.hover_background.get()).or_else(|| self.menu_bar.hover_background.clone());
+            let bg = self.menu_bar_style(c, |s| s.hover_background.get()).or_else(|| self.menu_bar.hover_background.clone());
             if is_underline_selection() {
                 if let Some(bg) = self.derive_background(c, bg) {
                     g.set_color(bg);
@@ -467,16 +467,16 @@ impl FlatMenuItemUI {
         let mut arc = self.r.selection_arc.get();
         if c.is_top_level_menu() {
             if !self.is_hover(c) {
-                bg = self.from_menu_bar(c, |s| s.selection_background.get()).or_else(|| self.menu_bar.selection_background.clone()).or(bg);
+                bg = self.menu_bar_style(c, |s| s.selection_background.get()).or_else(|| self.menu_bar.selection_background.clone()).or(bg);
             }
             // get insets from menu bar
             let embedded = window::root_pane(c).is_some_and(|rp| window::is_window_root_pane(rp) && window::menu_bar(rp) == c.parent() && window::is_menu_bar_embedded(rp));
             insets = if embedded {
-                self.from_menu_bar(c, |s| s.selection_embedded_insets.get()).or(self.menu_bar.selection_embedded_insets)
+                self.menu_bar_style(c, |s| s.selection_embedded_insets.get()).or(self.menu_bar.selection_embedded_insets)
             } else {
-                self.from_menu_bar(c, |s| s.selection_insets.get()).or(self.menu_bar.selection_insets)
+                self.menu_bar_style(c, |s| s.selection_insets.get()).or(self.menu_bar.selection_insets)
             };
-            arc = self.from_menu_bar(c, |s| Some(s.selection_arc.get()).filter(|a| *a != -1)).unwrap_or(self.menu_bar.selection_arc);
+            arc = self.menu_bar_style(c, |s| Some(s.selection_arc.get()).filter(|a| *a != -1)).unwrap_or(self.menu_bar.selection_arc);
         }
         let Some(bg) = self.derive_background(c, bg) else { return };
         let arc = scale_f(arc as f32 / 2.0);
@@ -489,10 +489,10 @@ impl FlatMenuItemUI {
         let mut color = self.r.underline_selection_color.get();
         let mut height = self.r.underline_selection_height.get();
         if c.is_top_level_menu() {
-            bg = self.from_menu_bar(c, |s| s.underline_selection_background.get()).or_else(|| self.menu_bar.underline_selection_background.clone()).or(bg);
-            color = self.from_menu_bar(c, |s| s.underline_selection_color.get()).or_else(|| self.menu_bar.underline_selection_color.clone()).or(color);
+            bg = self.menu_bar_style(c, |s| s.underline_selection_background.get()).or_else(|| self.menu_bar.underline_selection_background.clone()).or(bg);
+            color = self.menu_bar_style(c, |s| s.underline_selection_color.get()).or_else(|| self.menu_bar.underline_selection_color.clone()).or(color);
             height = self
-                .from_menu_bar(c, |s| Some(s.underline_selection_height.get()).filter(|h| *h != -1))
+                .menu_bar_style(c, |s| Some(s.underline_selection_height.get()).filter(|h| *h != -1))
                 .or(Some(self.menu_bar.underline_selection_height).filter(|h| *h != -1))
                 .unwrap_or(height);
         }
@@ -733,7 +733,7 @@ impl ComponentUI for FlatMenuItemUI {
         let fg = if top { c.parent().and_then(|p| p.foreground()) } else { c.foreground() };
         let sel = self.base.selection_foreground.get();
         let sel = if top && !underline {
-            self.from_menu_bar(c, |s| s.selection_foreground.get()).or_else(|| self.menu_bar.selection_foreground.clone()).or(sel)
+            self.menu_bar_style(c, |s| s.selection_foreground.get()).or_else(|| self.menu_bar.selection_foreground.clone()).or(sel)
         } else {
             sel
         };

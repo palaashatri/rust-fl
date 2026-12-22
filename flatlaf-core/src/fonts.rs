@@ -52,16 +52,33 @@ fn with_db<R>(f: impl FnOnce(&mut FontSystem) -> R) -> R {
     f(&mut sys)
 }
 
+/// Asks fontconfig for the font family that is used for a generic family.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn fontconfig_family(generic: &str) -> Option<String> {
+    if std::env::var_os("FLATLAF_NO_SYSTEM_FONTS").is_some() {
+        return None;
+    }
+    let out = std::process::Command::new("fc-match").args(["-f", "%{family[0]}", generic]).output().ok()?;
+    String::from_utf8(out.stdout).ok().filter(|s| out.status.success() && !s.is_empty())
+}
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+fn fontconfig_family(_generic: &str) -> Option<String> {
+    None
+}
+
 fn configure_generic_families(db: &mut fontdb::Database) {
     let has = |db: &fontdb::Database, name: &str| db.faces().any(|f| f.families.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)));
-    let pick = |db: &fontdb::Database, candidates: &[&str]| candidates.iter().find(|c| has(db, c)).map(|s| s.to_string());
-    if let Some(f) = pick(db, &["Segoe UI", "Helvetica Neue", "Cantarell", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Ubuntu", "Arial", "Inter", "FreeSans"]) {
+    let pick = |db: &fontdb::Database, generic: &str, candidates: &[&str]| {
+        fontconfig_family(generic).filter(|f| has(db, f)).or_else(|| candidates.iter().find(|c| has(db, c)).map(|s| s.to_string()))
+    };
+    if let Some(f) = pick(db, "sans-serif", &["Segoe UI", "Helvetica Neue", "Cantarell", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Ubuntu", "Arial", "Inter", "FreeSans"]) {
         db.set_sans_serif_family(f);
     }
-    if let Some(f) = pick(db, &["Times New Roman", "Noto Serif", "DejaVu Serif", "Liberation Serif", "FreeSerif"]) {
+    if let Some(f) = pick(db, "serif", &["Times New Roman", "Noto Serif", "DejaVu Serif", "Liberation Serif", "FreeSerif"]) {
         db.set_serif_family(f);
     }
-    if let Some(f) = pick(db, &["Consolas", "Menlo", "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono", "JetBrains Mono", "FreeMono", "Courier New"]) {
+    if let Some(f) = pick(db, "monospace", &["Consolas", "Menlo", "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono", "JetBrains Mono", "FreeMono", "Courier New"]) {
         db.set_monospace_family(f);
     }
 }
@@ -126,6 +143,7 @@ pub fn family_exists(family: &str) -> bool {
 pub fn available_families() -> Vec<String> {
     with_db(|sys| {
         let mut v = lazy_families();
+        v.extend(crate::util::font::Font::LOGICAL_FAMILIES.map(str::to_string));
         for (id, family) in face_families(&sys.db) {
             v.push(legacy_face(sys, id).map_or(family, |l| l.family));
         }

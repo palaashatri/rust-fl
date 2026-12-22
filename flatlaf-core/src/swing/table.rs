@@ -808,7 +808,7 @@ pub fn configure_default_renderer(r: Component, t: Component, value: &Value, st:
     } else {
         let mut background = t.background();
         if t.background_prop().is_replaceable() || crate::ui::styling::is_styled(t, "background") {
-            if let Some(c) = ui_manager::get_color("Table.alternateRowColor").filter(|_| row % 2 != 0) {
+            if let Some(c) = ui_manager::get_color("Table.alternateRowColor").filter(|_| !row.is_multiple_of(2)) {
                 background = Some(c);
             }
         }

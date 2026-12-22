@@ -100,7 +100,7 @@ impl FlatListUI {
         let insets = self.s.selection_insets.get().map(scale_insets);
         // paint alternating rows
         if let Some(col) = self.s.alternate_row_color.color() {
-            if row % 2 != 0 && c.name().as_deref() != Some("ComboBox.list") {
+            if !row.is_multiple_of(2) && c.name().as_deref() != Some("ComboBox.list") {
                 g.set_color(col);
                 fuu::paint_selection(g, r.x, r.y, r.width, r.height, insets, arc, arc, arc, arc, 0);
             }

@@ -447,7 +447,7 @@ impl Scrollable for ListScrollable {
     fn unit_increment(&self, c: Component, visible: Rectangle, orientation: i32, direction: i32) -> i32 {
         let v = orientation == VERTICAL;
         if !v && c.prop_int("layoutOrientation") == LAYOUT_VERTICAL {
-            return c.font().map(|f| f.size() as i32).unwrap_or(1);
+            return c.font().map(|f| f.size()).unwrap_or(1);
         }
         let Some(i) = location_to_index(c, visible.location()) else { return 0 };
         let Some(r) = cell_bounds(c, i) else { return 0 };

@@ -1629,9 +1629,11 @@ impl HtmlView {
     /// Returns the (cached) view for a text; `None` if the text is not HTML.
     /// Like in Swing, HTML text is always laid out from left to right.
     pub fn get(text: &str, font: &Font) -> Option<Rc<HtmlView>> {
-        if !is_html(text) {
-            return None;
-        }
+        is_html(text).then(|| HtmlView::of(text, font))
+    }
+
+    /// Returns the (cached) view for HTML text, which does not need to start with `<html>`.
+    pub fn of(text: &str, font: &Font) -> Rc<HtmlView> {
         let key = Key { text: text.to_string(), font: font.clone(), link: ui_manager::get_color("Component.linkColor") };
         let cached = VIEWS.with(|v| {
             let mut v = v.borrow_mut();
@@ -1641,8 +1643,8 @@ impl HtmlView {
             v.push(e.clone());
             Some(e.1)
         });
-        if cached.is_some() {
-            return cached;
+        if let Some(view) = cached {
+            return view;
         }
         let view = Rc::new(HtmlView::new(text, font, true));
         VIEWS.with(|v| {
@@ -1652,7 +1654,7 @@ impl HtmlView {
             }
             v.push((key, view.clone()));
         });
-        Some(view)
+        view
     }
 
     /// Returns the view for the text of a component.

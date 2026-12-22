@@ -261,6 +261,21 @@ pub fn set_dialog_decoration_style(d: Component, style: i32) {
     }
 }
 
+/// Changes whether the title bar of a window is painted by the look and feel.
+pub fn set_decorated(w: Component, decorated: bool) {
+    let style = match (decorated, w.kind()) {
+        (false, _) => decoration::NONE,
+        (true, Kind::Dialog) => decoration::PLAIN_DIALOG,
+        _ => decoration::FRAME,
+    };
+    w.set_prop("undecorated", decorated);
+    if let Some(rp) = root_pane(w) {
+        rp.set_prop("windowDecorationStyle", style);
+        rp.revalidate();
+        rp.repaint();
+    }
+}
+
 pub(crate) fn init_root_pane(c: Component) {
     let m = Rc::new(RootPaneModel::default());
     c.set_model(m.clone());
