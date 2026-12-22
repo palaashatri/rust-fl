@@ -2,15 +2,12 @@ name: dbg
 on: { push: { branches: [claude/snap-debug] } }
 jobs:
   w:
-    strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, fonts: '"Segoe UI" "Tahoma" "Arial" "Consolas" "Courier New"' }, { os: macos-latest, fonts: '"Helvetica Neue" "Arial" "Menlo" "Lucida Grande" ".SF NS Text" ".AppleSystemUIFont"' }, { os: ubuntu-latest, fonts: '"DejaVu Sans" "Liberation Sans"' } ] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-latest] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
-        run: |
-          export PATH="$JAVA_HOME_17_X64/bin:$JAVA_HOME_17_arm64/bin:$PATH"; java -version 2>&1 | sed 's/^/RES /'
-          [ "$RUNNER_OS" = Linux ] && sudo apt-get install -y fonts-dejavu fonts-liberation >/dev/null
-          javac -d dbg dbg/W.java && java -Djava.awt.headless=true -cp dbg W ${{ matrix.fonts }}
-          cargo run -q -p flatlaf --example zz_widths w_java.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.os }}", path: w_java.txt }
+      - run: |
+          export PATH="$JAVA_HOME_17_arm64/bin:$PATH"
+          python3 -m venv v; v/bin/pip -q install fonttools
+          v/bin/python dbg/sf.py
+          javac -d dbg dbg/A.java && java -Djava.awt.headless=true -cp dbg A
