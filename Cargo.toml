@@ -2,6 +2,11 @@
 resolver = "2"
 members = [
     "flatlaf-core",
+    "flatlaf-fonts/flatlaf-fonts-inter",
+    "flatlaf-fonts/flatlaf-fonts-jetbrains-mono",
+    "flatlaf-fonts/flatlaf-fonts-roboto",
+    "flatlaf-fonts/flatlaf-fonts-roboto-mono",
+    "flatlaf-intellij-themes",
     "flatlaf-swingx",
     "flatlaf-jide-oss",
     "flatlaf-testing",
@@ -17,6 +22,11 @@ authors = ["rust-fl contributors"]
 
 [workspace.dependencies]
 flatlaf = { path = "flatlaf-core" }
+flatlaf-fonts-inter = { path = "flatlaf-fonts/flatlaf-fonts-inter" }
+flatlaf-fonts-jetbrains-mono = { path = "flatlaf-fonts/flatlaf-fonts-jetbrains-mono" }
+flatlaf-fonts-roboto = { path = "flatlaf-fonts/flatlaf-fonts-roboto" }
+flatlaf-fonts-roboto-mono = { path = "flatlaf-fonts/flatlaf-fonts-roboto-mono" }
+flatlaf-intellij-themes = { path = "flatlaf-intellij-themes" }
 flatlaf-swingx = { path = "flatlaf-swingx" }
 flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
 flatlaf-winit = { path = "flatlaf-winit" }
@@ -24,6 +34,7 @@ indexmap = "2"
 tiny-skia = "0.12"
 fontdue = "0.9"
 fontdb = "0.24"
+ttf-parser = "0.25"
 png = "0.18"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 winit = "0.30"

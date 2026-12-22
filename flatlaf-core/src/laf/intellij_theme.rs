@@ -47,13 +47,14 @@ impl IntelliJTheme {
 
     /// Creates a look and feel for this theme (port of `IntelliJTheme.createLaf()`).
     pub fn create_laf(self) -> FlatLaf {
-        self.create_laf_with_class("com.formdev.flatlaf.IntelliJTheme$ThemeLaf", &[])
+        let name = self.name.clone();
+        self.create_laf_with_class(&name, "com.formdev.flatlaf.IntelliJTheme$ThemeLaf", &[])
     }
 
-    /// Creates a look and feel with a specific class name (used by the bundled IntelliJ themes,
+    /// Creates a look and feel with a specific name and class name (used by the bundled IntelliJ themes,
     /// e.g. `com.formdev.flatlaf.intellijthemes.FlatArcIJTheme`). `extra_classes` are additional
     /// classes whose properties are loaded after `IntelliJTheme$ThemeLaf`.
-    pub fn create_laf_with_class(self, class_name: &str, extra_classes: &[&str]) -> FlatLaf {
+    pub fn create_laf_with_class(self, name: &str, class_name: &str, extra_classes: &[&str]) -> FlatLaf {
         let dark = self.dark;
         let mut classes: Vec<String> = vec![
             "FlatLaf".into(),
@@ -62,8 +63,7 @@ impl IntelliJTheme {
             "IntelliJTheme$ThemeLaf".into(),
         ];
         classes.extend(extra_classes.iter().map(|s| s.to_string()));
-        let name = self.name.clone();
-        FlatLaf::new_with_source(&name, class_name, dark, classes, ThemeSource::IntelliJ(Rc::new(self)))
+        FlatLaf::new_with_source(name, class_name, dark, classes, ThemeSource::IntelliJ(Rc::new(self)))
     }
 
     /// Parses JSON text and sets the theme as current look and feel.

@@ -478,6 +478,42 @@ dependencies = [
  "indexmap",
  "png",
  "tiny-skia 0.12.0",
+ "ttf-parser",
+]
+
+[[package]]
+name = "flatlaf-fonts-inter"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+]
+
+[[package]]
+name = "flatlaf-fonts-jetbrains-mono"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+]
+
+[[package]]
+name = "flatlaf-fonts-roboto"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+]
+
+[[package]]
+name = "flatlaf-fonts-roboto-mono"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+]
+
+[[package]]
+name = "flatlaf-intellij-themes"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
 ]
 
 [[package]]
@@ -499,6 +535,11 @@ name = "flatlaf-testing"
 version = "3.8.0"
 dependencies = [
  "flatlaf",
+ "flatlaf-fonts-inter",
+ "flatlaf-fonts-jetbrains-mono",
+ "flatlaf-fonts-roboto",
+ "flatlaf-fonts-roboto-mono",
+ "flatlaf-intellij-themes",
  "flatlaf-jide-oss",
  "flatlaf-swingx",
 ]

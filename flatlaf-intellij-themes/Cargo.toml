@@ -1,0 +1,9 @@
+[package]
+name = "flatlaf-intellij-themes"
+description = "FlatLaf add-on that bundles many popular open-source 3rd party themes from JetBrains Plugins Repository"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true

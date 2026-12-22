@@ -8,5 +8,10 @@ license.workspace = true
 
 [dependencies]
 flatlaf.workspace = true
+flatlaf-fonts-inter.workspace = true
+flatlaf-fonts-jetbrains-mono.workspace = true
+flatlaf-fonts-roboto.workspace = true
+flatlaf-fonts-roboto-mono.workspace = true
+flatlaf-intellij-themes.workspace = true
 flatlaf-swingx.workspace = true
 flatlaf-jide-oss.workspace = true

@@ -15,7 +15,9 @@ Based on FlatLaf 3.8, Apache License 2.0.
 | File and color chooser, titled border | `flatlaf-core` | done |
 | Native windows, popups, clipboard, keyboard and mouse input (replaces AWT and `flatlaf-natives`) | `flatlaf-winit` | done; run `cargo run -p flatlaf-winit --example hello` |
 | SwingX / JIDE add-ons | `flatlaf-swingx`, `flatlaf-jide-oss` | UI defaults only |
-| IntelliJ themes pack, fonts, extras, demo, theme editor | - | not yet ported |
+| IntelliJ themes pack (46 themes) | `flatlaf-intellij-themes` | done, all UI defaults verified against upstream |
+| Fonts: Inter, JetBrains Mono, Roboto, Roboto Mono | `flatlaf-fonts/*` | done |
+| Extras, demo, theme editor | - | not yet ported |
 
 ## Verification
 

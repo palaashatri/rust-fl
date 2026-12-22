@@ -101,7 +101,7 @@ pub struct Report {
 
 /// Java implementation details without counterpart in Rust.
 fn skip_reason(key: &str, value: &str) -> Option<&'static str> {
-    if key == "AATextInfoPropertyKey" || key == "List.cellRenderer" {
+    if key == "AATextInfoPropertyKey" || key == "Text-specific" || key == "List.cellRenderer" {
         return Some("internal Swing object");
     }
     if value.contains("sun.swing.ImageIconUIResource") || value.contains("ImageIconUIResource") {
@@ -140,7 +140,10 @@ pub fn compare(dump: &Dump, defaults: &UIDefaults) -> Report {
             r.compared += 1;
             match uim::get(key) {
                 Value::Border(b) => {
-                    let c = flatlaf::ui::Component::new_raw(flatlaf::ui::Kind::Panel);
+                    let c = flatlaf::ui::Component::new_raw(match class {
+                        "com.formdev.flatlaf.ui.FlatScrollPaneBorder" => flatlaf::ui::Kind::ScrollPane,
+                        _ => flatlaf::ui::Kind::Panel,
+                    });
                     let i = b.border_insets(c);
                     if insets_or_size != [i.top, i.left, i.bottom, i.right] {
                         r.errors.push(format!("{key}: expected {v}, got insets {i}"));
@@ -203,6 +206,8 @@ fn matches(v: &str, items: &[String], actual: &Value) -> bool {
             if c.color.a != 255 {
                 hex.push_str(&format!("{:02x}", c.color.a));
             }
+            // "resolved color / static color" if derived from another color
+            let first = v.split_once(" / ").map_or(first, |(_, s)| s.split_whitespace().next().unwrap_or(""));
             if first != hex {
                 return false;
             }
