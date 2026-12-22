@@ -1,0 +1,80 @@
+# frame | name | F(rame), D(ialog), R(oot pane without decorations) | size | title | client properties of root pane | flags
+frame|frame|F|300,100|A frame||
+frame|frame-inactive|F|300,100|A frame||inactive
+frame|frame-icon|F|300,100|A frame||icon
+frame|frame-icon-beside|F|300,100|A frame||icon,ui:TitlePane.showIconBesideTitle=true
+frame|frame-long|F|200,100|A frame with a very long title that does not fit||icon
+frame|frame-tiny|F|110,100|A frame with a long title||icon
+frame|frame-center|F|300,100|A frame||icon,ui:TitlePane.centerTitle=true
+frame|frame-center-long|F|300,100|A frame with a centered title||icon,ui:TitlePane.centerTitle=true
+frame|frame-rtl|F|300,100|A frame||icon,rtl
+frame|frame-noresize|F|300,100|A frame||noresize
+frame|frame-max|F|300,100|A frame||icon,max
+frame|frame-max-lowbuttons|F|300,100|A frame||icon,max,ui:TitlePane.buttonMaximizedHeight=18
+frame|frame-noclose|F|300,100|A frame|JRootPane.titleBarShowClose=false|
+frame|frame-nomax|F|300,100|A frame|JRootPane.titleBarShowMaximize=false|
+frame|frame-noiconify|F|300,100|A frame|JRootPane.titleBarShowIconify=false|
+frame|frame-notitle|F|300,100|A frame|JRootPane.titleBarShowTitle=false|icon
+frame|frame-noicon|F|300,100|A frame|JRootPane.titleBarShowIcon=false|icon
+frame|frame-colors|F|300,100|A frame|JRootPane.titleBarBackground=#aaffaa;JRootPane.titleBarForeground=#0000ff|
+frame|frame-height|F|300,100|A frame|JRootPane.titleBarHeight=50|icon
+frame|frame-small|F|300,100|A frame|Window.style=small|icon
+frame|frame-menu|F|400,100|A frame||icon,menu
+frame|frame-menu-inactive|F|400,100|A frame||icon,menu,inactive
+frame|frame-menu-tiny|F|200,100|A frame||icon,menu
+frame|frame-menu-rtl|F|400,100|A frame||icon,menu,rtl
+frame|frame-menu-glue|F|500,100|A frame||icon,menu,glue
+frame|frame-menu-glue-tiny|F|250,100|A frame||icon,menu,glue
+frame|frame-menu-glue-rtl|F|500,100|A frame||icon,menu,glue,rtl
+frame|frame-menu-not-embedded|F|400,100|A frame|JRootPane.menuBarEmbedded=false|icon,menu
+frame|frame-menu-not-embedded-not-unified|F|400,100|A frame|JRootPane.menuBarEmbedded=false|icon,menu,ui:TitlePane.unifiedBackground=false
+frame|frame-menu-not-unified|F|400,100|A frame||icon,menu,ui:TitlePane.unifiedBackground=false
+frame|frame-border|F|300,100|A frame||icon,ui:TitlePane.borderColor=#ff0000
+frame|frame-border-menu|F|300,100|A frame||icon,menu,ui:TitlePane.borderColor=#ff0000
+frame|frame-full-content|F|300,100|A frame|FlatLaf.fullWindowContent=true|icon,placeholder
+frame|frame-full-content-menu|F|400,100|A frame|FlatLaf.fullWindowContent=true|icon,menu
+frame|dialog|D|300,100|A dialog||icon
+frame|dialog-inactive|D|300,100|A dialog||icon,inactive
+frame|dialog-noicon|D|300,100|A dialog||icon,ui:TitlePane.showIconInDialogs=false
+frame|dialog-menu|D|300,100|A dialog||icon,menu
+frame|root|R|300,100|A frame||
+frame|root-menu|R|300,100|A frame||menu
+frame|root-border|R|300,100|A frame||ui:TitlePane.borderColor=#ff0000
+frame|root-border-menu|R|300,100|A frame||menu,ui:TitlePane.borderColor=#ff0000
+# iframe | name | size | title | style | flags
+iframe|iframe|250,100|Internal frame||all,selected
+iframe|iframe-inactive|250,100|Internal frame||all
+iframe|iframe-pref||Internal frame||all,selected
+iframe|iframe-plain|250,100|Internal frame||selected
+iframe|iframe-close|250,100|Internal frame||closable,selected
+iframe|iframe-icon|250,100|Internal frame||all,selected,icon
+iframe|iframe-long|200,100|Internal frame with a very long title||all,selected,icon
+iframe|iframe-rtl|250,100|Internal frame||all,selected,icon,rtl
+iframe|iframe-max|250,100|Internal frame||all,selected,max
+iframe|iframe-menu|250,100|Internal frame||all,selected,menu
+iframe|iframe-style|250,100|Internal frame|activeBorderColor: #f00; borderLineWidth: 3; borderMargins: 10,12,14,16; dropShadowPainted: false|all,selected
+iframe|iframe-style-shadow|250,100|Internal frame|activeDropShadowColor: #00f; activeDropShadowInsets: 12,12,12,12; activeDropShadowOpacity: 0.9; borderMargins: 12,12,12,12|all,selected
+iframe|iframe-iconified|250,150|Internal frame||all,iconified
+# option | name | message type | option type | message ("/": line break, ",": array, "@": component) | options | flags
+option|option|-1|-1|A plain message||
+option|option-error|0|-1|An error||
+option|option-info|1|-1|Some information||
+option|option-warning|2|2|A warning||
+option|option-question|3|1|Do you want to save the changes?||
+option|option-yesno|3|0|Do you want to save the changes?||
+option|option-lines|1|2|First line/Second line, which is longer/Third line||
+option|option-array|1|2|First,Second/Third,@button||
+option|option-options|1|1|Choose an option|One,Two,A longer option||
+option|option-options-initial|1|1|Choose an option|One,Two,A longer option|initial
+option|option-input|3|2|Enter a value||input
+option|option-input-text|3|2|Enter a value||inputtext
+option|option-input-combo|3|2|Choose a value||inputcombo
+option|option-input-list|3|2|Choose a value||inputlist
+option|option-rtl|3|1|Do you want to save the changes?||rtl
+option|option-input-rtl|3|2|Enter a value||input,rtl
+option|option-maxchars|1|2|A long message that does not fit into a single line of an option pane||maxchars
+option|option-icon|1|0|With an icon||icon
+option|option-mac|3|1|Do you want to save the changes?||ui:OptionPane.isYesLast=true
+option|option-left|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=2
+option|option-center|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=0
+option|option-samesize|1|1|Choose an option|One,Two,A longer option|ui:OptionPane.sameSizeButtons=false

@@ -115,6 +115,9 @@ pub(crate) fn recent_component(next: Component, current: Component) -> Option<Co
 }
 
 impl ComponentUI for FlatToolBarUI {
+    fn is_title_bar_caption_at(&self, _c: Component, _x: i32, _y: i32) -> Option<Option<bool>> {
+        Some(None)
+    }
     fn install_ui(&self, c: Component) {
         install_border(c, "ToolBar.");
         install_colors_and_font(c, "ToolBar.");

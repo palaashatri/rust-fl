@@ -229,7 +229,7 @@ pub fn set_default_button(root: Component, b: Option<Component>) {
 pub fn default_button(root: Component) -> Option<Component> {
     root.client_property(DEFAULT_BUTTON).as_object::<DefaultButton>().map(|d| d.0)
 }
-fn default_button_of(c: Component) -> Option<Component> {
+pub(crate) fn default_button_of(c: Component) -> Option<Component> {
     let mut p = Some(c);
     while let Some(x) = p {
         if let Some(b) = default_button(x) {
@@ -285,7 +285,7 @@ pub fn button_group(b: Component) -> Option<ButtonGroup> {
 
 //---- behavior (BasicButtonListener) ----
 
-fn release(c: Component) {
+pub(crate) fn release(c: Component) {
     let fire = c.is_armed() && c.is_pressed();
     c.set_pressed(false);
     c.set_armed(false);

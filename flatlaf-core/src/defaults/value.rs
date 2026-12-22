@@ -155,8 +155,9 @@ pub enum ActiveValue {
 }
 
 /// A value in UI defaults.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub enum Value {
+    #[default]
     Null,
     Bool(bool),
     Char(char),

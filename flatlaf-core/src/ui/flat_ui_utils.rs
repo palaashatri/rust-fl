@@ -237,8 +237,8 @@ pub fn active_window() -> Option<Component> {
 pub fn is_in_active_window(c: Component) -> bool {
     let active = active_window();
     if active.is_none() {
-        // no windowing layer (e.g. offscreen rendering): treat as active
-        return true;
+        // without windowing layer (e.g. offscreen rendering) treat as active
+        return crate::swing::window::host().is_none();
     }
     let w = c.window();
     w == active || (w.is_some() && w.and_then(|w| w.client_property("__flatlaf.windowOwner").as_object::<Component>().copied()) == active)

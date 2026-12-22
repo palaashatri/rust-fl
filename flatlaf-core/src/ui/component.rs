@@ -226,7 +226,24 @@ pub struct ComponentData {
     /// Owner of the popup.
     pub popup_owner: Option<Component>,
     pub old_style_values: Option<StyleMap>,
+    pub ui_factory: Option<UIFactoryFn>,
+    pub size_filter: Option<SizeFilter>,
 }
+
+/// The size to compute in a [`SizeFilter`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SizeKind {
+    Preferred,
+    Minimum,
+    Maximum,
+}
+
+/// Modifies the preferred, minimum or maximum size computed by the delegate or layout manager
+/// (instead of overriding `getPreferredSize()` etc.).
+pub type SizeFilter = Rc<dyn Fn(Component, SizeKind, Dimension) -> Dimension>;
+
+/// Creates the delegate of a component.
+pub type UIFactoryFn = Rc<dyn Fn(Component) -> Rc<dyn ComponentUI>>;
 
 /// Listener for actions, changes and selections.
 pub type Listener = Rc<dyn Fn(Component)>;
@@ -335,6 +352,8 @@ impl Component {
             is_popup: false,
             popup_owner: None,
             old_style_values: None,
+            ui_factory: None,
+            size_filter: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
         ARENA.with(|a| {
@@ -366,12 +385,14 @@ impl Component {
         if !self.is_alive() {
             return;
         }
-        for ch in self.children() {
-            ch.dispose();
-        }
-        // cell renderers may be attached to a list that no longer exists
+        // remove from window before disposing any descendant because listeners may access them
+        // (cell renderers may be attached to a list that no longer exists)
         if let Some(p) = self.parent().filter(|p| p.is_alive()) {
             p.remove(self);
+        }
+        for ch in self.children() {
+            self.remove(ch);
+            ch.dispose();
         }
         if let Some(ui) = self.ui() {
             ui.uninstall_ui(self);
@@ -449,8 +470,19 @@ impl Component {
         self.repaint();
     }
 
+    /// Lets the component always use the delegates created by the given function
+    /// (instead of overriding `JComponent.updateUI()`).
+    pub fn set_ui_factory(self, f: impl Fn(Component) -> Rc<dyn ComponentUI> + 'static) {
+        self.with_mut(|d| d.ui_factory = Some(Rc::new(f)));
+        self.update_ui();
+    }
+
     /// `JComponent.updateUI()`: creates the UI delegate from the UI defaults.
     pub fn update_ui(self) {
+        if let Some(f) = self.with(|d| d.ui_factory.clone()) {
+            self.set_ui(Some(f(self)));
+            return;
+        }
         // delegates of components without class ID are managed by their parent
         if self.ui_class_id().is_empty() {
             return;
@@ -525,7 +557,23 @@ impl Component {
         if let Some(ui) = self.ui() {
             ui.component_added(self, child);
         }
+        if self.window().is_some() {
+            child.fire_ancestor_change(Some(self));
+        }
         self.invalidate();
+    }
+
+    /// Notifies the component and its descendants that they were added to or removed from a window.
+    fn fire_ancestor_change(self, parent: Option<Component>) {
+        let none = Value::Null;
+        let v = parent.map_or(Value::Null, |p| Value::Object(Rc::new(p)));
+        let (old, new) = if parent.is_some() { (&none, &v) } else { (&Value::Bool(true), &none) };
+        self.fire_property_change("ancestor", old, new);
+        for c in self.children() {
+            if c.is_alive() {
+                c.fire_ancestor_change(parent.map(|_| self));
+            }
+        }
     }
 
     pub fn remove(self, child: Component) {
@@ -544,6 +592,9 @@ impl Component {
             }
             if let Some(ui) = self.ui() {
                 ui.component_removed(self, child);
+            }
+            if self.window().is_some() {
+                child.fire_ancestor_change(None);
             }
             self.invalidate();
             self.repaint();
@@ -727,11 +778,21 @@ impl Component {
     pub fn set_visible(self, v: bool) {
         if self.is_visible() != v {
             self.with_mut(|d| d.visible = v);
+            if self.kind().is_window() {
+                crate::swing::window::visibility_changed(self, v);
+                if !self.is_alive() {
+                    return;
+                }
+            }
             if let Some(p) = self.parent() {
                 p.invalidate();
                 p.repaint_rect(self.bounds());
             }
             self.fire_property_change("visible", &Value::Bool(!v), &Value::Bool(v));
+            if v && self.kind() == Kind::InternalFrame {
+                // showing an internal frame also selects it (`JInternalFrame.show()`)
+                crate::swing::internal_frame::set_selected(self, true);
+            }
         }
     }
     /// Visible and all ancestors visible.
@@ -787,6 +848,14 @@ impl Component {
         }
         self.revalidate();
     }
+    /// Sets the orientation of this component and all its descendants (`applyComponentOrientation()`).
+    pub fn set_left_to_right_tree(self, ltr: bool) {
+        self.set_left_to_right(ltr);
+        for c in self.children() {
+            c.set_left_to_right_tree(ltr);
+        }
+    }
+
     pub fn cursor(self) -> Cursor {
         self.with(|d| d.cursor)
     }
@@ -1135,6 +1204,16 @@ impl Component {
 
     //---- sizes ----
 
+    pub fn set_size_filter(self, f: impl Fn(Component, SizeKind, Dimension) -> Dimension + 'static) {
+        self.with_mut(|d| d.size_filter = Some(Rc::new(f)));
+    }
+    fn filter_size(self, kind: SizeKind, d: Dimension) -> Dimension {
+        match self.with(|x| x.size_filter.clone()) {
+            Some(f) => f(self, kind, d),
+            None => d,
+        }
+    }
+
     pub fn set_preferred_size(self, d: Option<Dimension>) {
         self.with_mut(|x| x.preferred_size = d);
         self.revalidate();
@@ -1150,6 +1229,10 @@ impl Component {
     }
 
     pub fn preferred_size(self) -> Dimension {
+        self.filter_size(SizeKind::Preferred, self.unfiltered_preferred_size())
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_preferred_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.preferred_size) {
             return d;
         }
@@ -1166,6 +1249,10 @@ impl Component {
     }
 
     pub fn minimum_size(self) -> Dimension {
+        self.filter_size(SizeKind::Minimum, self.unfiltered_minimum_size())
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_minimum_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.minimum_size) {
             return d;
         }
@@ -1182,6 +1269,10 @@ impl Component {
     }
 
     pub fn maximum_size(self) -> Dimension {
+        self.filter_size(SizeKind::Maximum, self.unfiltered_maximum_size())
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_maximum_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.maximum_size) {
             return d;
         }
@@ -1255,6 +1346,14 @@ impl Component {
             if !self.is_in_cell_renderer() {
                 h(self.root());
             }
+        }
+    }
+
+    /// Marks this component and all its descendants as invalid.
+    pub fn invalidate_tree(self) {
+        self.invalidate_self();
+        for c in self.children() {
+            c.invalidate_tree();
         }
     }
 

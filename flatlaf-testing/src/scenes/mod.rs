@@ -11,6 +11,7 @@ mod menus;
 mod range;
 mod spinners;
 mod text;
+pub mod windows;
 
 use flatlaf::defaults::value::Value;
 use flatlaf::graphics::Image;
@@ -21,18 +22,25 @@ use flatlaf::ui::{Component, Kind};
 use flatlaf::ui_manager as uim;
 use flatlaf::util::font::Font;
 use flatlaf::FlatLaf;
+use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::Path;
 use std::rc::Rc;
 
-/// Collected scenes (name, component).
+/// Collected scenes (name, component) and UI defaults that are necessary for a scene.
 #[derive(Default)]
-pub struct Scenes(pub Vec<(String, Component)>);
+pub struct Scenes(pub Vec<(String, Component)>, pub HashMap<String, (String, Value)>);
 
 impl Scenes {
     pub fn put(&mut self, name: &str, c: Component) {
         assert!(!self.0.iter().any(|(n, _)| n == name), "duplicate scene {name}");
         self.0.push((name.to_string(), c));
+    }
+    /// Sets or removes the UI default of a scene.
+    pub fn set_defaults(&self, name: &str, on: bool) {
+        if let Some((k, v)) = self.1.get(name) {
+            uim::put(k, if on { v.clone() } else { Value::Null });
+        }
     }
 }
 
@@ -98,6 +106,7 @@ pub fn all() -> Scenes {
     tabs::add(&mut s);
     containers::add(&mut s);
     menus::add(&mut s);
+    windows::add(&mut s);
     s
 }
 
@@ -125,6 +134,20 @@ fn java_name(c: Component) -> String {
 /// Renders a component at its preferred size with 4 pixels space around.
 pub fn render(c: Component, scale: i32) -> Option<Image> {
     let d = c.preferred_size();
+    if matches!(c.kind(), Kind::Frame | Kind::Dialog) {
+        let active = !c.client_property_bool(windows::INACTIVE, false);
+        windows::activate(c, active);
+        c.set_size(d.width, d.height);
+        c.validate();
+        return Image::paint(((d.width + 8) * scale) as u32, ((d.height + 8) * scale) as u32, |g| {
+            g.set_color(uim::get_color("Panel.background").unwrap());
+            g.fill_rect(0, 0, 9999, 9999);
+            g.scale(scale as f32, scale as f32);
+            g.translate(4.0, 4.0);
+            flatlaf::swing::window::root_pane(c).unwrap().paint(g);
+        });
+    }
+    flatlaf::swing::window::set_active(None);
     let p = Component::new(Kind::Panel);
     p.set_layout(None);
     p.set_size(d.width + 8, d.height + 8);
@@ -141,7 +164,9 @@ pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
     setup(theme_name);
     std::fs::create_dir_all(dir).unwrap();
     let mut sizes = String::new();
-    for (name, c) in all().0 {
+    let scenes = all();
+    for (name, c) in scenes.0.clone() {
+        scenes.set_defaults(&name, true);
         // alternating rows are configured with UI defaults
         let alt = name.starts_with("table-alt");
         uim::put("Table.alternateRowColor", if alt { Value::Color(flatlaf::defaults::value::UIColor::plain(flatlaf::Color::rgb(255, 238, 153))) } else { Value::Null });
@@ -154,6 +179,7 @@ pub fn render_all(theme_name: &str, dir: &Path, scale: i32) {
             std::fs::write(dir.join(format!("{name}.png")), png).unwrap();
         }
         dump(c, "  ", 0, &mut sizes);
+        scenes.set_defaults(&name, false);
     }
     std::fs::write(dir.join("sizes.txt"), sizes).unwrap();
 }

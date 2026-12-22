@@ -5,9 +5,12 @@ pub mod button;
 pub mod clipboard;
 pub mod combo;
 pub mod document;
+pub mod input;
+pub mod internal_frame;
 pub mod layout;
 pub mod list;
 pub mod menu;
+pub mod option_pane;
 pub mod range;
 pub mod renderer;
 pub mod scroll;
@@ -72,6 +75,7 @@ pub(crate) fn init_component(c: Component) {
         }
         k if k.is_window() => {
             set(c, window::WindowProps::new());
+            window::init_window(c);
             c.with_mut(|d| d.opaque = true);
         }
         k if k.is_text_component() => {
@@ -138,6 +142,11 @@ pub(crate) fn init_component(c: Component) {
             });
             split_pane::init(c);
         }
+        Kind::OptionPane => {
+            set(c, option_pane::OptionPaneProps::new());
+            c.with_mut(|d| d.opaque = true);
+            option_pane::init(c);
+        }
         Kind::ToolBar => {
             set(c, tool_bar::ToolBarProps::new());
             c.with_mut(|d| d.opaque = true);
@@ -168,14 +177,28 @@ pub(crate) fn init_component(c: Component) {
             d.focusable = true;
             d.opaque = true;
         }),
-        Kind::InternalFrame => set(c, window::InternalFrameProps::new()),
+        Kind::InternalFrame => {
+            set(c, internal_frame::InternalFrameProps::new());
+            internal_frame::init_frame(c);
+        }
+        Kind::DesktopPane => internal_frame::init_desktop(c),
+        Kind::RootPane => {
+            set(c, window::RootPaneProps::new());
+            window::init_root_pane(c);
+        }
         _ => {}
     }
+}
+
+/// Whether the text is HTML (`BasicHTML.isHTMLString()`).
+pub fn is_html(s: &str) -> bool {
+    s.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("<html>"))
 }
 
 /// Releases resources of a component that is going to be destroyed.
 pub(crate) fn dispose_component(c: Component) {
     match c.kind() {
+        Kind::InternalFrame => internal_frame::dispose_frame(c),
         Kind::List => list::dispose(c),
         Kind::ComboBox => combo::dispose(c),
         Kind::Table => table::dispose(c),
@@ -191,6 +214,13 @@ pub(crate) fn detached_children(c: Component) -> Vec<Component> {
     let mut v = Vec::new();
     if c.kind() == Kind::Menu {
         v.push(c.popup_menu());
+    }
+    if c.kind() == Kind::InternalFrame {
+        // the icon is a child of the desktop pane if shown
+        v.extend(Some(internal_frame::desktop_icon(c)).filter(|i| i.is_alive() && i.parent().is_none()));
+    }
+    if c.kind() == Kind::DesktopIcon {
+        v.extend(internal_frame::frame_of_icon(c).filter(|_| c.parent().is_some()));
     }
     v.extend(c.component_popup_menu());
     if c.kind() == Kind::Table {

@@ -941,7 +941,7 @@ pub struct FlatWindowTitleBorder {
 
 impl FlatWindowTitleBorder {
     fn show(&self, c: Component) -> bool {
-        matches!(c.window().map(|w| w.kind()), Some(Kind::Frame | Kind::Dialog)) && !c.children().iter().any(|m| m.kind() == Kind::MenuBar && m.is_visible())
+        matches!(c.parent().map(|w| w.kind()), Some(Kind::Frame | Kind::Dialog)) && !crate::swing::window::menu_bar(c).is_some_and(|m| m.is_visible())
     }
 }
 impl Border for FlatWindowTitleBorder {

@@ -3,10 +3,14 @@
 pub mod arrow_button;
 pub mod button;
 pub mod combo_box;
+pub mod desktop;
+pub mod internal_frame;
 pub mod label;
 pub mod list;
 pub mod menu;
+pub mod option_pane;
 pub mod progress_bar;
+pub mod root_pane;
 pub mod scroll_bar;
 pub mod scroll_pane;
 pub mod separator;
@@ -17,9 +21,11 @@ pub mod tabbed_pane;
 pub mod table;
 pub mod table_header;
 pub mod text;
+pub mod title_pane;
 pub mod tool_bar;
 pub mod tooltip;
 pub mod tree;
+pub mod window_resizer;
 
 use std::rc::Rc;
 
@@ -71,6 +77,11 @@ pub(crate) fn register_classes() {
         "FlatTextPaneUI" => |_| text::FlatTextAreaUI::new("TextPane"),
         "FlatSeparatorUI" => |_| separator::FlatSeparatorUI::new("Separator"),
         "FlatPopupMenuSeparatorUI" => |_| separator::FlatSeparatorUI::new("PopupMenuSeparator"),
+        "FlatOptionPaneUI" => |_| option_pane::FlatOptionPaneUI::new(),
+        "FlatRootPaneUI" => |_| root_pane::FlatRootPaneUI::new(),
+        "FlatInternalFrameUI" => |_| internal_frame::FlatInternalFrameUI::new(),
+        "FlatDesktopPaneUI" => |_| desktop::FlatDesktopPaneUI::new(),
+        "FlatDesktopIconUI" => |_| desktop::FlatDesktopIconUI::new(),
         "FlatToolBarUI" => |_| tool_bar::FlatToolBarUI::new(),
         "FlatToolBarSeparatorUI" => |_| separator::FlatToolBarSeparatorUI::new(),
     }

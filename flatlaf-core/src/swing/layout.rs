@@ -94,6 +94,9 @@ impl BorderLayout {
 }
 
 impl LayoutManager for BorderLayout {
+    fn maximum_layout_size(&self, _p: Component) -> Dimension {
+        Dimension::new(i32::MAX, i32::MAX)
+    }
     fn preferred_layout_size(&self, p: Component) -> Dimension {
         self.size(p, PREF)
     }

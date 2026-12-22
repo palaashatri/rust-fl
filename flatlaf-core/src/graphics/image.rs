@@ -84,6 +84,44 @@ impl Image {
         Image::from_pixmap(p)
     }
 
+    /// Scales the image by averaging pixels (`Image.getScaledInstance(..., SCALE_SMOOTH)`).
+    pub fn scaled_smooth(&self, width: u32, height: u32) -> Option<Image> {
+        let (sw, sh) = (self.width(), self.height());
+        let src = self.pixmap.pixels();
+        let mut p = Pixmap::new(width.max(1), height.max(1))?;
+        // source pixels and weights for each destination pixel
+        let weights = |src: u32, dst: u32| -> Vec<Vec<(usize, f32)>> {
+            let f = src as f32 / dst as f32;
+            (0..dst)
+                .map(|i| {
+                    let (a, b) = (i as f32 * f, (i + 1) as f32 * f);
+                    (a as u32..(b.ceil() as u32).min(src)).map(|j| (j as usize, (b.min(j as f32 + 1.0) - a.max(j as f32)).max(0.0) / f)).collect()
+                })
+                .collect()
+        };
+        let (wx, wy) = (weights(sw, p.width()), weights(sh, p.height()));
+        let dw = p.width() as usize;
+        for (y, wy) in wy.iter().enumerate() {
+            for (x, wx) in wx.iter().enumerate() {
+                let mut s = [0f32; 4];
+                for (sy, fy) in wy {
+                    for (sx, fx) in wx {
+                        let c = src[sy * sw as usize + sx];
+                        for (s, v) in s.iter_mut().zip([c.red(), c.green(), c.blue(), c.alpha()]) {
+                            *s += v as f32 * fx * fy;
+                        }
+                    }
+                }
+                let a = s[3].round().min(255.0) as u8;
+                let v = |i: usize| (s[i].round() as u8).min(a);
+                if let Some(c) = tiny_skia::PremultipliedColorU8::from_rgba(v(0), v(1), v(2), a) {
+                    p.pixels_mut()[y * dw + x] = c;
+                }
+            }
+        }
+        Some(Image::from_pixmap(p))
+    }
+
     /// Applies a gray filter (for disabled icons).
     pub fn gray_filtered(&self, filter: &GrayFilter) -> Image {
         self.filter(|argb| filter.filter_argb(argb))

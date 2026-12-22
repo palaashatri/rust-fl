@@ -2445,6 +2445,9 @@ fn find_tab_title(c: Component) -> Option<String> {
 }
 
 impl ComponentUI for FlatTabbedPaneUI {
+    fn is_title_bar_caption_at(&self, c: Component, x: i32, y: i32) -> Option<Option<bool>> {
+        Some(c.tab_at(x, y).map(|_| false))
+    }
     fn install_ui(&self, c: Component) {
         install_colors_and_font(c, "TabbedPane.");
         install_opaque(c, ui_manager::get_bool("TabbedPane.opaque"));

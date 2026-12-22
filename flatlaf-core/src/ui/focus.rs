@@ -121,7 +121,8 @@ fn collect(c: Component, v: &mut Vec<Component>) {
 /// Moves focus to the next (or previous) focusable component.
 pub fn focus_next(forward: bool) {
     let Some(cur) = focus_owner() else { return };
-    let root = cur.root();
+    // internal frames have their own focus cycle
+    let root = cur.ancestor_of_kind(Kind::InternalFrame).unwrap_or(cur.root());
     let mut cycle = focus_cycle(root);
     // buttons in tool bars are only accessible with arrow keys
     use crate::ui::flat::tool_bar;

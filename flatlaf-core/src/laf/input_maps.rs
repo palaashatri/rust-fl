@@ -105,8 +105,24 @@ pub(crate) fn init_input_maps(defaults: &mut UIDefaults) {
     }
 }
 
+thread_local! {
+    static FOR_ANCESTOR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs a function that dispatches a key event to an ancestor of the focused component.
+/// Key bindings that are intended for the focused component itself are ignored.
+pub(crate) fn for_ancestor<R>(ancestor: bool, f: impl FnOnce() -> R) -> R {
+    let old = FOR_ANCESTOR.replace(ancestor);
+    let r = f();
+    FOR_ANCESTOR.set(old);
+    r
+}
+
 /// Looks up the action for a key stroke in the input map stored under `key`.
 pub fn lookup_action(key: &str, ks: &KeyStroke) -> Option<String> {
+    if FOR_ANCESTOR.get() && key.ends_with("focusInputMap") {
+        return None;
+    }
     let v = crate::defaults::ui_manager::get(key);
     let s = ks.to_string();
     match v {

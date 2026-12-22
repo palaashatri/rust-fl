@@ -91,6 +91,12 @@ pub trait ComponentUI: Any {
         None
     }
 
+    /// Whether the title bar caption is at a location of a component that handles mouse events
+    /// (`FlatTitlePane.TitleBarCaptionHitTest`). `Some(None)` to check the children.
+    fn is_title_bar_caption_at(&self, _c: Component, _x: i32, _y: i32) -> Option<Option<bool>> {
+        None
+    }
+
     /// Tool tip text at a location (`JComponent.getToolTipText(MouseEvent)`).
     fn tooltip_text(&self, _c: Component, _x: i32, _y: i32) -> Option<String> {
         None
@@ -227,6 +233,34 @@ pub fn dispatch_event(c: Component, e: &Event) -> bool {
         return ui.handle_event(c, e);
     }
     false
+}
+
+/// Whether a component wants to receive mouse events.
+/// Mouse events for other components are dispatched to a component below or to an ancestor.
+pub fn is_mouse_interested(c: Component) -> bool {
+    use Kind::*;
+    if !event_handlers(c).is_empty() || c.tooltip_text().is_some() {
+        return true;
+    }
+    match c.kind() {
+        Label | Panel | Viewport | RootPane | LayeredPane | DesktopPane | OptionPane | Separator | PopupMenuSeparator | ToolBarSeparator | ProgressBar | MenuBar
+        | PopupMenu | ToolTip | Window | Frame | Dialog | FileChooser | ColorChooser | Custom(_) => false,
+        // scroll panes handle the mouse wheel only
+        ScrollPane => false,
+        _ => true,
+    }
+}
+
+/// The component that receives mouse events at a location of the given component.
+pub fn mouse_target(c: Component, x: i32, y: i32) -> Option<Component> {
+    if !c.is_visible() || !c.contains(x, y) {
+        return None;
+    }
+    let child = c.children().into_iter().find_map(|ch| {
+        let b = ch.bounds();
+        mouse_target(ch, x - b.x, y - b.y)
+    });
+    child.or_else(|| is_mouse_interested(c).then_some(c))
 }
 
 /// Application event handler; returns `true` to consume the event.

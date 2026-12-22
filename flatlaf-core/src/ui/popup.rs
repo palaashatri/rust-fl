@@ -275,6 +275,13 @@ pub fn popups(window: Component) -> Vec<Popup> {
     POPUPS.with(|v| v.borrow().iter().filter(|p| p.0.window == Some(window)).cloned().collect())
 }
 
+/// Hides all popups of a window.
+pub fn hide_popups_of(window: Component) {
+    for p in popups(window) {
+        p.hide();
+    }
+}
+
 /// All visible popups.
 pub fn all_popups() -> Vec<Popup> {
     POPUPS.with(|v| v.borrow().clone())

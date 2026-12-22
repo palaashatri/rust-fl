@@ -14,6 +14,7 @@ use crate::ui::flat_ui_utils as fuu;
 use crate::ui::styles::{FlatLabelUIStyle, FlatPanelUIStyle};
 use crate::ui::styling::StyleFields;
 use crate::ui::{install_border, install_colors_and_font, install_opaque, ComponentUI};
+use crate::util::font::Font;
 use crate::util::geom::{Dimension, Rectangle};
 use crate::util::ui_scale::{scale, scale_f};
 
@@ -46,17 +47,27 @@ pub fn fill_rounded_background(g: &mut Graphics2D, c: Component, arc: i32) {
 /// Delegate for labels.
 pub struct FlatLabelUI {
     pub s: FlatLabelUIStyle,
+    /// Replacement for the label layout (parameters are label, icon and inner bounds).
+    pub(crate) custom_layout: Option<CustomLabelLayout>,
+    /// Font to use instead of `Label.font`.
+    pub(crate) custom_font: Option<Font>,
 }
+
+pub(crate) type CustomLabelLayout = Box<dyn Fn(Component, Option<&Rc<dyn Icon>>, Rectangle) -> LabelLayout>;
 
 impl FlatLabelUI {
     #[allow(clippy::new_without_default)]
     pub fn new() -> FlatLabelUI {
-        FlatLabelUI { s: FlatLabelUIStyle::new() }
+        FlatLabelUI { s: FlatLabelUIStyle::new(), custom_layout: None, custom_font: None }
     }
     fn layout(&self, c: Component, w: i32, h: i32) -> LabelLayout {
         let i = c.insets();
         let icon = state_icon(c);
-        model::layout_labeled(c, &c.font_metrics(), icon.as_ref(), scale(c.prop_int("iconTextGap")), Rectangle::new(i.left, i.top, w - i.width(), h - i.height()))
+        let view = Rectangle::new(i.left, i.top, w - i.width(), h - i.height());
+        if let Some(l) = &self.custom_layout {
+            return l(c, icon.as_ref(), view);
+        }
+        model::layout_labeled(c, &c.font_metrics(), icon.as_ref(), scale(c.prop_int("iconTextGap")), view)
     }
 }
 
@@ -71,6 +82,9 @@ fn state_icon(c: Component) -> Option<Rc<dyn Icon>> {
 impl ComponentUI for FlatLabelUI {
     fn install_ui(&self, c: Component) {
         install_colors_and_font(c, "Label.");
+        if let Some(f) = self.custom_font.as_ref().filter(|_| c.font_prop().is_replaceable()) {
+            c.set_font_ex(Some(f.clone()), true);
+        }
         install_border(c, "Label.");
         install_opaque(c, false);
     }
@@ -137,6 +151,9 @@ impl ComponentUI for FlatPanelUI {
     fn update(&self, g: &mut Graphics2D, c: Component) {
         fill_rounded_background(g, c, self.s.arc.get());
         self.paint(g, c);
+    }
+    fn preferred_size(&self, c: Component) -> Option<Dimension> {
+        super::title_pane::placeholder_size(c)
     }
     fn minimum_size(&self, _c: Component) -> Option<Dimension> {
         None

@@ -1114,8 +1114,11 @@ impl FlatWindowIcon {
         let bg = if fuu::is_in_active_window(c) { &self.background } else { &self.inactive_background };
         let Some(bg) = button_state(c, bg.clone(), None, None, self.hover_background.clone(), self.pressed_background.clone()) else { return };
         let i = ui_scale::scale_insets(self.insets);
-        let base = c.ancestor_of_kind(Kind::Custom("FlatTitlePane")).unwrap_or(c);
-        set_color(g, fuu::derive_color(Some(&bg), base.background()));
+        let base = match c.ancestor_of_kind(crate::ui::flat::title_pane::KIND) {
+            Some(t) => crate::ui::flat::title_pane::background(t),
+            None => c.background(),
+        };
+        set_color(g, fuu::derive_color(Some(&bg), base));
         fuu::paint_component_background(g, i.left, i.top, c.width() - i.width(), c.height() - i.height(), 0.0, scale_f(self.arc as f32));
     }
 
