@@ -106,7 +106,7 @@ impl FlatTreeUI {
         let mut icon_color = None;
         if self.is_paint_selection(c) {
             if selected {
-                if let Some(col) = sel_bg {
+                if let Some(col) = rc.client_property(tree::BACKGROUND_SELECTION_COLOR).as_color().or(sel_bg) {
                     g.set_color(col);
                     self.paint_row_selection(g, c, rc, b, row, false);
                 }
@@ -114,6 +114,15 @@ impl FlatTreeUI {
                     icon_color = sel_fg;
                 }
             }
+        }
+        if !(selected && self.is_paint_selection(c)) {
+            if let Some(col) = rc.client_property(tree::BACKGROUND_NON_SELECTION_COLOR).as_color() {
+                let image_offset = label_start(rc);
+                g.set_color(col);
+                g.fill_rect(b.x + if rc.is_left_to_right() { image_offset } else { 0 }, b.y, b.width - image_offset, b.height);
+            }
+        }
+        if self.is_paint_selection(c) {
             if drop_row {
                 if let Some(col) = ui_manager::get_color("Tree.dropCellBackground") {
                     g.set_color(col);

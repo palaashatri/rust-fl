@@ -9,6 +9,7 @@ mod color_chooser;
 mod color_functions;
 mod component_state;
 mod components;
+mod components2;
 mod disabled_icons;
 mod draw_string;
 mod enum_fields;
@@ -54,6 +55,7 @@ pub const TESTS: &[(&str, ShowFn)] = &[
     ("FlatColorChooserTest", color_chooser::FlatColorChooserTest::show),
     ("FlatColorFunctionsTest", color_functions::FlatColorFunctionsTest::show),
     ("FlatComponentStateTest", component_state::FlatComponentStateTest::show),
+    ("FlatComponents2Test", components2::FlatComponents2Test::show),
     ("FlatComponentsTest", components::FlatComponentsTest::show),
     ("FlatDisabledIconsTest", disabled_icons::FlatDisabledIconsTest::show),
     ("FlatDrawStringTest", draw_string::FlatDrawStringTest::show),

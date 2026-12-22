@@ -669,7 +669,15 @@ pub fn cell_renderer(c: Component, row: usize, focused: bool) -> Component {
     r
 }
 
+/// Client property of the default renderer component: background color of selected nodes
+/// (`DefaultTreeCellRenderer.setBackgroundSelectionColor()`). May be set by custom renderers.
+pub const BACKGROUND_SELECTION_COLOR: &str = "backgroundSelectionColor";
+/// Client property of the default renderer component: background color of nodes that are not selected
+/// (`DefaultTreeCellRenderer.setBackgroundNonSelectionColor()`). May be set by custom renderers.
+pub const BACKGROUND_NON_SELECTION_COLOR: &str = "backgroundNonSelectionColor";
+
 /// `DefaultTreeCellRenderer.getTreeCellRendererComponent()`; may be used by custom renderers.
+/// Renderer colors ([`BACKGROUND_SELECTION_COLOR`] and [`BACKGROUND_NON_SELECTION_COLOR`]) are reset.
 pub fn configure_default_renderer(c: Component, value: &Value, st: TreeCellState) -> Component {
     let s = state(c);
     let r = s.default_renderer.get().unwrap_or_else(|| {
@@ -683,6 +691,8 @@ pub fn configure_default_renderer(c: Component, value: &Value, st: TreeCellState
         r
     });
     renderer::attach(r, c);
+    r.put_client_property(BACKGROUND_SELECTION_COLOR, Value::Null);
+    r.put_client_property(BACKGROUND_NON_SELECTION_COLOR, Value::Null);
     r.set_text(&value_text(value));
     r.set_font(c.font());
     let fg = if s.drop.get().is_some_and(|d| d.index.is_none() && d.node == st.node) {
