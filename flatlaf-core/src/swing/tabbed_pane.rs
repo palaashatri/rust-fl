@@ -326,11 +326,11 @@ impl Component {
 
     /// Bounds of a tab relative to the tabbed pane; `None` if there is no such tab.
     pub fn tab_bounds(self, index: usize) -> Option<Rectangle> {
-        crate::ui::flat::tabbed_pane::tab_bounds(self, index)
+        self.ui().and_then(|ui| ui.tab_bounds(self, index))
     }
     /// Index of the tab at a location relative to the tabbed pane.
     pub fn tab_at(self, x: i32, y: i32) -> Option<usize> {
-        crate::ui::flat::tabbed_pane::tab_at(self, x, y)
+        self.ui().and_then(|ui| ui.tab_at(self, x, y))
     }
 }
 

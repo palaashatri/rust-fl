@@ -16,6 +16,7 @@ mod popup;
 mod range_slider;
 mod split_button;
 mod styled_label;
+mod tabbed_pane;
 mod tristate_check_box;
 
 pub use button::{FlatJideButtonUI, JideButton};
@@ -25,6 +26,7 @@ pub use popup::{popup_menu, JidePopup};
 pub use range_slider::{FlatRangeSliderUI, RangeHandle, RangeSlider};
 pub use split_button::{FlatJideSplitButtonUI, JideSplitButton};
 pub use styled_label::{StyleRange, StyledLabel, StyledLabelUI};
+pub use tabbed_pane::{CloseAction, FlatJideTabbedPaneUI, JideTabbedPane, TabResizeMode};
 pub use tristate_check_box::{TristateCheckBox, TristateState};
 
 /// UI defaults for JIDE components (port of `FlatJideOssDefaultsAddon`).
@@ -66,5 +68,6 @@ pub fn install() {
     reg("FlatJideLabelUI", |_| Rc::new(FlatJideLabelUI::new()));
     reg("FlatJidePopupMenuUI", |_| Rc::new(flatlaf::ui::flat::menu::FlatPopupMenuUI::new()));
     reg("FlatJideSplitButtonUI", |_| Rc::new(FlatJideSplitButtonUI::new()));
+    reg("FlatJideTabbedPaneUI", |_| Rc::new(FlatJideTabbedPaneUI::new()));
     reg("FlatRangeSliderUI", |_| Rc::new(FlatRangeSliderUI::new()));
 }

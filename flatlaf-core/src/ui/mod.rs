@@ -107,6 +107,15 @@ pub trait ComponentUI: Any {
         None
     }
 
+    /// Bounds of a tab, for delegates of tabbed panes (`TabbedPaneUI.getTabBounds()`).
+    fn tab_bounds(&self, _c: Component, _index: usize) -> Option<Rectangle> {
+        None
+    }
+    /// The tab at a location, for delegates of tabbed panes (`TabbedPaneUI.tabForCoordinate()`).
+    fn tab_at(&self, _c: Component, _x: i32, _y: i32) -> Option<usize> {
+        None
+    }
+
     /// Tool tip text at a location (`JComponent.getToolTipText(MouseEvent)`).
     fn tooltip_text(&self, _c: Component, _x: i32, _y: i32) -> Option<String> {
         None

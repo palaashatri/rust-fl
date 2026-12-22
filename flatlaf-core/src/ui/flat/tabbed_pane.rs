@@ -214,25 +214,10 @@ fn create_container(c: Component) -> Component {
     p
 }
 
-/// Bounds of a tab relative to the tabbed pane.
-pub(crate) fn tab_bounds(c: Component, index: usize) -> Option<Rectangle> {
-    with_ui::<FlatTabbedPaneUI, _>(c, |ui| {
-        ui.ensure_layout(c);
-        ui.tab_bounds(index)
-    })
-    .flatten()
-}
-pub(crate) fn tab_at(c: Component, x: i32, y: i32) -> Option<usize> {
-    with_ui::<FlatTabbedPaneUI, _>(c, |ui| {
-        ui.ensure_layout(c);
-        ui.tab_at(x, y)
-    })
-    .flatten()
-}
 /// Whether a location in the tab area is used to move the window (`TitleBarCaptionHitTest`);
 /// `Some(false)` for locations on tabs.
 pub fn is_title_bar_caption_at(c: Component, x: i32, y: i32) -> Option<bool> {
-    tab_at(c, x, y).map(|_| false)
+    c.tab_at(x, y).map(|_| false)
 }
 /// The button that shows hidden tabs, if tabs are scrollable.
 pub fn more_tabs_button(c: Component) -> Option<Component> {
@@ -2459,6 +2444,14 @@ fn find_tab_title(c: Component) -> Option<String> {
 impl ComponentUI for FlatTabbedPaneUI {
     fn is_title_bar_caption_at(&self, c: Component, x: i32, y: i32) -> Option<Option<bool>> {
         Some(c.tab_at(x, y).map(|_| false))
+    }
+    fn tab_bounds(&self, c: Component, index: usize) -> Option<Rectangle> {
+        self.ensure_layout(c);
+        FlatTabbedPaneUI::tab_bounds(self, index)
+    }
+    fn tab_at(&self, c: Component, x: i32, y: i32) -> Option<usize> {
+        self.ensure_layout(c);
+        FlatTabbedPaneUI::tab_at(self, x, y)
     }
     fn install_ui(&self, c: Component) {
         install_colors_and_font(c, "TabbedPane.");
