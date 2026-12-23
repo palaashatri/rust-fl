@@ -380,3 +380,56 @@ fn jide_popup() {
     wait(60);
     assert!(!popup.is_popup_visible());
 }
+
+#[test]
+fn tab_options() {
+    setup();
+    let t = JideTabbedPane::new();
+    for s in ["a", "bb", "ccc", "dddd"] {
+        t.add_tab(s, Component::label(s));
+    }
+    show(t.component(), 500, 100);
+    let width = |i| t.tab_bounds(i).unwrap().width;
+    let old = width(1);
+    t.set_title_converter(Some(Rc::new(|s| s.repeat(4))));
+    t.component().validate();
+    assert_eq!((t.display_title_at(1).as_deref(), t.tab_title_at(1).as_deref()), (Some("bbbbbbbb"), Some("bb")));
+    assert!(width(1) > old, "{old}");
+    t.set_title_converter(None);
+    t.component().validate();
+    assert_eq!(width(1), old);
+
+    t.set_tab_icon_at(1, Some(icon(16, 16, Color::BLUE)));
+    t.component().validate();
+    assert!(width(1) >= old + 16);
+    t.set_show_icons_on_tab(false);
+    t.component().validate();
+    assert_eq!(width(1), old);
+
+    let first = width(0);
+    t.set_selected_tab_font(Some(t.font_or_default().derive_size(30.0)));
+    t.component().validate();
+    assert!(width(0) > first && width(1) == old);
+
+    // same as in Java
+    t.move_selected_tab_to(2);
+    let titles = |t: &JideTabbedPane| (0..4).filter_map(|i| t.tab_title_at(i)).collect::<Vec<_>>().join(",");
+    assert_eq!((titles(&t).as_str(), t.selected_tab()), ("bb,ccc,a,dddd", Some(2)));
+    t.move_selected_tab_to(9);
+    t.move_selected_tab_to(0);
+    assert_eq!((titles(&t).as_str(), t.selected_tab()), ("a,bb,ccc,dddd", Some(0)));
+
+    let r = t.tab_bounds(3).unwrap();
+    let press = |t: &JideTabbedPane| {
+        let (w, o) = (t.window().unwrap(), t.location_in_root());
+        let p = Point::new(o.x + r.x + 5, o.y + r.y + 5);
+        input::mouse_moved(w, p, 0);
+        input::mouse_pressed(w, p, MouseButton::Right, 0);
+        input::mouse_released(w, p, MouseButton::Right, 0);
+    };
+    press(&t);
+    assert_eq!(t.selected_tab(), Some(0));
+    t.set_right_click_select(true);
+    press(&t);
+    assert_eq!(t.selected_tab(), Some(3));
+}

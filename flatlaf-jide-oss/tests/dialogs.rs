@@ -288,7 +288,7 @@ fn text_helpers() {
     let p = Component::panel(GridLayout::new(2, 2, 0, 0));
     let fields: Vec<Component> = ["one", "two", "three", "four"].iter().map(|t| Component::text_field(t, 5)).collect();
     fields.iter().for_each(|f| p.add(*f));
-    let w = show(p, 200, 80);
+    show(p, 200, 80);
     fields[3].request_focus();
     select_all::install(p, true);
     fields[0].request_focus();
@@ -298,15 +298,20 @@ fn text_helpers() {
     fields[0].request_focus();
     assert_eq!(fields[0].selected_text(), None);
 
-    // arrow keys that are not used by the text fields
-    arrow_key_navigation::install_with(p, &["UP", "DOWN"], |_| true);
-    key(w, "DOWN");
-    assert_eq!(focus::focus_owner(), Some(fields[2]));
-    key(w, "UP");
-    assert_eq!(focus::focus_owner(), Some(fields[0]));
-    arrow_key_navigation::uninstall(p);
-    key(w, "DOWN");
-    assert_eq!(focus::focus_owner(), Some(fields[0]));
+    // Buttons, because text fields use all arrow keys on macOS. Keys that are used by the focused component do not move the focus.
+    let buttons: Vec<Component> = ["one", "two", "three", "four"].iter().map(|t| Component::button(t)).collect();
+    let bp = Component::panel(GridLayout::new(2, 2, 0, 0));
+    buttons.iter().for_each(|b| bp.add(*b));
+    let bw = show(bp, 200, 80);
+    buttons[0].request_focus();
+    arrow_key_navigation::install_with(bp, &["UP", "DOWN"], |_| true);
+    key(bw, "DOWN");
+    assert_eq!(focus::focus_owner(), Some(buttons[2]));
+    key(bw, "UP");
+    assert_eq!(focus::focus_owner(), Some(buttons[0]));
+    arrow_key_navigation::uninstall(bp);
+    key(bw, "DOWN");
+    assert_eq!(focus::focus_owner(), Some(buttons[0]));
 
     // edits with a short time between them are undone together
     let t = fields[0];
@@ -663,4 +668,24 @@ fn contour() {
     assert_eq!(c.attached(), Some((target, 0)));
     c.cleanup();
     assert!(!c.is_visible() && c.attached().is_none());
+}
+
+#[test]
+fn dialog_size() {
+    setup();
+    let pages = || {
+        let mut l = PageList::new();
+        l.append(DialogPage::new("A"));
+        l
+    };
+    let d = MultiplePageDialog::new(None, "Options", false, PageStyle::List, pages());
+    let w = d.dialog().component();
+    d.show();
+    assert_eq!(w.size(), w.preferred_size());
+    // same as in Java
+    let d = MultiplePageDialog::new(None, "Options", false, PageStyle::List, pages());
+    let w = d.dialog().component();
+    w.set_size(450, 300);
+    d.show();
+    assert_eq!((w.width(), w.height()), (450, 300));
 }

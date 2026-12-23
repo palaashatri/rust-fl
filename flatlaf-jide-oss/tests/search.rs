@@ -10,7 +10,7 @@ use flatlaf::swing::constants::BOTTOM;
 use flatlaf::swing::selection::SelectionMode;
 use flatlaf::swing::table::DefaultTableModel;
 use flatlaf::swing::tree::DefaultTreeModel;
-use flatlaf::{Component, Value};
+use flatlaf::{Component, Point, Value};
 use flatlaf_jide_oss::hints::*;
 use flatlaf_jide_oss::*;
 
@@ -287,6 +287,17 @@ fn hints() {
     t.set_text("");
     key(w, "DOWN");
     assert_eq!((h.is_hints_popup_visible(), h.list().list_len()), (true, 3));
+    // click on a hint, and outside of the popup
+    let l = h.list();
+    let p = |y| flatlaf::ui::popup::to_window(l, Point::new(5, y));
+    click_at(w, p(l.height() - 5));
+    assert_eq!((t.text().as_str(), h.is_hints_popup_visible()), ("Banana", false));
+    t.set_text("");
+    key(w, "DOWN");
+    click_at(w, p(l.height() + 40));
+    assert_eq!((t.text().as_str(), h.is_hints_popup_visible()), ("", false));
+    key(w, "DOWN");
+    assert!(h.is_hints_popup_visible());
     key(w, "ESCAPE");
     assert!(!h.is_hints_popup_visible() && h.show_hints_keys().len() == 1);
     h.set_auto_popup(false);

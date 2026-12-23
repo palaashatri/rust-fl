@@ -284,9 +284,12 @@ impl StandardDialog {
         self.data.result.set(r);
     }
     /// Shows the dialog in the center of its owner. The function returns immediately.
+    /// Uses the preferred size if the size was not set.
     pub fn show(&self) {
         let w = self.component;
-        window::pack(w);
+        if w.width() == 0 || w.height() == 0 {
+            window::pack(w);
+        }
         window::set_location_relative_to(w, window::owner(w));
         self.data.result.set(DialogResult::Cancelled);
         window::show(w);

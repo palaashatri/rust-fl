@@ -1,5 +1,6 @@
 //! Shows all supported JIDE components
 //! (port of `FlatJideOssTest`, `FlatJideOssContainerTest` and `FlatRangeSliderTest`).
+//! The last tab contains components that FlatLaf has no delegates for.
 //!
 //! Pass `dark` as argument to use a dark theme.
 
@@ -15,6 +16,10 @@ use flatlaf::swing::window;
 use flatlaf::swing::constants::{BOTTOM, HORIZONTAL, LEFT, RIGHT, TOP, VERTICAL};
 use flatlaf::ui::border::EmptyBorder;
 use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Value};
+use flatlaf::swing::option_pane;
+use flatlaf::ui::flat_ui_utils::WEST;
+use flatlaf_jide_oss::dialog::{DialogPage, JideOptionPane, MultiplePageDialog, PageList, PageStyle};
+use flatlaf_jide_oss::hints::{IntelliHints, ListDataHints};
 use flatlaf_jide_oss::*;
 
 fn main() {
@@ -30,6 +35,7 @@ fn main() {
         tabs.add_tab("JideTabbedPane", tabbed_panes());
         tabs.add_tab("RangeSlider", range_sliders());
         tabs.add_tab("CheckBoxTree and CheckBoxList", check_boxes());
+        tabs.add_tab("More components", more_components());
         let f = window::frame("JIDE Test");
         window::set_close_operation(f, window::CloseOperation::Exit);
         window::set_content_pane(f, tabs);
@@ -441,5 +447,87 @@ fn check_boxes() -> Component {
         tree.set_check_box_enabled(v);
         list.set_check_box_enabled(v);
     });
+    p
+}
+
+fn more_components() -> Component {
+    let content = Component::panel(MigLayout::new("insets dialog", "[][grow,fill]", "[]"));
+
+    label(content, "IntelliHints:", "");
+    let hints = Component::text_field("", 20);
+    hints.put_client_property("JTextField.placeholderText", Value::str("type a, b or c"));
+    IntelliHints::new(hints, ListDataHints::new(["Amsterdam", "Athens", "Barcelona", "Berlin", "Copenhagen"]));
+    content.add_to(hints, "wrap");
+
+    label(content, "Overlayable:", "");
+    let field = Component::text_field("", 20);
+    content.add_to(Overlayable::with_overlay(field, Component::label("overlay"), OverlayLocation::Center).component(), "wrap");
+
+    label(content, "AutoCompletionComboBox:", "");
+    let combo = Component::combo_box(["Apple", "Apricot", "Banana", "Cherry"].map(Value::str).to_vec());
+    combo.set_prop("editable", true);
+    AutoCompletion::for_combo_box(combo);
+    content.add_to(combo, "wrap");
+
+    label(content, "Searchable (type to search):", "top");
+    let list = Component::list(["Alpha", "Beta", "Delta", "Gamma", "Omega"].map(Value::str).to_vec());
+    install_searchable(list);
+    content.add_to(Component::scroll_pane(list), "h 110!,wrap");
+
+    label(content, "Calculator:", "top");
+    content.add_to(Calculator::new().component(), "growx 0,wrap");
+
+    let folder = Component::button("FolderChooser...");
+    folder.on_action(|b| {
+        FolderChooser::new(None).show_dialog(b.window(), "Select folder", |_| {});
+    });
+    let options = Component::button("JideOptionPane...");
+    options.on_action(|b| {
+        let p = JideOptionPane::new("The file could not be saved.", option_pane::ERROR_MESSAGE, option_pane::OK_CANCEL_OPTION);
+        p.set_title("Error");
+        p.set_details_text("The disk is full.");
+        p.show_dialog(b.window(), "Save", |_| {});
+    });
+    let pages = Component::button("MultiplePageDialog...");
+    pages.on_action(|b| {
+        let mut l = PageList::new();
+        for title in ["General", "Editor", "Network"] {
+            l.append(DialogPage::lazy(title, |p| {
+                p.add_to(Component::label(&format!("Page {}", p.title())), "Center");
+            }));
+        }
+        let d = MultiplePageDialog::new(b.window(), "Options", true, PageStyle::List, l);
+        d.dialog().component().set_size(450, 300);
+        d.show();
+    });
+    content.add_to(folder, "span 2,split 3");
+    content.add_to(options, "");
+    content.add_to(pages, "");
+
+    // the side pane only shows the titles; the application shows the component of the selected item
+    let p = Component::panel(BorderLayout::new(0, 0));
+    let west = Component::panel(BorderLayout::new(0, 0));
+    let page = |text: &str| Some(Component::scroll_pane(Component::text_area(text, 5, 15)));
+    let group = SidePaneGroup::new([SidePaneItem::new("Files", None, page("Files")), SidePaneItem::new("Search", None, page("Search"))]);
+    group.add_listener(move |g, e| {
+        let (SidePaneEvent::TabSelected(i) | SidePaneEvent::TabDeselected(i)) = e;
+        if let Some(c) = g.items().get(i).and_then(|item| item.component) {
+            match e {
+                SidePaneEvent::TabSelected(_) => west.add_to(c, "Center"),
+                SidePaneEvent::TabDeselected(_) => west.remove(c),
+            };
+            west.revalidate();
+            west.repaint();
+        }
+    });
+    let side = SidePane::new(WEST);
+    side.add_group(&group);
+    west.add_to(side.component(), "West");
+    p.add_to(west, "West");
+    let split = JideSplitPane::new(HORIZONTAL);
+    split.set_show_gripper(true);
+    split.add_pane(content);
+    split.add_pane(MultilineLabel::new("MultilineLabel in the second pane of a JideSplitPane. The text is wrapped to the width of the pane.").component());
+    p.add_to(split.component(), "Center");
     p
 }

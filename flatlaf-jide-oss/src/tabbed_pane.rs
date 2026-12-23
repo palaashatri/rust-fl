@@ -46,6 +46,7 @@ pub type CloseAction = Rc<dyn Fn(&JideTabbedPane, usize)>;
 type TitleListener = Rc<dyn Fn(&JideTabbedPane, usize)>;
 type EditingListener = Rc<dyn Fn(&JideTabbedPane, usize, TabEditingEvent)>;
 type StartValidator = Rc<dyn Fn(&JideTabbedPane, usize) -> bool>;
+type TitleConverter = Rc<dyn Fn(&str) -> String>;
 type TitleValidator = Rc<dyn Fn(&JideTabbedPane, usize, &str) -> bool>;
 
 /// Sent when the user edits the title of a tab.
@@ -78,6 +79,10 @@ pub(crate) struct Data {
     editing_listeners: RefCell<Vec<EditingListener>>,
     start_validator: RefCell<Option<StartValidator>>,
     title_validator: RefCell<Option<TitleValidator>>,
+    title_converter: RefCell<Option<TitleConverter>>,
+    hide_icons: Cell<bool>,
+    selected_font: RefCell<Option<Font>>,
+    select_on_right_click: Cell<bool>,
     select_on_wheel: Cell<bool>,
     tab_insets: Cell<Option<Insets>>,
     tab_area_insets: Cell<Option<Insets>>,
@@ -172,6 +177,10 @@ impl JideTabbedPane {
         is_scroll_selected_tab_on_wheel, set_scroll_selected_tab_on_wheel, select_on_wheel: bool
     }
     property! {
+        /// Whether clicking on a tab with the right mouse button selects the tab.
+        is_right_click_select, set_right_click_select, select_on_right_click: bool
+    }
+    property! {
         /// Insets of tabs; `None` uses UI default `JideTabbedPane.tabInsets`.
         tab_insets, set_tab_insets, tab_insets: Option<Insets>
     }
@@ -182,6 +191,44 @@ impl JideTabbedPane {
     property! {
         /// Insets of the content; `None` uses UI default `JideTabbedPane.contentBorderInsets`.
         content_border_insets, set_content_border_insets, content_border_insets: Option<Insets>
+    }
+
+    /// Whether the icons of the tabs are shown. Default is `true`.
+    pub fn is_show_icons_on_tab(&self) -> bool {
+        !self.data.hide_icons.get()
+    }
+    pub fn set_show_icons_on_tab(&self, show: bool) {
+        self.data.hide_icons.set(!show);
+        self.changed();
+    }
+    /// Font of the title of the selected tab; `None` uses the font of the tabbed pane.
+    pub fn selected_tab_font(&self) -> Option<Font> {
+        self.data.selected_font.borrow().clone()
+    }
+    pub fn set_selected_tab_font(&self, font: Option<Font>) {
+        *self.data.selected_font.borrow_mut() = font;
+        self.changed();
+    }
+    /// Sets a function that converts the title of a tab to the text that is shown, e.g. to shorten long titles
+    /// (`JideTabbedPane.setStringConverter()`).
+    pub fn set_title_converter(&self, f: Option<Rc<dyn Fn(&str) -> String>>) {
+        *self.data.title_converter.borrow_mut() = f;
+        self.changed();
+    }
+    /// Text that is shown in a tab.
+    pub fn display_title_at(&self, index: usize) -> Option<String> {
+        let title = self.tab(index)?.title?;
+        let f = self.data.title_converter.borrow().clone();
+        Some(f.map_or(title.clone(), |f| f(&title)))
+    }
+    /// Moves the selected tab to another index. The tab stays selected.
+    pub fn move_selected_tab_to(&self, index: usize) {
+        let Some(from) = self.selected_tab().filter(|i| *i != index && index < self.tab_count()) else { return };
+        let Some(tab) = self.tab(from) else { return };
+        self.stop_tab_editing(true);
+        self.remove_tab(from);
+        self.insert_tab(index, tab);
+        self.set_selected_tab(Some(index));
     }
 
     pub fn is_show_tab_area(&self) -> bool {
@@ -574,15 +621,18 @@ impl FlatJideTabbedPaneUI {
         fuu::add_insets(self.separator_insets(t, scale(self.content_separator_height)), i)
     }
     fn tab_font(&self, t: &JideTabbedPane, index: usize) -> Font {
-        let f = t.font_or_default();
-        if t.is_bold_active_tab() && t.selected_tab() == Some(index) {
+        let selected = t.selected_tab() == Some(index);
+        let f = t.selected_tab_font().filter(|_| selected).unwrap_or_else(|| t.font_or_default());
+        if t.is_bold_active_tab() && selected {
             f.derive_style(Font::BOLD)
         } else {
             f
         }
     }
     fn tab_icon(t: &JideTabbedPane, tab: &Tab) -> Option<Rc<dyn Icon>> {
-        if t.is_enabled() && tab.enabled {
+        if !t.is_show_icons_on_tab() {
+            None
+        } else if t.is_enabled() && tab.enabled {
             tab.icon.clone()
         } else {
             tab.disabled_icon.clone().or_else(|| tab.icon.clone().and_then(|i| disabled_icon(t.component, i)))
@@ -603,7 +653,8 @@ impl FlatJideTabbedPaneUI {
             return ((len + i.width()).max(min), (th + i.height()).max(min));
         }
         let fm = FontMetrics::new(&self.tab_font(t, index));
-        let title = tab.title.as_deref().unwrap_or("");
+        let title = t.display_title_at(index).unwrap_or_default();
+        let title = title.as_str();
         let text = match HtmlView::get(title, fm.font()) {
             Some(v) => Dimension::new(v.width, v.height),
             None => Dimension::new(fm.string_width(title), fm.height()),
@@ -972,7 +1023,8 @@ impl FlatJideTabbedPaneUI {
         let icon = Self::tab_icon(t, tab);
         let icon_size = icon.as_ref().map(|i| if horizontal { Dimension::new(i.icon_width(), i.icon_height()) } else { Dimension::new(i.icon_height(), i.icon_width()) });
         let compressed = t.tab_resize_mode() == TabResizeMode::Compressed && t.selected_tab() != Some(index);
-        let title = tab.title.as_deref().filter(|_| !compressed);
+        let title = t.display_title_at(index).filter(|_| !compressed);
+        let title = title.as_deref();
         let l = self.layout_label(t, index, &fm, title, icon_size, len, th);
         if let Some(icon) = icon {
             let r = Self::to_tab(t, tr, l.icon_rect);
@@ -1185,7 +1237,7 @@ impl FlatJideTabbedPaneUI {
         let popup = Component::new_popup_menu();
         for i in 0..t.tab_count() {
             let Some(tab) = t.tab(i) else { continue };
-            let title = tab.title.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| format!("{}. Tab", i + 1));
+            let title = t.display_title_at(i).filter(|s| !s.is_empty()).unwrap_or_else(|| format!("{}. Tab", i + 1));
             let item = Component::menu_item(&title);
             item.set_icon(tab.icon.clone());
             item.set_tooltip_text(tab.tooltip.as_deref());
@@ -1329,6 +1381,11 @@ impl FlatJideTabbedPaneUI {
             MouseEventKind::Pressed => {
                 self.set_hover(t, hit);
                 if !e.is_left() {
+                    if let (Some(Hit::Tab(i)), MouseButton::Right, true) = (hit, e.button, t.is_right_click_select() && t.is_enabled()) {
+                        if t.is_tab_enabled_at(i) {
+                            t.set_selected_tab(Some(i));
+                        }
+                    }
                     return hit.is_some();
                 }
                 self.pressed.set(hit);

@@ -1,5 +1,5 @@
 //! Shows all supported SwingX components (port of `FlatSwingXTest`).
-//! The second tab contains tables, trees and the status bar.
+//! The second tab contains tables, trees and the status bar, the third tab components that FlatLaf has no delegates for.
 //!
 //! Pass `dark` as argument to use a dark theme.
 
@@ -10,7 +10,9 @@ use flatlaf::swing::mig_layout::MigLayout;
 use flatlaf::swing::table::DefaultTableModel;
 use flatlaf::swing::tree::DefaultTreeModel;
 use flatlaf::swing::window;
-use flatlaf::{ui_manager, Component, Dimension};
+use flatlaf::{ui_manager, Color, Component, Dimension};
+use flatlaf_swingx::auth::LoginService;
+use flatlaf_swingx::error::ErrorInfo;
 use flatlaf_swingx::*;
 
 fn main() {
@@ -26,6 +28,7 @@ fn main() {
         let tabs = Component::tabbed_pane();
         tabs.add_tab("Components", create_panel());
         tabs.add_tab("Tables and trees", tables_and_trees());
+        tabs.add_tab("More components", more_components());
         window::set_content_pane(f, tabs);
         window::pack(f);
         window::set_location_relative_to(f, None);
@@ -228,5 +231,58 @@ fn tables_and_trees() -> Component {
     status_bar.add_constrained(Component::label("JXStatusBar"), Constraint::fill());
     status_bar.add_constrained(Component::label("fixed width"), Constraint::fixed_width(120));
     p.add_to(status_bar.component(), "cell 0 4 2 1");
+    p
+}
+
+fn more_components() -> Component {
+    let p = Component::panel(MigLayout::new("insets dialog", "[grow,fill][grow,fill]", "[]"));
+
+    p.add_to(JXTitledSeparator::with("JXTitledSeparator", 0, None).component(), "span 2,growx,wrap");
+
+    label(p, "JXGraph:", "");
+    label(p, "JXMultiSplitPane:", "wrap");
+    let graph = JXGraph::new();
+    graph.add_plot(Color::rgb(0x38, 0x75, 0xd6), |x| (x * 6.0).sin());
+    graph.set_preferred_size(Some(Dimension::new(260, 180)));
+    p.add_to(graph.component(), "");
+    let split = JXMultiSplitPane::new(MultiSplitLayout::default_model());
+    for (text, name) in [("left", default_model::LEFT), ("top", default_model::TOP), ("bottom", default_model::BOTTOM)] {
+        split.add(Component::scroll_pane(Component::text_area(text, 0, 0)), name);
+    }
+    split.set_preferred_size(Some(Dimension::new(260, 180)));
+    p.add_to(split.component(), "wrap");
+
+    label(p, "JXEditorPane:", "");
+    label(p, "JXCollapsiblePane:", "wrap");
+    let editor = JXEditorPane::new("text/html", "<html><body><h2>Title</h2><p>Text with <b>bold</b> and <i>italic</i> words.</p><ul><li>one</li><li>two</li></ul></body></html>");
+    let scroll = Component::scroll_pane(editor.component());
+    scroll.set_preferred_size(Some(Dimension::new(260, 130)));
+    p.add_to(scroll, "top");
+    let right = Component::panel(VerticalLayout::new(5));
+    let toggle = Component::button("Collapse or expand");
+    let pane = JXCollapsiblePane::new(CollapseDirection::Up);
+    pane.add(Component::label("Content of the pane"));
+    let (c, action) = (pane.component(), pane.toggle_action());
+    toggle.on_action(move |_| action.perform());
+    right.add(toggle);
+    right.add(c);
+    p.add_to(right, "top,wrap");
+
+    let service = LoginService::new(|c| Ok(!c.password.is_empty()));
+    let login = Component::button("JXLoginPane...");
+    login.on_action(move |b| {
+        JXLoginPane::new(service.clone()).show_dialog(b.window(), |_| {});
+    });
+    let gradient = Component::button("JXGradientChooser...");
+    gradient.on_action(|b| {
+        JXGradientChooser::show_dialog(b.window(), "Choose a gradient", None, |_| {});
+    });
+    let error = Component::button("JXErrorPane...");
+    error.on_action(|b| {
+        JXErrorPane::show_dialog(b.window(), ErrorInfo::new("Error", "The file could not be saved.").with_details("The disk is full."));
+    });
+    p.add_to(login, "span 2,split 3");
+    p.add_to(gradient, "");
+    p.add_to(error, "");
     p
 }

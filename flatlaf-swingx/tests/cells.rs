@@ -279,3 +279,52 @@ fn providers() {
     let n = string_values::number_to_string();
     assert_eq!((n(&Value::Int(-1234567)), n(&Value::Float(1234.5678)), n(&Value::Null)), ("-1,234,567".into(), "1,234.568".into(), "".into()));
 }
+
+#[test]
+fn row_heights_and_number_editor() {
+    use flatlaf::swing::table::TableCellEditor;
+    use flatlaf_swingx::table_utilities::*;
+    use flatlaf_swingx::StrictNumberFormatter;
+    setup();
+    let t = Component::table(Rc::new(DefaultTableModel::new(&["x", "y"], vec![s(&["a", "b"]), s(&["c", "d"])])));
+    t.set_prop("rowHeight", 5);
+    let h = preferred_row_height(t, 0);
+    assert!(h > 10, "{h}");
+    let c = RowHeightController::install(t);
+    assert_eq!((t.row_height(0), t.row_height(1)), (h, h));
+    t.set_cell_value(Value::str("<html>a<br>b</html>"), 1, 0);
+    assert_eq!(t.row_height(0), h);
+    assert!(t.row_height(1) > h + 10);
+    t.table_data_changed();
+    assert!(t.row_height(1) > h + 10);
+    c.release();
+    t.set_cell_value(Value::str("a"), 1, 0);
+    assert!(t.row_height(1) > h + 10);
+
+    // same as in Java
+    let e = NumberCellEditor::new(StrictNumberFormatter { complete: true, ..StrictNumberFormatter::int(None, None) });
+    let f = e.component(t, &Value::Int(1234567), 0, 0);
+    assert_eq!((f.text().as_str(), e.value()), ("1,234,567", Some(Value::Int(1234567))));
+    for (text, value) in [("12", Some(Value::Int(12))), ("", Some(Value::Null)), ("x", None), ("99999999999", None), ("1,234", Some(Value::Int(1234))), ("1.5", Some(Value::Int(1)))] {
+        f.set_text(text);
+        assert_eq!(e.value(), value, "{text}");
+    }
+    assert_eq!(e.component(t, &Value::Null, 0, 0).text(), "");
+}
+
+#[test]
+fn links_to_files() {
+    setup();
+    let dir = std::env::temp_dir().join(format!("flatlaf-links-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.html"), "<html><body><h1>Title</h1></body></html>").unwrap();
+    std::fs::write(dir.join("b.txt"), "plain").unwrap();
+    let p = flatlaf_swingx::JXEditorPane::new("text/plain", "");
+    let a = HyperlinkAction::show_in(p.clone());
+    let b = Value::str(dir.join("b.txt").to_str().unwrap());
+    assert!(a.perform(&b) && a.is_visited(&b));
+    assert_eq!(p.component().text(), "plain");
+    assert!(a.perform(&Value::str(&format!("file:{}", dir.join("a.html").display()))));
+    assert_eq!((p.content_type(), p.component().text().trim()), ("text/html", "Title"));
+    std::fs::remove_dir_all(dir).unwrap();
+}

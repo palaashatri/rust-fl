@@ -64,6 +64,7 @@ mod status_bar;
 mod strings;
 mod table;
 mod task_pane;
+pub mod table_utilities;
 mod tip_of_the_day;
 mod titled_panel;
 mod tree;

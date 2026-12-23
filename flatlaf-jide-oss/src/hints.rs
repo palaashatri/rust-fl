@@ -271,9 +271,12 @@ impl IntelliHints {
         *i.popup.borrow_mut() = Some(popup::show(Some(t), i.contents, p.x, p.y));
         // hide the popup if the user clicks somewhere else
         let h = self.clone();
-        i.listener.set(input::add_event_listener(move |c, e| {
-            if matches!(e, Event::Mouse(m) if m.kind == MouseEventKind::Pressed) && c != h.0.contents && !h.0.contents.is_ancestor_of(c) {
-                h.hide_hints();
+        i.listener.set(input::add_event_listener(move |w, e| {
+            if let Event::Mouse(m) = e {
+                let contents = h.0.contents;
+                if m.kind == MouseEventKind::Pressed && !input::mouse_target(w, m.point()).is_some_and(|c| c == contents || contents.is_ancestor_of(c)) {
+                    h.hide_hints();
+                }
             }
             false
         }));

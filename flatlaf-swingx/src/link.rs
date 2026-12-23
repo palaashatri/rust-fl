@@ -85,6 +85,26 @@ impl HyperlinkAction {
         })
         .with_accepts(move |v| url(v).is_some())
     }
+    /// Shows files in an editor pane (`EditorPaneLinkVisitor`), given as paths, `file:` URLs or [`LinkModel`].
+    /// Other URLs are opened in the web browser.
+    pub fn show_in(pane: crate::JXEditorPane) -> HyperlinkAction {
+        let browse = HyperlinkAction::browse();
+        let accepts = browse.accepts.clone();
+        HyperlinkAction::new(move |v| {
+            let Some(url) = v.as_object::<Rc<LinkModel>>().map_or_else(|| v.as_str().map(Into::into), |m| m.url()) else { return };
+            let url: String = url;
+            let path = url.strip_prefix("file://").or(url.strip_prefix("file:")).unwrap_or(&url);
+            match std::fs::read_to_string(path) {
+                Ok(text) => {
+                    let is_html = [".html", ".htm"].iter().any(|e| path.to_lowercase().ends_with(e));
+                    pane.set_content_type(if is_html { "text/html" } else { "text/plain" });
+                    pane.set_text(&text);
+                }
+                Err(_) => (browse.visit)(v),
+            }
+        })
+        .with_accepts(move |v| accepts(v))
+    }
     /// Values that can be clicked.
     pub fn with_accepts(self, accepts: impl Fn(&Value) -> bool + 'static) -> HyperlinkAction {
         HyperlinkAction { accepts: Rc::new(accepts), ..self }
