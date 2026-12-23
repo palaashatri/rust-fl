@@ -1,0 +1,49 @@
+# split | name | orientation | size | divider location | resize weight | style | client properties | flags
+split|split-h|H|200,80|-1|0|||
+split|split-v|V|120,120|-1|0|||
+split|split-h-pref|H||-1|0|||
+split|split-v-pref|V||-1|0|||
+split|split-h-loc|H|200,80|120|0|||
+split|split-v-loc|V|120,120|70|0|||
+split|split-h-weight|H|300,80|-1|0.5|||
+split|split-h-small|H|60,80|-1|0|||
+split|split-h-one|H|200,80|-1|0|||one
+split|split-v-one|V|200,120|-1|0|||one
+split|split-h-one-left|H|200,80|0|0|||one
+split|split-h-one-right|H|200,80|500|0|||one
+split|split-v-one-top|V|200,120|0|0|||one
+split|split-v-one-bottom|V|200,120|500|0|||one
+split|split-h-one-rtl|H|200,80|-1|0|||one,rtl
+split|split-v-one-rtl|V|200,120|-1|0|||one,rtl
+split|split-h-one-center|H|200,80|-1|0|oneTouchButtonsPlacement: center||one
+split|split-v-one-center|V|200,120|-1|0|oneTouchButtonsPlacement: center||one
+split|split-h-one-trailing|H|200,80|-1|0|oneTouchButtonsPlacement: trailing||one
+split|split-v-one-trailing|V|200,120|-1|0|oneTouchButtonsPlacement: trailing||one
+split|split-v-one-trailing-rtl|V|200,120|-1|0|oneTouchButtonsPlacement: trailing||one,rtl
+split|split-h-side-left|H|200,80|-1|0||JSplitPane.expandableSide=left|one
+split|split-v-side-right|V|200,120|-1|0||JSplitPane.expandableSide=right|one
+split|split-h-wide|H|200,80|-1|0|||one,wide
+split|split-v-wide|V|200,120|-1|0|||wide
+split|split-h-plain|H|200,80|-1|0|style: plain||
+split|split-h-grip|H|200,80|-1|0|gripColor: #f00; gripDotCount: 5; gripDotSize: 2; gripGap: 4; dividerSize: 9||
+split|split-h-triangle|H|200,80|-1|0|arrowType: triangle; oneTouchArrowColor: #00f; dividerSize: 9||one
+split|split-h-border|H|200,80|-1|0|||border,one
+split|split-v-border|V|200,120|60|0|||border
+split|split-h-noleft|H|200,80|-1|0|||hideleft
+split|split-h-noright|H|200,80|50|0|||hideright
+# bar | name | orientation | items | size | style | client properties | flags
+bar|bar|H|b:Button,i,s,t:Toggle,i||||
+bar|bar-v|V|b:Button,i,s,t:Toggle,i||||
+bar|bar-float|H|b:Button,i,s,i||||float
+bar|bar-float-v|V|b:Button,i,s,i||||float
+bar|bar-float-rtl|H|b:Button,i,s,i|200,40|||float,rtl
+bar|bar-float-style|H|b:Button,i,s,i||gripColor: #f00; borderMargins: 5,6,7,8; separatorWidth: 15; separatorColor: #00f||float
+bar|bar-wide|H|b:Button,x,s,c|400,60|||
+bar|bar-sep|H|i,S:20;10,i||||
+bar|bar-group|H|G:One,g:Two,g:Three||||
+bar|bar-group-gap|H|G:One,g:Two,s,s,g:Three||||
+bar|bar-group-v|V|G:One,g:Two,g:Three||||
+bar|bar-group-style|H|G:One,g:Two,g:Three||hoverButtonGroupArc: 0; hoverButtonGroupBackground: #ff0||
+bar|bar-noborder|H|i,i||||noborder
+bar|bar-margin|H|i,i||||margin,float
+bar|bar-glue|H|i,l,i|200,40|||

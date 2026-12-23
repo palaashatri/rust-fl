@@ -152,11 +152,28 @@ pub enum ActiveValue {
     ScaledDimension(Dimension),
     /// `laf.scaleFactor`
     UserScaleFactor,
+    Fn(ActiveFn),
+}
+
+/// Function that computes an [`ActiveValue`].
+#[derive(Clone)]
+pub struct ActiveFn(pub Rc<dyn Fn() -> Value>);
+
+impl std::fmt::Debug for ActiveFn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ActiveFn")
+    }
+}
+impl PartialEq for ActiveFn {
+    fn eq(&self, other: &ActiveFn) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
 }
 
 /// A value in UI defaults.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub enum Value {
+    #[default]
     Null,
     Bool(bool),
     Char(char),
@@ -183,6 +200,10 @@ pub enum Value {
 }
 
 impl Value {
+    /// A value that is computed on every access.
+    pub fn active(f: impl Fn() -> Value + 'static) -> Value {
+        Value::Active(Rc::new(ActiveValue::Fn(ActiveFn(Rc::new(f)))))
+    }
     pub fn str(s: &str) -> Value {
         Value::Str(Rc::from(s))
     }

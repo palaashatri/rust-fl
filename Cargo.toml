@@ -2,9 +2,19 @@
 resolver = "2"
 members = [
     "flatlaf-core",
+    "flatlaf-extras",
+    "flatlaf-fonts/flatlaf-fonts-inter",
+    "flatlaf-fonts/flatlaf-fonts-jetbrains-mono",
+    "flatlaf-fonts/flatlaf-fonts-roboto",
+    "flatlaf-fonts/flatlaf-fonts-roboto-mono",
+    "flatlaf-intellij-themes",
     "flatlaf-swingx",
     "flatlaf-jide-oss",
+    "flatlaf-rsyntaxtextarea",
     "flatlaf-testing",
+    "flatlaf-winit",
+    "flatlaf-demo",
+    "flatlaf-theme-editor",
 ]
 
 [workspace.package]
@@ -16,10 +26,37 @@ authors = ["rust-fl contributors"]
 
 [workspace.dependencies]
 flatlaf = { path = "flatlaf-core" }
+flatlaf-extras = { path = "flatlaf-extras" }
+flatlaf-fonts-inter = { path = "flatlaf-fonts/flatlaf-fonts-inter" }
+flatlaf-fonts-jetbrains-mono = { path = "flatlaf-fonts/flatlaf-fonts-jetbrains-mono" }
+flatlaf-fonts-roboto = { path = "flatlaf-fonts/flatlaf-fonts-roboto" }
+flatlaf-fonts-roboto-mono = { path = "flatlaf-fonts/flatlaf-fonts-roboto-mono" }
+flatlaf-intellij-themes = { path = "flatlaf-intellij-themes" }
 flatlaf-swingx = { path = "flatlaf-swingx" }
 flatlaf-jide-oss = { path = "flatlaf-jide-oss" }
+flatlaf-rsyntaxtextarea = { path = "flatlaf-rsyntaxtextarea" }
+flatlaf-winit = { path = "flatlaf-winit" }
+flatlaf-demo = { path = "flatlaf-demo" }
 indexmap = "2"
 tiny-skia = "0.12"
-fontdue = "0.9"
+resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }
+skrifa = "0.50"
+ab_glyph_rasterizer = "0.1"
 fontdb = "0.24"
+harfrust = "0.16"
+unicode-bidi = "0.3.18"
+ttf-parser = "0.25"
 png = "0.18"
+gif = { version = "0.14", default-features = false, features = ["std"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+winit = "0.30"
+softbuffer = "0.4"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+
+[workspace.lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+needless_range_loop = "allow"
+large_enum_variant = "allow"
+new_without_default = "allow"

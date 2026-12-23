@@ -5,8 +5,10 @@
 //! through short borrows of the arena so that UI delegates, borders and icons
 //! can freely query components while painting.
 
+use crate::swing::dnd::DropMode;
 use std::any::Any;
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::fmt;
 use std::rc::Rc;
 
@@ -14,6 +16,7 @@ use indexmap::IndexMap;
 
 use crate::defaults::value::Value;
 use crate::ui::border::Border;
+use crate::ui::styling::{self, StyleError, StyleFields, StyleMap, StyleResult};
 use crate::ui::{ComponentUI, LayoutManager};
 use crate::util::color::Color;
 use crate::util::font::Font;
@@ -24,6 +27,8 @@ use crate::util::geom::{Dimension, Insets, Point, Rectangle};
 pub enum Kind {
     Panel,
     Button,
+    /// Small button with an arrow (part of other components)
+    ArrowButton,
     ToggleButton,
     CheckBox,
     RadioButton,
@@ -124,7 +129,7 @@ impl Kind {
             OptionPane => "OptionPaneUI",
             FileChooser => "FileChooserUI",
             ColorChooser => "ColorChooserUI",
-            Window | Frame | Dialog => "",
+            ArrowButton | Window | Frame | Dialog => "",
             Custom(id) => id,
         }
     }
@@ -161,11 +166,15 @@ impl Kind {
 pub struct Prop<T> {
     pub value: Option<T>,
     pub ui_resource: bool,
+    /// Whether the value was set by a style.
+    pub styled: bool,
+    /// `ui_resource` of the value that was replaced by a style.
+    unstyled_ui_resource: bool,
 }
 
 impl<T> Default for Prop<T> {
     fn default() -> Self {
-        Prop { value: None, ui_resource: false }
+        Prop { value: None, ui_resource: false, styled: false, unstyled_ui_resource: false }
     }
 }
 
@@ -174,10 +183,23 @@ impl<T> Prop<T> {
     pub fn is_replaceable(&self) -> bool {
         self.value.is_none() || self.ui_resource
     }
+
+    fn replace(&mut self, value: Option<T>, ui_resource: bool) -> Prop<T> {
+        let new = Prop { value, ui_resource, styled: false, unstyled_ui_resource: self.unstyled_ui_resource };
+        std::mem::replace(self, new)
+    }
 }
 
 /// Listener for property changes: (component, property name, old, new).
+/// Invokes a function in an environment (see [`Component::set_scope`]).
+pub type Scope = Rc<dyn Fn(&mut dyn FnMut())>;
 pub type PropertyListener = Rc<dyn Fn(Component, &str, &Value, &Value)>;
+
+/// Paints a component, see [`Component::set_painter`].
+pub type Painter = Rc<dyn Fn(&mut crate::graphics::Graphics2D, Component)>;
+
+/// Invoked instead of painting a component with its children, see [`Component::set_paint_filter`].
+pub type PaintFilter = Rc<dyn Fn(&mut crate::graphics::Graphics2D, Component, &dyn Fn(&mut crate::graphics::Graphics2D))>;
 
 /// Per-component state.
 pub struct ComponentData {
@@ -196,6 +218,10 @@ pub struct ComponentData {
     pub border: Prop<Rc<dyn Border>>,
     pub client_properties: IndexMap<String, Value>,
     pub ui: Option<Rc<dyn ComponentUI>>,
+    /// Replacement for painting with the UI delegate.
+    pub painter: Option<Painter>,
+    /// Surrounds painting of the component and its children.
+    pub paint_filter: Option<PaintFilter>,
     pub layout: Option<Rc<dyn LayoutManager>>,
     pub layout_constraints: Option<Value>,
     pub preferred_size: Option<Dimension>,
@@ -208,6 +234,48 @@ pub struct ComponentData {
     /// Type-specific model/state (e.g. button model, document, list model).
     pub model: Option<Rc<dyn Any>>,
     pub property_listeners: Vec<PropertyListener>,
+    /// Component properties (text, icon, margin, ...); replacement for Java bean properties.
+    pub props: Option<Rc<dyn StyleFields>>,
+    /// Names of properties set by the application (not by the look and feel).
+    pub props_set: HashSet<String>,
+    pub listeners: Vec<(ListenerKind, Listener)>,
+    /// Whether the border instance is shared with other components (see styling).
+    pub border_shared: bool,
+    /// Used for painting cells only: no repaint and layout requests.
+    pub cell_renderer: bool,
+    /// Whether this is the container of a popup (bounds are relative to the owner window).
+    pub is_popup: bool,
+    /// Owner of the popup.
+    pub popup_owner: Option<Component>,
+    pub old_style_values: Option<StyleMap>,
+    pub ui_factory: Option<UIFactoryFn>,
+    pub size_filter: Option<SizeFilter>,
+    pub scope: Option<Scope>,
+}
+
+/// The size to compute in a [`SizeFilter`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SizeKind {
+    Preferred,
+    Minimum,
+    Maximum,
+}
+
+/// Modifies the preferred, minimum or maximum size computed by the delegate or layout manager
+/// (instead of overriding `getPreferredSize()` etc.).
+pub type SizeFilter = Rc<dyn Fn(Component, SizeKind, Dimension) -> Dimension>;
+
+/// Creates the delegate of a component.
+pub type UIFactoryFn = Rc<dyn Fn(Component) -> Rc<dyn ComponentUI>>;
+
+/// Listener for actions, changes and selections.
+pub type Listener = Rc<dyn Fn(Component)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListenerKind {
+    Action,
+    Change,
+    Selection,
 }
 
 /// Mouse cursors.
@@ -229,6 +297,10 @@ pub enum Cursor {
     ResizeSW,
     ResizeEW,
     ResizeNS,
+    /// data can be dropped at the current location
+    Copy,
+    /// data cannot be dropped at the current location
+    NoDrop,
 }
 
 struct Slot {
@@ -288,6 +360,8 @@ impl Component {
             border: Prop::default(),
             client_properties: IndexMap::new(),
             ui: None,
+            painter: None,
+            paint_filter: None,
             layout: None,
             layout_constraints: None,
             preferred_size: None,
@@ -299,6 +373,17 @@ impl Component {
             cursor: Cursor::Default,
             model: None,
             property_listeners: Vec::new(),
+            props: None,
+            props_set: HashSet::new(),
+            listeners: Vec::new(),
+            border_shared: true,
+            cell_renderer: false,
+            is_popup: false,
+            popup_owner: None,
+            old_style_values: None,
+            ui_factory: None,
+            size_filter: None,
+            scope: None,
         };
         let free = FREE.with(|f| f.borrow_mut().pop());
         ARENA.with(|a| {
@@ -320,6 +405,7 @@ impl Component {
     /// Creates a component and installs its UI delegate from the current look and feel.
     pub fn new(kind: Kind) -> Component {
         let c = Component::new_raw(kind);
+        crate::swing::init_component(c);
         c.update_ui();
         c
     }
@@ -329,15 +415,21 @@ impl Component {
         if !self.is_alive() {
             return;
         }
-        for ch in self.children() {
-            ch.dispose();
-        }
-        if let Some(p) = self.parent() {
+        // remove from window before disposing any descendant because listeners may access them
+        // (cell renderers may be attached to a list that no longer exists)
+        if let Some(p) = self.parent().filter(|p| p.is_alive()) {
             p.remove(self);
         }
+        self.fire_property_change("disposed", &Value::Bool(false), &Value::Bool(true));
+        // UI delegates may access children that they have added
         if let Some(ui) = self.ui() {
             ui.uninstall_ui(self);
         }
+        for ch in self.children() {
+            self.remove(ch);
+            ch.dispose();
+        }
+        crate::swing::dispose_component(self);
         ARENA.with(|a| {
             let mut a = a.borrow_mut();
             let slot = &mut a[self.idx as usize];
@@ -345,6 +437,15 @@ impl Component {
             slot.gen = slot.gen.wrapping_add(1);
         });
         FREE.with(|f| f.borrow_mut().push(self.idx));
+    }
+
+    /// Invokes a function when this component is destroyed.
+    pub fn on_dispose(self, f: impl Fn() + 'static) {
+        self.add_property_listener(Rc::new(move |_, name, _, _| {
+            if name == "disposed" {
+                f();
+            }
+        }));
     }
 
     pub fn is_alive(self) -> bool {
@@ -385,6 +486,10 @@ impl Component {
     pub fn set_name(self, name: Option<&str>) {
         self.with_mut(|d| d.name = name.map(|s| s.to_string()));
     }
+    /// Searches for a (grand) child component with the given name (port of `SwingUtils.getComponentByName()`).
+    pub fn component_by_name(self, name: &str) -> Option<Component> {
+        self.children().into_iter().find_map(|c| if c.name().as_deref() == Some(name) { Some(c) } else { c.component_by_name(name) })
+    }
 
     //---- UI delegate ----
 
@@ -394,19 +499,42 @@ impl Component {
 
     /// Sets the UI delegate (uninstalls the old one, installs the new one).
     pub fn set_ui(self, ui: Option<Rc<dyn ComponentUI>>) {
-        if let Some(old) = self.ui() {
+        let old = self.ui();
+        if let Some(old) = &old {
             old.uninstall_ui(self);
         }
-        self.with_mut(|d| d.ui = ui.clone());
-        if let Some(ui) = ui {
+        self.with_mut(|d| {
+            d.ui = ui.clone();
+            d.old_style_values = None;
+            d.border_shared = true;
+        });
+        if let Some(ui) = &ui {
             ui.install_ui(self);
+            styling::install_style(self);
         }
+        let delegate = |ui: Option<Rc<dyn ComponentUI>>| ui.map_or(Value::Null, |ui| Value::Object(Rc::new(ui)));
+        self.fire_property_change("UI", &delegate(old), &delegate(ui));
         self.revalidate();
         self.repaint();
     }
 
+    /// Lets the component always use the delegates created by the given function
+    /// (instead of overriding `JComponent.updateUI()`).
+    pub fn set_ui_factory(self, f: impl Fn(Component) -> Rc<dyn ComponentUI> + 'static) {
+        self.with_mut(|d| d.ui_factory = Some(Rc::new(f)));
+        self.update_ui();
+    }
+
     /// `JComponent.updateUI()`: creates the UI delegate from the UI defaults.
     pub fn update_ui(self) {
+        if let Some(f) = self.with(|d| d.ui_factory.clone()) {
+            self.set_ui(Some(f(self)));
+            return;
+        }
+        // delegates of components without class ID are managed by their parent
+        if self.ui_class_id().is_empty() {
+            return;
+        }
         let ui = crate::ui::create_ui(self);
         self.set_ui(ui);
     }
@@ -415,8 +543,10 @@ impl Component {
     /// (`SwingUtilities.updateComponentTreeUI`).
     pub fn update_component_tree_ui(self) {
         self.update_ui();
-        for ch in self.children() {
-            ch.update_component_tree_ui();
+        for ch in self.children().into_iter().chain(crate::swing::detached_children(self)) {
+            if ch.is_alive() {
+                ch.update_component_tree_ui();
+            }
         }
         self.invalidate();
     }
@@ -449,11 +579,15 @@ impl Component {
     pub fn add(self, child: Component) {
         self.insert(child, usize::MAX, None);
     }
-    pub fn add_with(self, child: Component, constraints: Value) {
-        self.insert(child, usize::MAX, Some(constraints));
+    pub fn add_with(self, child: Component, constraints: impl Into<Value>) {
+        self.insert(child, usize::MAX, Some(constraints.into()));
     }
 
     pub fn insert(self, child: Component, index: usize, constraints: Option<Value>) {
+        // items of a menu are children of its popup menu
+        if self.kind() == Kind::Menu {
+            return self.popup_menu().insert(child, index, constraints);
+        }
         if let Some(p) = child.parent() {
             p.remove(child);
         }
@@ -468,7 +602,26 @@ impl Component {
         if let Some(l) = self.layout() {
             l.add_layout_component(self, child, constraints.as_ref());
         }
+        if let Some(ui) = self.ui() {
+            ui.component_added(self, child);
+        }
+        if self.window().is_some() {
+            child.fire_ancestor_change(Some(self));
+        }
         self.invalidate();
+    }
+
+    /// Notifies the component and its descendants that they were added to or removed from a window.
+    fn fire_ancestor_change(self, parent: Option<Component>) {
+        let none = Value::Null;
+        let v = parent.map_or(Value::Null, |p| Value::Object(Rc::new(p)));
+        let (old, new) = if parent.is_some() { (&none, &v) } else { (&Value::Bool(true), &none) };
+        self.fire_property_change("ancestor", old, new);
+        for c in self.children() {
+            if c.is_alive() {
+                c.fire_ancestor_change(parent.map(|_| self));
+            }
+        }
     }
 
     pub fn remove(self, child: Component) {
@@ -485,6 +638,12 @@ impl Component {
             if let Some(l) = self.layout() {
                 l.remove_layout_component(self, child);
             }
+            if let Some(ui) = self.ui() {
+                ui.component_removed(self, child);
+            }
+            if self.window().is_some() {
+                child.fire_ancestor_change(None);
+            }
             self.invalidate();
             self.repaint();
         }
@@ -498,6 +657,42 @@ impl Component {
 
     pub fn layout_constraints(self) -> Option<Value> {
         self.with(|d| d.layout_constraints.clone())
+    }
+    /// Changes the layout constraints (e.g. `MigLayout.setComponentConstraints()`).
+    pub fn set_layout_constraints(self, constraints: Option<Value>) {
+        self.with_mut(|d| d.layout_constraints = constraints.clone());
+        if let Some(p) = self.parent() {
+            if let Some(l) = p.layout() {
+                l.add_layout_component(p, self, constraints.as_ref());
+            }
+            p.revalidate();
+        }
+    }
+
+    /// Performs an action by its name (`getActionMap().get(action).actionPerformed(…)`), which are the
+    /// names that are used in input maps. Returns `false` if the component has no such action.
+    pub fn perform_action(self, action: &str) -> bool {
+        self.ui().is_some_and(|ui| ui.perform_named_action(self, action)) || crate::laf::action_maps::audio_action_names(self.kind()).contains(&action)
+    }
+
+    /// Same as [`perform_action`](Self::perform_action), but with an action command (`ActionEvent.getActionCommand()`),
+    /// which is used by some actions. For text components see
+    /// [`text::perform_action_with_command`](crate::swing::text::perform_action_with_command); for tabbed panes,
+    /// this is the mnemonic of the tab that is selected by the action `setSelectedIndex`.
+    pub fn perform_action_with_command(self, action: &str, command: &str) -> bool {
+        if self.kind().is_text_component() {
+            crate::swing::text::perform_action_with_command(self, action, command)
+        } else if self.kind() == Kind::TabbedPane && action == "setSelectedIndex" {
+            crate::swing::tabbed_pane::select_mnemonic(self, command);
+            true
+        } else {
+            self.perform_action(action)
+        }
+    }
+
+    /// Names of all actions of the component (`SwingUtilities.getUIActionMap(c).allKeys()`).
+    pub fn action_names(self) -> Vec<&'static str> {
+        crate::laf::action_maps::action_names(self.kind())
     }
 
     /// Top-most ancestor.
@@ -549,7 +744,7 @@ impl Component {
             if x.kind().is_window() {
                 return Some(x);
             }
-            c = x.parent();
+            c = x.with(|d| d.parent.or(d.popup_owner)).filter(|p| p.is_alive());
         }
         None
     }
@@ -569,9 +764,15 @@ impl Component {
             self.invalidate_self();
         }
         if let Some(p) = self.parent() {
-            p.repaint_rect(old.union(&r));
+            // renderers are moved while painting, which must not cause another repaint
+            if !self.is_in_cell_renderer() {
+                p.repaint_rect(old.union(&r));
+            }
         } else {
             self.repaint();
+            if self.kind().is_window() {
+                self.fire_property_change("bounds", &Value::Object(Rc::new(old)), &Value::Object(Rc::new(r)));
+            }
         }
     }
     pub fn set_bounds_xywh(self, x: i32, y: i32, w: i32, h: i32) {
@@ -609,12 +810,13 @@ impl Component {
         Rectangle::new(0, 0, b.width, b.height)
     }
 
-    /// Location in the coordinate system of the root component.
+    /// Location in the coordinate system of the root component
+    /// (or of the owner window for components in popups).
     pub fn location_in_root(self) -> Point {
         let mut p = Point::new(0, 0);
         let mut c = Some(self);
         while let Some(x) = c {
-            if x.parent().is_none() {
+            if x.parent().is_none() && !x.with(|d| d.is_popup) {
                 break;
             }
             let b = x.bounds();
@@ -666,11 +868,21 @@ impl Component {
     pub fn set_visible(self, v: bool) {
         if self.is_visible() != v {
             self.with_mut(|d| d.visible = v);
-            if let Some(p) = self.parent() {
+            if self.kind().is_window() {
+                crate::swing::window::visibility_changed(self, v);
+                if !self.is_alive() {
+                    return;
+                }
+            }
+            if let Some(p) = self.parent().filter(|_| !self.is_in_cell_renderer()) {
                 p.invalidate();
                 p.repaint_rect(self.bounds());
             }
             self.fire_property_change("visible", &Value::Bool(!v), &Value::Bool(v));
+            if v && self.kind() == Kind::InternalFrame {
+                // showing an internal frame also selects it (`JInternalFrame.show()`)
+                crate::swing::internal_frame::set_selected(self, true);
+            }
         }
     }
     /// Visible and all ancestors visible.
@@ -704,16 +916,36 @@ impl Component {
         self.with(|d| d.opaque)
     }
     pub fn set_opaque(self, v: bool) {
-        self.with_mut(|d| d.opaque = v);
+        self.with_mut(|d| {
+            d.opaque = v;
+            d.props_set.insert("opaque".to_string());
+        });
         self.repaint();
     }
     pub fn is_left_to_right(self) -> bool {
         self.with(|d| d.ltr)
     }
     pub fn set_left_to_right(self, ltr: bool) {
-        self.with_mut(|d| d.ltr = ltr);
+        let old = self.with_mut(|d| std::mem::replace(&mut d.ltr, ltr));
+        if self.kind() == Kind::ScrollPane {
+            // JScrollPane.setComponentOrientation()
+            for sb in [self.vertical_scroll_bar(), self.horizontal_scroll_bar()].into_iter().flatten() {
+                sb.set_left_to_right(ltr);
+            }
+        }
+        if old != ltr {
+            self.fire_property_change("componentOrientation", &Value::Bool(old), &Value::Bool(ltr));
+        }
         self.revalidate();
     }
+    /// Sets the orientation of this component and all its descendants (`applyComponentOrientation()`).
+    pub fn set_left_to_right_tree(self, ltr: bool) {
+        self.set_left_to_right(ltr);
+        for c in self.children() {
+            c.set_left_to_right_tree(ltr);
+        }
+    }
+
     pub fn cursor(self) -> Cursor {
         self.with(|d| d.cursor)
     }
@@ -758,7 +990,7 @@ impl Component {
         self.set_foreground_ex(c, false);
     }
     pub fn set_foreground_ex(self, c: Option<Color>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.foreground, Prop { value: c, ui_resource }));
+        let old = self.with_mut(|d| d.foreground.replace(c, ui_resource));
         if old.value != c {
             self.fire_property_change("foreground", &opt_color(old.value), &opt_color(c));
             self.repaint();
@@ -780,7 +1012,7 @@ impl Component {
         self.set_background_ex(c, false);
     }
     pub fn set_background_ex(self, c: Option<Color>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.background, Prop { value: c, ui_resource }));
+        let old = self.with_mut(|d| d.background.replace(c, ui_resource));
         if old.value != c {
             self.fire_property_change("background", &opt_color(old.value), &opt_color(c));
             self.repaint();
@@ -802,7 +1034,7 @@ impl Component {
         self.set_font_ex(f, false);
     }
     pub fn set_font_ex(self, f: Option<Font>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.font, Prop { value: f.clone(), ui_resource }));
+        let old = self.with_mut(|d| d.font.replace(f.clone(), ui_resource));
         if old.value != f {
             self.fire_property_change("font", &old.value.map(Value::Font).unwrap_or(Value::Null), &f.map(Value::Font).unwrap_or(Value::Null));
             self.revalidate();
@@ -832,7 +1064,7 @@ impl Component {
         self.set_border_ex(b, false);
     }
     pub fn set_border_ex(self, b: Option<Rc<dyn Border>>, ui_resource: bool) {
-        let old = self.with_mut(|d| std::mem::replace(&mut d.border, Prop { value: b.clone(), ui_resource }));
+        let old = self.with_mut(|d| d.border.replace(b.clone(), ui_resource));
         self.fire_property_change("border", &old.value.map(Value::Border).unwrap_or(Value::Null), &b.map(Value::Border).unwrap_or(Value::Null));
         self.revalidate();
         self.repaint();
@@ -851,7 +1083,8 @@ impl Component {
     pub fn client_property(self, key: &str) -> Value {
         self.with(|d| d.client_properties.get(key).cloned().unwrap_or(Value::Null))
     }
-    pub fn put_client_property(self, key: &str, value: Value) {
+    pub fn put_client_property(self, key: &str, value: impl Into<Value>) {
+        let value = value.into();
         let old = self.with_mut(|d| {
             if value.is_null() {
                 d.client_properties.shift_remove(key).unwrap_or(Value::Null)
@@ -895,10 +1128,240 @@ impl Component {
         }
         if let Some(ui) = self.ui() {
             ui.property_change(self, name, old, new);
+            if name == crate::laf::client_properties::STYLE || name == crate::laf::client_properties::STYLE_CLASS {
+                styling::install_style(self);
+                self.revalidate();
+                self.repaint();
+            }
+        }
+    }
+
+    //---- component properties ----
+
+    /// Typed access to the component properties.
+    pub fn props<T: 'static>(self) -> Option<Rc<T>> {
+        self.with(|d| d.props.clone()).and_then(|p| p.as_any_rc().downcast::<T>().ok())
+    }
+    /// Value of a component property (e.g. `text`); `Null` if unknown.
+    pub fn prop(self, name: &str) -> Value {
+        self.with(|d| d.props.clone()).and_then(|p| p.value(name)).unwrap_or(Value::Null)
+    }
+    pub fn prop_bool(self, name: &str) -> bool {
+        self.prop(name).as_bool().unwrap_or(false)
+    }
+    pub fn prop_int(self, name: &str) -> i32 {
+        self.prop(name).as_int().unwrap_or(0)
+    }
+    pub fn prop_str(self, name: &str) -> Option<String> {
+        self.prop(name).as_str().map(|s| s.to_string())
+    }
+    fn set_prop_impl(self, name: &str, value: Value) -> bool {
+        let Some(p) = self.with(|d| d.props.clone()) else { return false };
+        match p.apply(name, &value) {
+            Ok(old) => {
+                if old != value {
+                    self.fire_property_change(name, &old, &value);
+                    self.revalidate();
+                    self.repaint();
+                }
+                true
+            }
+            Err(e) => {
+                crate::util::logging::warning(&format!("FlatLaf: {:?}: {}", self.kind(), e));
+                false
+            }
+        }
+    }
+    /// Sets a component property (application).
+    pub fn set_prop(self, name: &str, value: impl Into<Value>) {
+        if self.set_prop_impl(name, value.into()) {
+            self.with_mut(|d| {
+                if !d.props_set.contains(name) {
+                    d.props_set.insert(name.to_string());
+                }
+            });
+        }
+    }
+    /// Sets a component property from the look and feel; does nothing if the
+    /// application has set the property (`LookAndFeel.installProperty()`).
+    pub fn install_prop(self, name: &str, value: impl Into<Value>) {
+        if !self.is_prop_set(name) {
+            self.set_prop_impl(name, value.into());
+        }
+    }
+    /// Whether property was set by the application.
+    pub fn is_prop_set(self, name: &str) -> bool {
+        self.with(|d| d.props_set.contains(name))
+    }
+    /// `getMargin()`
+    pub fn margin(self) -> Option<Insets> {
+        self.prop("margin").as_insets()
+    }
+
+    /// Sets any property by name (used for styling); returns old value.
+    pub fn set_property_value(self, key: &str, value: &Value) -> StyleResult {
+        let color = |v: &Value| -> Result<Option<Color>, StyleError> {
+            match v {
+                Value::Null => Ok(None),
+                Value::Color(c) => Ok(Some(c.color)),
+                _ => Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))),
+            }
+        };
+        let restoring = styling::is_restoring_old_values();
+        // restored values get their old origin back; styled values remember it
+        macro_rules! set {
+            ($prop:ident, $set:ident, $value:expr) => {{
+                let value = $value;
+                if restoring {
+                    self.$set(value, self.with(|d| d.$prop.unstyled_ui_resource));
+                } else {
+                    let ui_resource = self.with(|d| if d.$prop.styled { d.$prop.unstyled_ui_resource } else { d.$prop.ui_resource });
+                    self.$set(value, false);
+                    self.with_mut(|d| {
+                        d.$prop.styled = true;
+                        d.$prop.unstyled_ui_resource = ui_resource;
+                    });
+                }
+            }};
+        }
+        match key {
+            "background" => {
+                let old = self.background_prop();
+                set!(background, set_background_ex, color(value)?);
+                Ok(opt_color(old.value))
+            }
+            "foreground" => {
+                let old = self.foreground_prop();
+                set!(foreground, set_foreground_ex, color(value)?);
+                Ok(opt_color(old.value))
+            }
+            "font" => {
+                let old = self.font_prop();
+                match value {
+                    Value::Null => set!(font, set_font_ex, None),
+                    Value::Font(f) => set!(font, set_font_ex, Some(f.clone())),
+                    _ => return Err(StyleError::Illegal("failed to invoke property methods for 'font'".into())),
+                }
+                Ok(old.value.map(Value::Font).unwrap_or(Value::Null))
+            }
+            "border" => {
+                let old = self.border_prop();
+                match value {
+                    Value::Null => set!(border, set_border_ex, None),
+                    Value::Border(b) => set!(border, set_border_ex, Some(b.clone())),
+                    _ => return Err(StyleError::Illegal("failed to invoke property methods for 'border'".into())),
+                }
+                Ok(old.value.map(Value::Border).unwrap_or(Value::Null))
+            }
+            "opaque" | "enabled" | "focusable" | "visible" => {
+                let Value::Bool(b) = value else { return Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))) };
+                let old = match key {
+                    "opaque" => self.with_mut(|d| std::mem::replace(&mut d.opaque, *b)),
+                    "enabled" => {
+                        let o = self.is_enabled();
+                        self.set_enabled(*b);
+                        o
+                    }
+                    "visible" => {
+                        let o = self.is_visible();
+                        self.set_visible(*b);
+                        o
+                    }
+                    _ => self.with_mut(|d| std::mem::replace(&mut d.focusable, *b)),
+                };
+                Ok(Value::Bool(old))
+            }
+            "dropMode" if matches!(self.kind(), Kind::List | Kind::Table | Kind::Tree) || self.kind().is_text_component() => {
+                let mode = value.as_str().and_then(DropMode::from_name);
+                let Some(mode) = mode else { return Err(StyleError::Illegal(format!("failed to invoke property methods for '{}'", key))) };
+                let old = self.drop_mode();
+                self.set_drop_mode(mode);
+                Ok(Value::str(old.name()))
+            }
+            _ => {
+                let Some(p) = self.with(|d| d.props.clone()) else { return styling::unknown(key) };
+                let old = p.apply(key, value)?;
+                if old != *value {
+                    self.fire_property_change(key, &old, value);
+                }
+                Ok(old)
+            }
+        }
+    }
+
+    //---- action, change and selection listeners ----
+
+    pub fn add_listener(self, kind: ListenerKind, l: Listener) {
+        self.with_mut(|d| d.listeners.push((kind, l)));
+    }
+    pub fn on_action(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Action, Rc::new(f));
+        self
+    }
+    pub fn on_change(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Change, Rc::new(f));
+        self
+    }
+    pub fn on_selection(self, f: impl Fn(Component) + 'static) -> Component {
+        self.add_listener(ListenerKind::Selection, Rc::new(f));
+        self
+    }
+    pub fn fire(self, kind: ListenerKind) {
+        let ls: Vec<Listener> = self.with(|d| d.listeners.iter().filter(|l| l.0 == kind).map(|l| l.1.clone()).collect());
+        for l in ls {
+            if !self.is_alive() {
+                break;
+            }
+            l(self);
         }
     }
 
     //---- sizes ----
+
+    pub fn set_size_filter(self, f: impl Fn(Component, SizeKind, Dimension) -> Dimension + 'static) {
+        self.with_mut(|d| d.size_filter = Some(Rc::new(f)));
+    }
+    /// Sets a function that is used to lay out and to paint this component and its children, and to calculate
+    /// its size. This allows using other UI defaults in a part of a window
+    /// (see [`run_with_ui_defaults_getter`](crate::defaults::ui_manager::run_with_ui_defaults_getter)).
+    pub fn set_scope(self, f: impl Fn(&mut dyn FnMut()) + 'static) {
+        self.with_mut(|d| d.scope = Some(Rc::new(f)));
+        self.revalidate();
+    }
+    /// Invokes a function in the scope of this component.
+    pub fn run_in_scope<R>(self, f: impl FnOnce() -> R) -> R {
+        let Some(scope) = self.with(|d| d.scope.clone()) else { return f() };
+        let (mut f, mut result) = (Some(f), None);
+        scope(&mut || {
+            if let Some(f) = f.take() {
+                result = Some(f());
+            }
+        });
+        // run it anyway if the scope function has not invoked it
+        result.unwrap_or_else(|| (f.take().expect("invoked once"))())
+    }
+    /// Invokes a function in the scopes of this component and of its ancestors.
+    pub fn run_in_inherited_scope<R>(self, f: impl FnOnce() -> R) -> R {
+        let (mut f, mut result) = (Some(f), None);
+        self.run_in_scopes(&mut || {
+            if let Some(f) = f.take() {
+                result = Some(f());
+            }
+        });
+        result.expect("invoked by scope")
+    }
+    fn run_in_scopes(self, f: &mut dyn FnMut()) {
+        match self.parent() {
+            Some(p) => p.run_in_scopes(&mut || self.run_in_scope(&mut *f)),
+            None => self.run_in_scope(f),
+        }
+    }
+    fn filter_size(self, kind: SizeKind, d: Dimension) -> Dimension {
+        match self.with(|x| x.size_filter.clone()) {
+            Some(f) => f(self, kind, d),
+            None => d,
+        }
+    }
 
     pub fn set_preferred_size(self, d: Option<Dimension>) {
         self.with_mut(|x| x.preferred_size = d);
@@ -915,6 +1378,10 @@ impl Component {
     }
 
     pub fn preferred_size(self) -> Dimension {
+        self.run_in_scope(|| self.filter_size(SizeKind::Preferred, self.unfiltered_preferred_size()))
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_preferred_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.preferred_size) {
             return d;
         }
@@ -931,6 +1398,10 @@ impl Component {
     }
 
     pub fn minimum_size(self) -> Dimension {
+        self.run_in_scope(|| self.filter_size(SizeKind::Minimum, self.unfiltered_minimum_size()))
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_minimum_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.minimum_size) {
             return d;
         }
@@ -942,10 +1413,15 @@ impl Component {
         if let Some(l) = self.layout() {
             return l.minimum_layout_size(self);
         }
-        self.preferred_size()
+        let i = self.insets();
+        Dimension::new(i.width(), i.height())
     }
 
     pub fn maximum_size(self) -> Dimension {
+        self.run_in_scope(|| self.filter_size(SizeKind::Maximum, self.unfiltered_maximum_size()))
+    }
+    /// Size without applying the size filter.
+    pub fn unfiltered_maximum_size(self) -> Dimension {
         if let Some(d) = self.with(|d| d.maximum_size) {
             return d;
         }
@@ -992,8 +1468,23 @@ impl Component {
         let mut c = Some(self);
         while let Some(x) = c {
             x.invalidate_self();
+            if x.with(|d| d.cell_renderer) {
+                break;
+            }
             c = x.parent();
         }
+    }
+
+    /// Whether this component or an ancestor is used for painting cells only.
+    fn is_in_cell_renderer(self) -> bool {
+        let mut c = Some(self);
+        while let Some(x) = c {
+            if x.with(|d| d.cell_renderer) {
+                return true;
+            }
+            c = x.parent();
+        }
+        false
     }
 
     /// Invalidates and schedules a validation of the root.
@@ -1001,19 +1492,32 @@ impl Component {
         self.invalidate();
         let hook = REVALIDATE_HOOK.with(|h| h.borrow().clone());
         if let Some(h) = hook {
-            h(self.root());
+            if !self.is_in_cell_renderer() {
+                h(self.root());
+            }
+        }
+    }
+
+    /// Marks this component and all its descendants as invalid.
+    pub fn invalidate_tree(self) {
+        self.invalidate_self();
+        for c in self.children() {
+            c.invalidate_tree();
         }
     }
 
     /// Lays out this component and its descendants if invalid.
     pub fn validate(self) {
-        if !self.is_valid() {
-            self.do_layout();
+        self.run_in_scope(|| {
+            if !self.is_valid() {
+                self.do_layout();
+            }
+            for ch in self.children() {
+                ch.validate();
+            }
+            // at the end because layouts of children may invalidate ancestors (e.g. when changing the visibility)
             self.with_mut(|d| d.valid = true);
-        }
-        for ch in self.children() {
-            ch.validate();
-        }
+        });
     }
 
     pub fn do_layout(self) {
@@ -1036,7 +1540,37 @@ impl Component {
     pub fn repaint_rect(self, r: Rectangle) {
         let hook = REPAINT_HOOK.with(|h| h.borrow().clone());
         if let Some(h) = hook {
-            h(self, r);
+            if !self.is_in_cell_renderer() {
+                h(self, r);
+            }
+        }
+    }
+
+    /// Overrides painting of the component without border and children (`JComponent.paintComponent`).
+    /// The function can invoke [`Component::paint_ui`] to paint with the UI delegate.
+    pub fn set_painter(self, f: impl Fn(&mut crate::graphics::Graphics2D, Component) + 'static) {
+        self.with_mut(|d| d.painter = Some(Rc::new(f)));
+        self.repaint();
+    }
+    /// The function set with [`Component::set_painter`].
+    pub fn painter(self) -> Option<Painter> {
+        self.with(|d| d.painter.clone())
+    }
+    /// Sets or removes the function that overrides painting of the component.
+    pub fn replace_painter(self, p: Option<Painter>) {
+        self.with_mut(|d| d.painter = p);
+        self.repaint();
+    }
+    /// Sets a function that is invoked for painting the component with border and children
+    /// (like overriding `JComponent.paint`). The last parameter does the usual painting.
+    pub fn set_paint_filter(self, f: Option<PaintFilter>) {
+        self.with_mut(|d| d.paint_filter = f);
+        self.repaint();
+    }
+    /// Paints this component with the UI delegate only.
+    pub fn paint_ui(self, g: &mut crate::graphics::Graphics2D) {
+        if let Some(ui) = self.ui() {
+            ui.update(g, self);
         }
     }
 

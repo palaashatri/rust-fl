@@ -3,13 +3,26 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crate::ui::component::Component;
+use crate::ui::component::{Component, Kind};
 use crate::ui::event::{Event, FocusEvent};
 
 thread_local! {
+    static CAPS_LOCK: Cell<bool> = const { Cell::new(false) };
     static FOCUS_OWNER: Cell<Option<Component>> = const { Cell::new(None) };
     static PERMANENT_FOCUS_OWNER: Cell<Option<Component>> = const { Cell::new(None) };
     static LISTENERS: RefCell<Vec<Rc<dyn Fn(Option<Component>, Option<Component>)>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Sets the state of the Caps Lock key (done by the windowing layer).
+pub fn set_caps_lock_on(on: bool) {
+    if CAPS_LOCK.with(|c| c.replace(on)) != on {
+        if let Some(c) = focus_owner() {
+            c.repaint();
+        }
+    }
+}
+pub fn is_caps_lock_on() -> bool {
+    CAPS_LOCK.with(|c| c.get())
 }
 
 pub fn focus_owner() -> Option<Component> {
@@ -56,6 +69,9 @@ pub fn set_focus_owner(c: Option<Component>, temporary: bool) {
     if let Some(n) = c {
         crate::ui::dispatch_event(n, &Event::Focus(FocusEvent { gained: true, temporary, opposite: old }));
         repaint_focus(n);
+        if n.is_alive() {
+            crate::ui::flat::tool_bar::focus_changed(n);
+        }
     }
     let ls = LISTENERS.with(|ls| ls.borrow().clone());
     for l in ls {
@@ -89,11 +105,22 @@ pub fn focus_cycle(root: Component) -> Vec<Component> {
     v
 }
 
+const TRAVERSAL_EXCLUDED: &str = "FlatLaf.internal.focusTraversalExcluded";
+
+impl Component {
+    /// Excludes the children of a container from focus traversal with the Tab key. They still can get the
+    /// focus with the mouse (like a `FocusTraversalPolicyProvider` with a policy that has no components).
+    pub fn set_focus_traversal_excluded(self, excluded: bool) {
+        self.put_client_property(TRAVERSAL_EXCLUDED, excluded);
+    }
+}
+
 fn collect(c: Component, v: &mut Vec<Component>) {
-    if !c.is_visible() {
+    if !c.is_visible() || c.client_property_bool(TRAVERSAL_EXCLUDED, false) {
         return;
     }
-    if c.is_focusable() && c.is_enabled() {
+    // split panes get the focus only for resizing with the keyboard
+    if c.is_focusable() && c.is_enabled() && c.kind() != Kind::SplitPane {
         v.push(c);
     }
     for ch in c.children() {
@@ -104,13 +131,18 @@ fn collect(c: Component, v: &mut Vec<Component>) {
 /// Moves focus to the next (or previous) focusable component.
 pub fn focus_next(forward: bool) {
     let Some(cur) = focus_owner() else { return };
-    let root = cur.root();
-    let cycle = focus_cycle(root);
-    if cycle.is_empty() {
+    // internal frames have their own focus cycle
+    let root = cur.ancestor_of_kind(Kind::InternalFrame).unwrap_or(cur.root());
+    let mut cycle = focus_cycle(root);
+    // buttons in tool bars are only accessible with arrow keys
+    use crate::ui::flat::tool_bar;
+    let current = tool_bar::traversal_tool_bar(cur);
+    cycle.retain(|c| *c == cur || current.is_none() || tool_bar::traversal_tool_bar(*c) != current);
+    if cycle.len() < 2 {
         return;
     }
     let i = cycle.iter().position(|c| *c == cur).unwrap_or(0);
     let n = cycle.len();
-    let next = if forward { cycle[(i + 1) % n] } else { cycle[(i + n - 1) % n] };
-    request_focus(next);
+    let next = cycle[if forward { (i + 1) % n } else { (i + n - 1) % n }];
+    request_focus(tool_bar::recent_component(next, cur).unwrap_or(next));
 }

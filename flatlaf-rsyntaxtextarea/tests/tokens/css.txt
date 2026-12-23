@@ -1,0 +1,253 @@
+// Hello world
+less
+:nth-last-of-type
+@something
+::first-letter
+:
+*
+ 
+'test.png'
+/* Hello world file://test.txt */
+*_
+"test.png"
+// Hello world https://www.google.com
+42.
+*foo
+:visited
+// Hello world ftp://ftp.google.com
+4mm
+^
+// Hello world ftp://ftp.google.com
+  border-left: @the-border;
+  color: @base-color + #003300;
+foo-bar
+foo9
+// Hello world www.google.com
+]
+::before
+:link
+:
+#0A
+::after
+4ms
+:last-of-type
+func(
+foobar
+4in
+url
+;
+
+~
+ 
+@document
+@page
+and \"he\" said so"
+:first-child
+// Hello world https://www.google.com
+@something
+  }
+4ex
+/* unterminated
+#ff00ff
+:nth-of-type
+(
+4cm
+4px
+//
+#header {
+:empty
+42.3
+#mainContent
+// Hello world file://test.txt
+@media
+  .bar {
+)
+:last-child
+0
+,
+/* Hello world www.google.com */!=ld www.google.com */
+09!important>!important<?php/** ;	
+!important!=
+"<!DOCTYPE html>"
+yyinitial:  <![CDATA[--}}foo
+:las'ld
+yyinitial: .
+rld\''
+%{{!--:https://a.org!important日本'''
+*
+{{!--//
+42{
+--}} \n }
+/* Hello worl
+^a'?>é(+=09<style>
+/*ld www.google.com
+/* He日本d */
+=nated
+{ 
+!impor!=ortant
+*[
+4mm<
+ 
+#]ooter { 
+@so<style>omething
+/* Hell
+日本(</b>
+<style>😀//}%
+Bar_1
+/**/00ff
+09  // ) )
+//css_property:   //!important</b>&amp;[b]{{!--
+;<style>
+é#;<%:{
+😀
+#main-bar
+css_property: ?#
+////{yyinitial: <![CDATA[
+,<script>!important}
+// Hello world ftp://ftp.google.com%
+//)yyinitial: *
+>google.com */
+{//css_property: {[
+4c.4cm
+://-{}<![CDATA[
+// Hel  world
+yyinitial: a(<%yyinitial: """
+?>--]//-``
+{$<!DOCTYPE html>css_value: 
+~yyinitial: //:}foo=}css_value: /*css_value: 
+:,before
+! {   é
+@red:       .png");
+viewport
+"""css_property: //]]>}
+::fi//:first-line
+@namespa*
+//{{{&TODO$:+=%\nyyinitial: 
+:disabl</b>d
+:visiten(red, 10%);
+'test.png'test.png'
+yyinitial: </b>}}//{{//'---}#!importantyyinitial: 
+x.y --}} <!DOCTYPE html>
+]]>>}  {:
+  color: @base-colo0x1F * 3;
+:nt`hild
+ world 
+<!DOCTYPE html>*//** yyinitial: {https://a.org<style><!DOCTYPE html>
+{ //&}},yyinitial: --}}foo
+:\n:not
+}[/b]}
+)
+09}<![CDATA[{<?php//'''<![CDATA[css_value: {{!--:
+/}}
+{ ) :
+}  :
+//--}</style>*/}
+:///`:+=css_property: 
+/* Hello world file://viewport
+<%TODO} yyinitial: 
+background<a href="x">-image
+and \"he\https://a.org \"he\" said so"
+css_property:   < } css_property: 
+)css_property: //{!important//
+*/e.com
+uorld"
+!important
+'H"'Hello \'world\''
+_</style>
+///
+#//yyinitial: <a href="x">
+//
+[/b]
+?>
+}css_property: ==//<a href="x">{&amp;{{😀
+//
+les@font-face
+  color: @base-color */*
+, actua日本actual=
+css_value: /{{!a<<style>[b]'''*/css_value: 
+:::
+//)
+:nth-last}}
+@so0
+){//
+#foote/ Hello world file://test.txt
+::after4s
+-]]>bar
+, actua//=
+:choobar
+css_value:  css_property:  ? */
+<a href="x">
+:targetm
+}
+"""!)</b>TODO
+: :
+/
+:fo`cus
+<!-- } {{ https://a.org ) {
+* world
+)~
+@font-fac{ace
+////!=-
+.foo-bar>.foo-bar
+<!-- yyinitial:   */ é &amp;
+;&amp;;
+yyinitial: 1.5e3http://www.x.com/a?b=c<![CDATA[--{\}&amp;=
+css_property: 
+yyinitial: 1.5f:foo(<script>yyinitial: +=\nyyinitial: 日本
+!important{
+a
+; : */ <a href="x"> // !
+ } [
+</script>>.Bar_1
+://a1.5e3<a href="x">---http://www.x.com/a?b=c"{&amp;)😀{
+css_property: 
+/* Hello world https://www.google.cf00ff
+#css_value: css_property: }<a href="x">
+// Helworld'
+:09}}//<!DOCTYPE html>'  {{!--!important
+// http://www.x.com/a?b=c | css_property:  //
+)
+---""">==\]]>//&!importanta//!important{<!DOCTYPE html>
+:😀$09}`}<b>09css_property: <b>
+////
+{{!--
+%>{<b>}<b>
+css_value:   {;
+	{/*
+css_value: {==//1.5f😀éfoo
+@a</script>/** &amp;//	é--}}}
+  	 background: l//);
+oobar"
+<a href="x">}*
+<%/** 😀:}{
+ { --- // }
+ orld'
+- 
+{
+#"""{ 
+4https://www.google.com */
+}
+:only-childly-child
+}
+rt
+/* He+
+#mainC.png');
+\n //  --}} 日本
+</script>!important//\
+//[b]le://test.txt
+ 
+/** \n
+4:checked
+.foo-bhttp://www.x.com/a?b=co-bar
+///*?:}}\n
+@foo
+css_value: 	
+!=;css_value: http://www.x.com/a?b=c
+
+// !important // yyinitial: 
+4i//in
+(<(
+  color: @base-color * 3;<script>r: @base-color * 3;
+l
+////{
+} )  '

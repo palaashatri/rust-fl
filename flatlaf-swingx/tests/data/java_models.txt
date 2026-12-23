@@ -1,0 +1,276 @@
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel SINGLE_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel SINGLE_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00, []
+model DefaultDateSelectionModel SINGLE_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-08 00:00, []
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DefaultDateSelectionModel SINGLE_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00, [LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-08] ->  []
+model DefaultDateSelectionModel SINGLE_SELECTION [upper, 2024-03-07, ] ->  [UPPER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_SELECTION [lower, 2024-03-07, ] ->  [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_SELECTION [adj, , ] ->  [ADJUSTING_STARTED*]
+model DefaultDateSelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model DefaultDateSelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model DefaultDateSelectionModel SINGLE_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DefaultDateSelectionModel SINGLE_SELECTION [unadj, , ] ->  []
+model DefaultDateSelectionModel SINGLE_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00,2024-03-09 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00,2024-03-09 00:00, []
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-08 00:00,2024-03-09 00:00, []
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00,2024-03-16 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00,2024-03-16 00:00, [LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-08 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [upper, 2024-03-07, ] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00, [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-07, ] -> 2024-03-07 00:00, [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [adj, , ] -> 2024-03-07 00:00, [ADJUSTING_STARTED*]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  [SELECTION_CLEARED*]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  []
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model DefaultDateSelectionModel SINGLE_INTERVAL_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00, [DATES_SET]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, []
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-05 10:00,2024-03-06 10:00,2024-03-07 10:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, []
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00,2024-03-16 00:00, [DATES_SET]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00,2024-03-16 00:00, [LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-08 00:00, [DATES_SET]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [upper, 2024-03-07, ] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00, [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-07, ] -> 2024-03-07 00:00, [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [adj, , ] -> 2024-03-07 00:00, [ADJUSTING_STARTED*]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  [SELECTION_CLEARED*]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  []
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model DefaultDateSelectionModel MULTIPLE_INTERVAL_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00, [DATES_ADDED]
+model DaySelectionModel SINGLE_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00, [DATES_ADDED]
+model DaySelectionModel SINGLE_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00, []
+model DaySelectionModel SINGLE_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-08 00:00, []
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DaySelectionModel SINGLE_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00, [LOWER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-08] ->  []
+model DaySelectionModel SINGLE_SELECTION [upper, 2024-03-07, ] ->  [UPPER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_SELECTION [lower, 2024-03-07, ] ->  [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_SELECTION [adj, , ] ->  [ADJUSTING_STARTED*]
+model DaySelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model DaySelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model DaySelectionModel SINGLE_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DaySelectionModel SINGLE_SELECTION [unadj, , ] ->  []
+model DaySelectionModel SINGLE_SELECTION norm 2024-03-05 00:00:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00,2024-03-09 00:00, [DATES_ADDED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00,2024-03-09 00:00, []
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-08 00:00,2024-03-09 00:00, []
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00,2024-03-16 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00,2024-03-16 00:00, [LOWER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-08 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [upper, 2024-03-07, ] -> 2024-03-05 00:00,2024-03-06 00:00, [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-07, ] -> 2024-03-07 00:00, [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [adj, , ] -> 2024-03-07 00:00, [ADJUSTING_STARTED*]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  [SELECTION_CLEARED*]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  []
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DaySelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model DaySelectionModel SINGLE_INTERVAL_SELECTION norm 2024-03-05 00:00:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_ADDED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-05 00:00,2024-03-07 00:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, [DATES_REMOVED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-05 00:00,2024-03-07 00:00,2024-03-08 00:00,2024-03-09 00:00,2024-03-10 00:00,2024-03-11 00:00,2024-03-12 00:00, []
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00,2024-03-16 00:00, [DATES_SET]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00,2024-03-16 00:00, [LOWER_BOUND_CHANGED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-05 00:00,2024-03-06 00:00,2024-03-07 00:00,2024-03-08 00:00, [DATES_SET]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [upper, 2024-03-07, ] -> 2024-03-05 00:00,2024-03-06 00:00, [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00,2024-03-07 00:00, [DATES_SET]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-07, ] -> 2024-03-07 00:00, [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [adj, , ] -> 2024-03-07 00:00, [ADJUSTING_STARTED*]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  [SELECTION_CLEARED*]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  []
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model DaySelectionModel MULTIPLE_INTERVAL_SELECTION norm 2024-03-05 00:00:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00, []
+model SingleDaySelectionModel SINGLE_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-20 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model SingleDaySelectionModel SINGLE_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00, [LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-14 00:00, []
+model SingleDaySelectionModel SINGLE_SELECTION [upper, 2024-03-07, ] ->  [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_SELECTION [lower, 2024-03-07, ] ->  [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_SELECTION [adj, , ] ->  [ADJUSTING_STARTED*]
+model SingleDaySelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel SINGLE_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel SINGLE_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model SingleDaySelectionModel SINGLE_SELECTION [unadj, , ] ->  []
+model SingleDaySelectionModel SINGLE_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00, []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-20 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00, [LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-14 00:00, []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [upper, 2024-03-07, ] ->  [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00, [DATES_SET]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [lower, 2024-03-07, ] ->  [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [adj, , ] ->  [ADJUSTING_STARTED*]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model SingleDaySelectionModel SINGLE_INTERVAL_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-05 10:00, 2024-03-07 12:00] -> 2024-03-05 10:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-10, 2024-03-12] -> 2024-03-10 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-08, 2024-03-09] -> 2024-03-08 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [remove, 2024-03-06, 2024-03-06] -> 2024-03-08 00:00, []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [add, 2024-03-20, 2024-03-18] -> 2024-03-20 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-01] -> 2024-03-01 00:00, []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [unsel, 2024-03-15, ] -> 2024-03-01 00:00, [UNSELECTED_DATES_CHANGED]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-14, 2024-03-16] -> 2024-03-14 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-05, ] -> 2024-03-14 00:00, [LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-01, 2024-03-08] -> 2024-03-14 00:00, []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [upper, 2024-03-07, ] ->  [DATES_REMOVED, UPPER_BOUND_CHANGED]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [set, 2024-03-06, 2024-03-09] -> 2024-03-06 00:00, [DATES_SET]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [lower, 2024-03-07, ] ->  [DATES_REMOVED, LOWER_BOUND_CHANGED]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [adj, , ] ->  [ADJUSTING_STARTED*]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [clear, , ] ->  []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  [ADJUSTING_STOPPED]
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION [unadj, , ] ->  []
+model SingleDaySelectionModel MULTIPLE_INTERVAL_SELECTION norm 2024-03-05 10:30:00.000 bounds 2024-03-07 00:00:00.000 2024-03-07 00:00:00.000 null truetrue fdow 1 1
+pattern contains 'a.b*' 0 -> \Qa.b*\E 66 empty=false 
+pattern contains 'a.b*' 1 -> \Qa.b*\E 0 empty=false 
+pattern contains 'Foo' 0 -> \QFoo\E 66 empty=false 
+pattern contains 'Foo' 1 -> \QFoo\E 0 empty=false 
+pattern contains '^x' 0 -> \Q^x\E 66 empty=false 
+pattern contains '^x' 1 -> \Q^x\E 0 empty=false 
+pattern contains '' 0 -> null empty=true 
+pattern contains '' 1 -> null empty=true 
+pattern contains '(' 0 -> \Q(\E 66 empty=false 
+pattern contains '(' 1 -> \Q(\E 0 empty=false 
+pattern contains 'a\' 0 -> \Qa\\E 66 empty=false 
+pattern contains 'a\' 1 -> \Qa\\E 0 empty=false 
+pattern equals 'a.b*' 0 -> ^\Qa.b*\E$ 66 empty=false 
+pattern equals 'a.b*' 1 -> ^\Qa.b*\E$ 0 empty=false 
+pattern equals 'Foo' 0 -> ^\QFoo\E$ 66 empty=false 
+pattern equals 'Foo' 1 -> ^\QFoo\E$ 0 empty=false 
+pattern equals '^x' 0 -> ^\Q^x\E$ 66 empty=false 
+pattern equals '^x' 1 -> ^\Q^x\E$ 0 empty=false 
+pattern equals '' 0 -> null empty=true 
+pattern equals '' 1 -> null empty=true 
+pattern equals '(' 0 -> ^\Q(\E$ 66 empty=false 
+pattern equals '(' 1 -> ^\Q(\E$ 0 empty=false 
+pattern equals 'a\' 0 -> ^\Qa\\E$ 66 empty=false 
+pattern equals 'a\' 1 -> ^\Qa\\E$ 0 empty=false 
+pattern endsWith 'a.b*' 0 -> \Qa.b*\E$ 66 empty=false 
+pattern endsWith 'a.b*' 1 -> \Qa.b*\E$ 0 empty=false 
+pattern endsWith 'Foo' 0 -> \QFoo\E$ 66 empty=false 
+pattern endsWith 'Foo' 1 -> \QFoo\E$ 0 empty=false 
+pattern endsWith '^x' 0 -> \Q^x\E$ 66 empty=false 
+pattern endsWith '^x' 1 -> \Q^x\E$ 0 empty=false 
+pattern endsWith '' 0 -> null empty=true 
+pattern endsWith '' 1 -> null empty=true 
+pattern endsWith '(' 0 -> \Q(\E$ 66 empty=false 
+pattern endsWith '(' 1 -> \Q(\E$ 0 empty=false 
+pattern endsWith 'a\' 0 -> \Qa\\E$ 66 empty=false 
+pattern endsWith 'a\' 1 -> \Qa\\E$ 0 empty=false 
+pattern startsWith 'a.b*' 0 -> ^\Qa.b*\E 66 empty=false 
+pattern startsWith 'a.b*' 1 -> ^\Qa.b*\E 0 empty=false 
+pattern startsWith 'Foo' 0 -> ^\QFoo\E 66 empty=false 
+pattern startsWith 'Foo' 1 -> ^\QFoo\E 0 empty=false 
+pattern startsWith '^x' 0 -> ^\Q^x\E 66 empty=false 
+pattern startsWith '^x' 1 -> ^\Q^x\E 0 empty=false 
+pattern startsWith '' 0 -> null empty=true 
+pattern startsWith '' 1 -> null empty=true 
+pattern startsWith '(' 0 -> ^\Q(\E 66 empty=false 
+pattern startsWith '(' 1 -> ^\Q(\E 0 empty=false 
+pattern startsWith 'a\' 0 -> ^\Qa\\E 66 empty=false 
+pattern startsWith 'a\' 1 -> ^\Qa\\E 0 empty=false 
+pattern regex 'a.b*' 0 -> a.b* 66 empty=false 
+pattern regex 'a.b*' 1 -> a.b* 0 empty=false 
+pattern regex 'Foo' 0 -> Foo 66 empty=false 
+pattern regex 'Foo' 1 -> Foo 0 empty=false 
+pattern regex '^x' 0 -> ^x 66 empty=false 
+pattern regex '^x' 1 -> ^x 0 empty=false 
+pattern regex '' 0 -> null empty=true 
+pattern regex '' 1 -> null empty=true 
+pattern regex '(' 0 -> null empty=false PatternSyntaxException
+pattern regex '(' 1 -> null empty=false PatternSyntaxException
+pattern regex 'a\' 0 -> null empty=false PatternSyntaxException
+pattern regex 'a\' 1 -> null empty=false PatternSyntaxException
+hl ShadingColorHighlighter 0 ffbe8e5f ff14283c true 10 null true
+hl ShadingColorHighlighter 1 ffc89664 ff14283c true 10 null true
+hl ShadingColorHighlighter 2 fff2f2f2 ff000000 true 10 null true
+hl ShadingColorHighlighter 3 ffffffff ff000000 true 10 null true
+hl ColorHighlighter 0 ffdd5a3c ff102062 true 10 null true
+hl ColorHighlighter 1 ff8bb545 ff14283c true 10 null true
+hl ColorHighlighter 2 ffff9a9a ff000032 true 10 null true
+hl ColorHighlighter 3 ffb1ffb1 ff000000 true 10 null true
+hl ColorHighlighter 0 fff5fff5 ff14283c true 10 null true
+hl ColorHighlighter 1 ffc89664 ff14283c true 10 null true
+hl ColorHighlighter 2 fff5fff5 ff000000 true 10 null true
+hl ColorHighlighter 3 ffffffff ff000000 true 10 null true
+hl Computed 0 ffc89664 ff000000 true 10 null true
+hl Computed 1 ffc89664 ff000000 true 10 null true
+hl Computed 2 ffffffff ff000000 true 10 null true
+hl Computed 3 ffffffff ff000000 true 10 null true
+hl ResetDTCRColorHighlighter 0 ffc89664 ff14283c true 10 null true
+hl ResetDTCRColorHighlighter 1 ffc89664 ff14283c true 10 null true
+hl ResetDTCRColorHighlighter 2 ffffffff ff000000 true 10 null true
+hl ResetDTCRColorHighlighter 3 ffffffff ff000000 true 10 null true
+hl EnabledHighlighter 0 ffc89664 ff14283c false 10 null true
+hl EnabledHighlighter 1 ffc89664 ff14283c false 10 null true
+hl EnabledHighlighter 2 ffffffff ff000000 false 10 null true
+hl EnabledHighlighter 3 ffffffff ff000000 false 10 null true
+hl AlignmentHighlighter 0 ffc89664 ff14283c true 4 null true
+hl AlignmentHighlighter 1 ffc89664 ff14283c true 4 null true
+hl AlignmentHighlighter 2 ffffffff ff000000 true 4 null true
+hl AlignmentHighlighter 3 ffffffff ff000000 true 4 null true
+hl ToolTipHighlighter 0 ffc89664 ff14283c true 10 x true
+hl ToolTipHighlighter 1 ffc89664 ff14283c true 10 x true
+hl ToolTipHighlighter 2 ffffffff ff000000 true 10 x true
+hl ToolTipHighlighter 3 ffffffff ff000000 true 10 x true
+hl ComponentOrientationHighlighter 0 ffc89664 ff14283c true 10 null false
+hl ComponentOrientationHighlighter 1 ffc89664 ff14283c true 10 null false
+hl ComponentOrientationHighlighter 2 ffffffff ff000000 true 10 null false
+hl ComponentOrientationHighlighter 3 ffffffff ff000000 true 10 null false

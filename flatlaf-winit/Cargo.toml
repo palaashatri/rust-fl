@@ -1,0 +1,36 @@
+[package]
+name = "flatlaf-winit"
+description = "Shows FlatLaf windows, dialogs and popups on the screen (winit and softbuffer)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
+winit.workspace = true
+softbuffer.workspace = true
+arboard.workspace = true
+tiny-skia.workspace = true
+libloading = "0.8"
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+rfd.workspace = true
+x11rb = "0.13"
+# same versions as used by softbuffer and winit
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = "0.31"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_Controls", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Com", "Win32_System_Diagnostics_Debug", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+
+# same versions as used by winit
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.5"
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2", features = ["NSActionCell", "NSAlert", "NSAppearance", "NSApplication", "NSBitmapImageRep", "NSButton", "NSButtonCell", "NSCell", "NSColor", "NSControl", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSLayoutAnchor", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSOpenPanel", "NSPanel", "NSPopUpButton", "NSResponder", "NSSavePanel", "NSText", "NSTextField", "NSToolbar", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.2", features = ["block2", "NSArray", "NSData", "NSError", "NSGeometry", "NSNotification", "NSObjCRuntime", "NSOperation", "NSProcessInfo", "NSRunLoop", "NSString", "NSThread", "NSURL"] }
+
+[lints]
+workspace = true

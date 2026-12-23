@@ -39,12 +39,6 @@ impl UIDefaults {
         }
     }
 
-    /// Puts a value that may be null and keeps the key (used for basic defaults
-    /// that are lazy values returning null).
-    pub(crate) fn put_raw(&mut self, key: impl Into<String>, value: Value) {
-        self.map.insert(key.into(), value);
-    }
-
     /// Returns the raw (unresolved) value.
     pub fn get_raw(&self, key: &str) -> Option<&Value> {
         self.map.get(key)

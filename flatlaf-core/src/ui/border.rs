@@ -9,6 +9,7 @@ use crate::defaults::value::{InstanceParams, Value};
 use crate::graphics::shape::{Path2D, Shape};
 use crate::graphics::{Graphics2D, Paint};
 use crate::ui::component::Component;
+use crate::ui::styling::{self, StyleResult};
 use crate::ui::flat_ui_utils;
 use crate::util::color::Color;
 use crate::util::geom::Insets;
@@ -17,11 +18,19 @@ use crate::util::ui_scale;
 
 /// A border (port of `javax.swing.border.Border`).
 pub trait Border: Any + fmt::Debug {
+    /// Path of the type, for tools that show information about components.
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     /// Scaled border insets for the component.
     fn border_insets(&self, c: Component) -> Insets;
     fn paint_border(&self, _c: Component, _g: &mut Graphics2D, _x: i32, _y: i32, _width: i32, _height: i32) {}
     fn is_border_opaque(&self) -> bool {
         false
+    }
+    /// Baseline of a title in the border; -1 if the border has no text.
+    fn baseline(&self, _c: Component, _width: i32, _height: i32) -> i32 {
+        -1
     }
     /// Whether this border was installed by the look and feel (`UIResource`).
     fn is_ui_resource(&self) -> bool {
@@ -43,8 +52,18 @@ pub trait Border: Any + fmt::Debug {
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         None
     }
-    /// Applies a style property; returns the old value (or `None` if unknown key).
-    fn apply_style_property(&self, _key: &str, _value: &Value) -> Option<Value> {
+    /// Whether this object supports styling (`StyleableObject`).
+    fn is_styleable(&self) -> bool {
+        false
+    }
+    /// Applies a style property; returns the old value.
+    fn apply_style_property(&self, key: &str, _value: &Value) -> StyleResult {
+        styling::unknown(key)
+    }
+    fn styleable_infos(&self) -> Vec<(String, &'static str)> {
+        Vec::new()
+    }
+    fn styleable_value(&self, _key: &str) -> Option<Value> {
         None
     }
     fn as_any(&self) -> &dyn Any;
@@ -91,12 +110,22 @@ impl Border for FlatEmptyBorder {
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatEmptyBorder::new(self.insets.get())))
     }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        if key == "borderInsets" {
-            let i = value.as_insets()?;
-            return Some(Value::Insets(self.insets.replace(i)));
-        }
-        None
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// Empty border that scales its insets, but does not swap them for right-to-left
+/// components (port of `ScaledEmptyBorder`).
+#[derive(Debug, Clone, Copy)]
+pub struct ScaledEmptyBorder(pub Insets);
+
+impl Border for ScaledEmptyBorder {
+    fn border_insets(&self, _c: Component) -> Insets {
+        scale_insets(None, self.0)
+    }
+    fn is_ui_resource(&self) -> bool {
+        false
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -204,9 +233,6 @@ impl Border for FlatLineBorder {
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatLineBorder::new(self.base.unscaled_border_insets(), self.line_color, self.line_thickness, self.arc)))
     }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        self.base.apply_style_property(key, value)
-    }
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -222,6 +248,9 @@ pub struct FlatMatteBorder {
 }
 
 impl FlatMatteBorder {
+    pub fn unscaled_border_insets(&self) -> Insets {
+        self.base.unscaled_border_insets()
+    }
     pub fn new(insets: Insets, matte_color: Color) -> FlatMatteBorder {
         FlatMatteBorder { base: FlatEmptyBorder::new(insets), matte_color }
     }
@@ -259,9 +288,6 @@ impl Border for FlatMatteBorder {
     }
     fn clone_border(&self) -> Option<Rc<dyn Border>> {
         Some(Rc::new(FlatMatteBorder::new(self.base.unscaled_border_insets(), self.matte_color)))
-    }
-    fn apply_style_property(&self, key: &str, value: &Value) -> Option<Value> {
-        self.base.apply_style_property(key, value)
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -358,6 +384,40 @@ impl Border for NonUIResourceBorder {
 }
 
 //---- registry ----
+
+/// Simple line border (`javax.swing.border.LineBorder`).
+#[derive(Debug)]
+pub struct LineBorder {
+    color: Color,
+    thickness: i32,
+}
+
+impl LineBorder {
+    pub fn new(color: Color, thickness: i32) -> LineBorder {
+        LineBorder { color, thickness }
+    }
+}
+
+impl Border for LineBorder {
+    fn border_insets(&self, _c: Component) -> Insets {
+        let t = self.thickness;
+        Insets::new(t, t, t, t)
+    }
+    fn paint_border(&self, _c: Component, g: &mut Graphics2D, x: i32, y: i32, w: i32, h: i32) {
+        let t = self.thickness;
+        g.set_color(self.color);
+        g.fill_rect(x, y, w, t);
+        g.fill_rect(x, y + h - t, w, t);
+        g.fill_rect(x, y + t, t, h - 2 * t);
+        g.fill_rect(x + w - t, y + t, t, h - 2 * t);
+    }
+    fn is_ui_resource(&self) -> bool {
+        false
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
 
 fn insets_param(p: &InstanceParams) -> Option<Insets> {
     if p.len() >= 4 {

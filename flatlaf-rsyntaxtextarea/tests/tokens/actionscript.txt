@@ -1,0 +1,262 @@
+ 
+'foo\ubar'
+dynamic
+42l
+
+      //Set the color of the button graphic
+return
+      //Apply the fill
+case
+void
+    {
+on
+'\22'
+  public class Main extends Sprite
+      button.graphics.drawRect(0, 0, 200, 200);
+get
+for
+
+ 
+
+switch
+for each
+      //Create a new instance of a Sprite to act as the button graphic.
+throw
+}
+Expected char literal, but wasn't: 
+ */
+https://www.sas.com
+Not an ERROR_STRING_DOUBLE: 
+( ) [ ] { }
+use
+ 
+	
+Not identified as string literal: 
+'\1'
+    private var button:Sprite;
+tellTarget
+ +
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+,
+ 
+set
+  }
+typeof
+eval parseInt parseFloat escape unescape isNaN isFinite
+this
+'\f'
+
+var
+42L
+'\u00fe'
+class
+"hi"
+super
+      button = new Sprite();
+Not a single space: 
+= -= *= /= |= &= ^= += %= <<= >>= >>>=
+'\333'
+new
+public
+function
+Not a function token: 
+interface
+import
+break
+Not a whitespace token: 
+'null'\f'
+printAsBitmap{"""&amp;:{uint&
+forint$http://www.x.com/a?b=cprintAsBitmap😀fscommand^{{!--\
+3e-7f 3e-7F 3e-7,111e-7F .111e-7d .111e-7D 
+!=</b>	MovieClipgetURLisFinitenot=<%<a href="x">a"""{{!-- 
+loadMovieNumloadMovieNum]]>set-->includeeq</script>
+      button.graphics.e       button.graphics.endFill();
+continued
+Not a whitespace tonespace token: 
+namespanotce
+&amp;stopor
+getVersion<b>Objectif
+getURL toggleHighQuality use static loadVariablesNum var
+n\
+Not an ERROR_STe+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+/* Hello wostartDrag */
+ase
+int""nal
+stopfscommandgetinternalswitch<]]>\n}package
+  * @author how-toar'
+'\xG7'
+4 
+nextScene
+g'\u00FE'
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0Eplay 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+ |unloadMovieNum.=
+public
+--}}finalunloadMovieNum
+inextends09)<script>${{!--unloadMovie
+3E7f 3E7F 3E7d 3E7D 3.E7f 3.E7F 3.E7d 3.E7D 3.0E7f 3.0E7Fswitch3.0E7D .111E7f .111E7F .111E7d .111E7D 
+onm
+ s
+}<![CDATA[
+ ''' 
+gotoAndPlay	typeof
+oruse---maxscrollsuperifcatch
+`*unloadMovieincludevarimport1.5f>
+true fstopDrag
+eqr'
+09>{`Color?>;&amp;nextSceneFunctiondynamic%>
+'.2 3.0 4.2 .111 
+ +super+
+protected ` delete . set null in play
+var native fscommand lt <![CDATA[
+} isFinite Math Number > -- %
+s 
+ \33'
+c<script>e
+"(<a href="x">`
+ Array */
+ fg'
+--}} dynamic unloadMovie
+var
+ -->{
+<![CDATA[TODOString~toggleHighQualityiffinallystartDrag
+      button.graloadVariablesaphics.beginFill(0xFFCC00);
+isFiniteasuper  Selectionnamespace\implements
+Mouse scroll switch get catch
+      button.graphics.beginFill(TODOill(0xFFCC00);
+(/** %<![CDATA[
+void:
+:maxscroll  
+@a&amp;internalsuperNull$<a href="x">
+func<script>function
+1e,e17
+gelipEvent
+loadVariablesNum
+s
+ Math
+</b> ! Math [b] [b] ? loadMovieNum <!DOCTYPE html>
+'\11try1'
+0x1L 0xfeL 0x333333333333L 0X1L 0XfeL 0X33333333333L 0xFE09xFEL 0XFEL 
+&amp;https://a.org1.5e3switch
+Not a whitesal
+\getVersion.try0x1FprintAsBitmapString
+/
+\n scroll undefined use * in random //
+{
+prevFrame include Bar_1
+1.5e3{{TODO~https://a.orgnull%>/*Sound/
+ge'''var&amp;getVersionsuperfootrace,Stringstatic
+'\<?php1'
+**/
+{{\n/*ne\--uintgeXMLSocket[b]scroll
+3.1415[/b]59
+09"""
+s
+---!<b>static!""<![CDATA[do^\$escape@adynamic
+ {{
+Not a single space: 
+isNaN+
+"foot
+trnew
+( ) [ ] { } 
+ge loadMovieNum undefined default XMLNode '''
+      //Set the color of the button gra0 4.2 3.0 4.2 .111 
+for&
+finallynextSceneally
+labelNumber</script>12super>=</style>$0x1F<%implementsdelete
+ldoel
+) +
+   do  	   
+1.5e3and{{
+&amp; --> delete tellTarget
+	333 0xFE 0XFE 
+-->,$\nonifloadVariablesnewlineSound#
+nextScene%loadMovieNumtellTargetprevFrameparseFloat(%==#
+loadVariables--}}trace&*$:super//stopAllSounds}}
+delet0, 200);
+superpublicdounloadMovieNum
+,nd
+
+2fextends Sprite
+undefinunloadMovieNumd
+undefined gotoAndStop prevScene " String printAsBitmap random
+Not identified as string label
+and>d
+ononClipEvent
+tprintAsBitmapfalse
+int
+include
+naremoveMovieClip
+"This is unterminated a s unterminated and 
+/* single space: 
+~.stop1.5e3while*/\"09int1.5e3
+internalcted
+importTODOloadMovieNum#includeé%}<else*
+42<![CDATA[
+{{!--nextSceneelse<%
+</script>
+TODO</style>
+--}}onClipEvent0x1F
+   int
+extendsgetProperty</style>*undefined
+switchpackage
+']\n'
+port flash.events.Event;
+tracenextSceneprivate$#stopand---scroll
+0--0L
+ extr +
+Not a whitespace tokenisFiniteitespace token: 
+0<a href="x">
+case%>
+'\222s \ubar and I \
+de?te
+setProperty/** const<%http://www.x.com/a?b=cloadMovieNumfunction!=/*--}}fscommandcontinue	do
+gotoAndPlayTODO
+      button = new Spr space: 
+'$'\333'
+Not inewstring literal: 
+      button.]]>ics.endFill();
+12elsegotoAndStoptoggleHighQualitya
+*fscommandelsetryifMouse"
+eq:>fscommandunloadMovie
+'My name gotoAndStopme is \ubar and I \
+onClipEvent'a'
+loadVariablesNumgtconstSelection<b>isFinite
+ */ +
+defaultx.y--XML+=Boolean <!DOCTYPE html>while1.5f--}}=XMLNode
+/ [ [/b]
+deremoveMovieClipfault
+<!--[😀'---
+12 maxscroll 0x1F play Number var label uint
+1:o
+stopAllSoundsnewlinepublicXMLNodeloadMovie
+      //Add Butt
+<!--
+i
+gotoAndStop""printNum>;getURLArray\"{"""getTimer
+\"/**/
+"\u00fedo
+"😀
+new]]>nextFramefoolesetProperty<%日本parseInt
+MovieClip
+?--}}getVersionBar_1extends</script>native&casethisNumber
+      butéraphics.endFill();
+\" override if
+throw prevScene interface Date
+,?  undefined<b>"x.y</script>foo#include{%continue//
+stopDrag ne
+ and 
+42neL
+parseFloat#NulltargetPathtoggleHighQuality
+en: 
+https://a.orgle
+//</b>else[/startDragfinalintget]]><
+print'
+StringL
+ +*
+r
+throw[w
+;Number\"'on""}throwcase
+label
+      b\33'
+null>gotoAndPlaynewget
+tellTarescapeget

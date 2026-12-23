@@ -97,11 +97,10 @@ pub fn parse_properties(text: &str) -> Vec<(String, String)> {
 
     for line in lines {
         let trimmed = line.trim_start_matches([' ', '\t', '\u{c}']);
-        if !in_continuation {
-            if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('!') {
+        if !in_continuation
+            && (trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('!')) {
                 continue;
             }
-        }
         // count trailing backslashes
         let backslashes = trimmed.chars().rev().take_while(|&c| c == '\\').count();
         if backslashes % 2 == 1 {

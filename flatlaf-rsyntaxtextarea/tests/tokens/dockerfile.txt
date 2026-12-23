@@ -1,0 +1,118 @@
+copy
+
+ +
+ +
+env
+Not a single space: 
+
+Invalid char literal: 
+RUN echo "deb http://us.archive.ubuntu.com/ubuntu/ precise universe" >> /etc/apt/sources.list
+arg
+ 
+ 
+CMD ["/usr/bin/node", "/var/www/app.js"] 
+"Unterminated string (this case does not occur in RSTA)
+user
+run
+'\t'
+#
+"hi"
+maintainer
+Not an operator: 
+'\33'
+label
+expose
+"Unterminated string
+'\22'
+'\n'
+'a'
+onbuild
+stopsignal
+
+from
+
+
+[ ]
+""
+RUN mkdir /var/www
+'\b'
+entrypoint
+| > >>
+"\""
+# Hello world
+Not a whitespace token: 
+add
+#RUN apt-get install -y nodejs=0.6.12~dfsg1-1ubuntu1
+RUN apt-get update
+
+MAINTAINER Kimbro Staken
+'\1'
+workdir
+Not a keyword: 
+'\111'
+'Unterminated char literal (this case does not occur in RSTA)
+RUN apt-get install -y nodejs
+'\11'
+RUN apt-get install -y python-software-properties python
+RUN add-apt-repository ppa:chris-lea/node.js
+'\f'
+cmd
+'\222'
+Not a whitespace token: 
+'Unterminated char literal
+volume
+'\r'
+Not a single space: 
+'\333'
+'a''\r'
+run{{!--maintainercopy
+MAINTAINER{{!--imbro Staken
+entrypoin@aypoint
+lamaintainer
+RUN apt-get install -y python-sofstopsignalget install -y python-software-properties python
+=fromrun|add//<a href="x">
+RUN apt-get install -y python-sof thon
+"
+[*/
+^from)entrypoint</script>é
+Invalid char literal
+<b> : :
+0x1F
+|}</b>
+[
+[b]
+#/*>---#TODOonbuildarg
+ 	 </style>
+env!runadd</script>stopsignal1.5e3<>>[/** #[b]/*
+RUN apt-get ins#stall -y nodejs
+日本&amp;""
+Not a single space:ar literal
+nbuild
+CMD ["/usr/>>["/usr/bin/node", "/var/www/app.js"] 
+<entrypointexposestopsignal<b>!>#>
+*<b>[b]<b>Bar_1envmaintainer
+{{!--b'
+f//om
+/*+=-->env]
+={{|
+#
+[b][b]\"
+macopy
+[ ]run
+envmaintainerfrom 
+RUN apt-g1.5e3pt-get update
+ single space: 
+`
+<%>>\n
+user >> run run entrypoint user
+RUN echo %us.archive.ubuntu.com/ubuntu/ precise universe" >> /etc/apt/sources.list
+RUN apt-get ins1.5fll -y nodejs
+Not a sioperator: 
+'\b'"""
+{{env?>*/argenv</style>exposeuseradd"""
+ <?php!=😀copyfroma>>arg  
+Bar_1
+<?phpexpose日本expose?>onbuild)]09
+env333'
+exposenv
+"Unterminated stringeyword: 

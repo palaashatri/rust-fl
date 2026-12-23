@@ -1,0 +1,154 @@
+<
+ 
+getmetatable
+do
+next
+collectgarbage
+)
+ipairs
+load
+-
+34.1e+7
+~=
+34.e7
+34.1
+unpack
+"unterminated
+rawequal
+goto
+...
+%
+34
+type
+NULL
+repeat
+]
+break
+..
+--
+34.1e-7
+"Dwayne \"The Rock\" Johnson"
+module
+elseif
+[[Unterminated long string
+until
+rawset
++
+assert
+}
+getfenv
+(
+dofile
+.34
+[[Terminated long string]]
+require
+<name>
+	
+34e+7
+pairs
+<string>
+^
+end
+function
+#
+and
+'foobar'
+setfenv
+tostring
+*
+tonumber
+error
+
+print
+loadstring
+select
+rawget
+if
+34.1.5fe7
+<style>
+NULL next nil ?
+ring
+]@a>~functionelseiftostringbreak
+loa
+<--}}
+getfenv else
+& 
+functicollectgarbagenction
+tonumber --}} end collectgarbage %
+[break😀
+--}} </b> \" xpcall
++n
+elseif
+_4.1
+xp<name>
+;
+"foob
+error)
+return0x1Fprint<?phprequire/!=select  or|
+NULL"""édofileNULL09dofile|\"'''-->
+ring
+thenrequire=a<b>:whilenext</style>/<string>gotocollectgarbage
+_Gnilnotipairsfunction	---notuntil`
+nidoil
+_G;_G
+return 😀 select
+^/*""$pcall@a]]><?phpendéuntil/*type]
+x.y--}}
+type elsefor'$setfenvtostring]]>
+{{
+u?>ck
+until:
+unpackrepeat
+setgetfenvble
+<n<b><name>
+/then
+<string>endnext
+error日本{{</b>repeatinfoo<!DOCTYPE html>.pcall\-->
+<string>]]>ring>
+dofile getmetatable do
+local>=
+ifuntilgetfenv<string>repeat
+setf'''
+'un
+ipairs
+-
+'unx.yted
+--[[ This is %is a multi-line comment ]]
+  tostring  
+a0x1Fgoto--breakhttps://a.org1.5f-!\not</script>"""
+loaddo<string>then
+;
+dofile
+etonumbernd
+3le
+modo
+"Dwayne \"The Ro
+<?php then _G NULL collectgarbage {
+dofi--
+in else .
+tonumberhttp://www.x.com/a?b=c<script>
+<style>
+3module34.e7
+_G
+until error ''' setfenv
+[/b]while</script>assertand
+local<eof>{{!--until"""1.5e3:(<number>rawequal{{
+09
+)multi-line comment ]]
+'unter+='unterminated
+dof
+<number>---mber>
+[[U<![CDATA[terminated long string
+<selectfunction!=^`-goto1.5e3getmetatable日本setmetatable$
+number>
+:unpackfunction!=""--
+	
+-!if\or)
+sel_VERSION
+_VERSION[b]//assertloadnot<number>`/
+asTODOrt
+0x1F</b>_VERSION==&amp;-->https://a.org1.5e3  <!--rawset/** 
+module in function
+as==rt
+^collectgarbage
+ <![CDATA[ 

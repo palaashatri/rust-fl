@@ -237,8 +237,8 @@ pub fn active_window() -> Option<Component> {
 pub fn is_in_active_window(c: Component) -> bool {
     let active = active_window();
     if active.is_none() {
-        // no windowing layer (e.g. offscreen rendering): treat as active
-        return true;
+        // without windowing layer (e.g. offscreen rendering) treat as active
+        return crate::swing::window::host().is_none();
     }
     let w = c.window();
     w == active || (w.is_some() && w.and_then(|w| w.client_property("__flatlaf.windowOwner").as_object::<Component>().copied()) == active)
@@ -810,9 +810,12 @@ pub fn create_path_ex(close: bool, points: &[f64]) -> Shape {
 
 /// Draws a shape translated by a half pixel (stroke control "pure").
 pub fn draw_shape_pure(g: &mut Graphics2D, shape: &Shape) {
+    let old = g.stroke_pure();
+    g.set_stroke_pure(true);
     g.translate(0.5, 0.5);
     g.draw(shape);
     g.translate(-0.5, -0.5);
+    g.set_stroke_pure(old);
 }
 
 //---- text ----
@@ -830,8 +833,7 @@ pub fn draw_string_underline_char_at(_c: Option<Component>, g: &mut Graphics2D, 
         let idx = underlined_index as usize;
         if idx < chars.len() {
             let fm = g.current_font_metrics();
-            let prefix: String = chars[..idx].iter().collect();
-            let ux = x + fm.string_width(&prefix);
+            let ux = x + fm.char_bounds(text, idx).map_or(0, |b| b.0.round() as i32);
             let uw = fm.char_width(chars[idx]);
             let mut uh = 1;
             let mut uy = y + 1;

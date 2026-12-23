@@ -56,6 +56,99 @@ impl Path2D {
         self.segments.extend_from_slice(&p.segments);
     }
 
+    /// Appends the outline of another shape with reversed direction
+    /// (creates a hole when using the non-zero winding rule).
+    pub fn append_reversed(&mut self, shape: &Shape) {
+        for sub in split_subpaths(&shape.to_path().segments) {
+            let mut pts: Vec<(Segment, f32, f32)> = Vec::new();
+            let (mut cx, mut cy) = (0.0, 0.0);
+            let mut closed = false;
+            for s in sub {
+                match s {
+                    Segment::MoveTo(x, y) => (cx, cy) = (x, y),
+                    Segment::Close => closed = true,
+                    s => {
+                        pts.push((s, cx, cy));
+                        (cx, cy) = s.end();
+                    }
+                }
+            }
+            self.move_to(cx, cy);
+            for (s, sx, sy) in pts.into_iter().rev() {
+                match s {
+                    Segment::LineTo(..) => self.line_to(sx, sy),
+                    Segment::QuadTo(x1, y1, ..) => self.quad_to(x1, y1, sx, sy),
+                    Segment::CubicTo(x1, y1, x2, y2, ..) => self.curve_to(x2, y2, x1, y1, sx, sy),
+                    _ => {}
+                }
+            }
+            if closed {
+                self.close();
+            }
+        }
+    }
+
+    /// Moves points to pixel centers in device space
+    /// (port of `NormalizingPathIterator` used for `STROKE_NORMALIZE`).
+    pub(crate) fn normalized(&self, t: tiny_skia::Transform) -> Path2D {
+        let Some(inv) = t.invert() else { return self.clone() };
+        let map = |t: &tiny_skia::Transform, x: f32, y: f32| {
+            let mut p = tiny_skia::Point::from_xy(x, y);
+            t.map_point(&mut p);
+            (p.x, p.y)
+        };
+        // adjust end point; returns new point and adjustment
+        let norm = |x: f32, y: f32| {
+            let (dx, dy) = map(&t, x, y);
+            // avoid jumps caused by float rounding errors
+            let f = |v: f32| (v + 1e-4).floor() + 0.5;
+            let (nx, ny) = (f(dx), f(dy));
+            (nx, ny, nx - dx, ny - dy)
+        };
+        let back = |x: f32, y: f32| map(&inv, x, y);
+        let (mut cx, mut cy, mut mx, mut my) = (0.0, 0.0, 0.0, 0.0);
+        let mut r = Path2D { segments: Vec::with_capacity(self.segments.len()), even_odd: self.even_odd };
+        for s in &self.segments {
+            match *s {
+                Segment::MoveTo(x, y) => {
+                    let (nx, ny, ax, ay) = norm(x, y);
+                    (cx, cy, mx, my) = (ax, ay, ax, ay);
+                    let (x, y) = back(nx, ny);
+                    r.move_to(x, y);
+                }
+                Segment::LineTo(x, y) => {
+                    let (nx, ny, ax, ay) = norm(x, y);
+                    (cx, cy) = (ax, ay);
+                    let (x, y) = back(nx, ny);
+                    r.line_to(x, y);
+                }
+                Segment::QuadTo(x1, y1, x, y) => {
+                    let (nx, ny, ax, ay) = norm(x, y);
+                    let (dx, dy) = map(&t, x1, y1);
+                    let (x1, y1) = back(dx + (cx + ax) / 2.0, dy + (cy + ay) / 2.0);
+                    let (x, y) = back(nx, ny);
+                    r.quad_to(x1, y1, x, y);
+                    (cx, cy) = (ax, ay);
+                }
+                Segment::CubicTo(x1, y1, x2, y2, x, y) => {
+                    let (nx, ny, ax, ay) = norm(x, y);
+                    let (d1x, d1y) = map(&t, x1, y1);
+                    let (d2x, d2y) = map(&t, x2, y2);
+                    let (x1, y1) = back(d1x + cx, d1y + cy);
+                    let (x2, y2) = back(d2x + ax, d2y + ay);
+                    let (x, y) = back(nx, ny);
+                    r.curve_to(x1, y1, x2, y2, x, y);
+                    (cx, cy) = (ax, ay);
+                }
+                Segment::Close => {
+                    (cx, cy) = (mx, my);
+                    r.close();
+                }
+            }
+        }
+        r
+    }
+
     /// Appends a rectangle.
     pub fn append_rect(&mut self, x: f32, y: f32, w: f32, h: f32) {
         self.move_to(x, y);
@@ -234,6 +327,26 @@ impl Path2D {
             }
         }
         pb.finish()
+    }
+}
+
+fn split_subpaths(segs: &[Segment]) -> Vec<Vec<Segment>> {
+    let mut r: Vec<Vec<Segment>> = Vec::new();
+    for s in segs {
+        if matches!(s, Segment::MoveTo(..)) || r.is_empty() {
+            r.push(Vec::new());
+        }
+        r.last_mut().unwrap().push(*s);
+    }
+    r
+}
+
+impl Segment {
+    fn end(&self) -> (f32, f32) {
+        match *self {
+            Segment::MoveTo(x, y) | Segment::LineTo(x, y) | Segment::QuadTo(_, _, x, y) | Segment::CubicTo(_, _, _, _, x, y) => (x, y),
+            Segment::Close => (0.0, 0.0),
+        }
     }
 }
 

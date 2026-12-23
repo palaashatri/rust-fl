@@ -1,0 +1,142 @@
+# frame | name | F(rame), D(ialog), R(oot pane without decorations) | size | title | client properties of root pane | flags
+frame|frame|F|300,100|A frame||
+frame|frame-inactive|F|300,100|A frame||inactive
+frame|frame-icon|F|300,100|A frame||icon
+frame|frame-icon-beside|F|300,100|A frame||icon,ui:TitlePane.showIconBesideTitle=true
+frame|frame-long|F|200,100|A frame with a very long title that does not fit||icon
+frame|frame-tiny|F|110,100|A frame with a long title||icon
+frame|frame-center|F|300,100|A frame||icon,ui:TitlePane.centerTitle=true
+frame|frame-center-long|F|300,100|A frame with a centered title||icon,ui:TitlePane.centerTitle=true
+frame|frame-rtl|F|300,100|A frame||icon,rtl
+frame|frame-noresize|F|300,100|A frame||noresize
+frame|frame-max|F|300,100|A frame||icon,max
+frame|frame-max-lowbuttons|F|300,100|A frame||icon,max,ui:TitlePane.buttonMaximizedHeight=18
+frame|frame-noclose|F|300,100|A frame|JRootPane.titleBarShowClose=false|
+frame|frame-nomax|F|300,100|A frame|JRootPane.titleBarShowMaximize=false|
+frame|frame-noiconify|F|300,100|A frame|JRootPane.titleBarShowIconify=false|
+frame|frame-notitle|F|300,100|A frame|JRootPane.titleBarShowTitle=false|icon
+frame|frame-noicon|F|300,100|A frame|JRootPane.titleBarShowIcon=false|icon
+frame|frame-colors|F|300,100|A frame|JRootPane.titleBarBackground=#aaffaa;JRootPane.titleBarForeground=#0000ff|
+frame|frame-height|F|300,100|A frame|JRootPane.titleBarHeight=50|icon
+frame|frame-small|F|300,100|A frame|Window.style=small|icon
+frame|frame-menu|F|400,100|A frame||icon,menu
+frame|frame-menu-inactive|F|400,100|A frame||icon,menu,inactive
+frame|frame-menu-tiny|F|200,100|A frame||icon,menu
+frame|frame-menu-rtl|F|400,100|A frame||icon,menu,rtl
+frame|frame-menu-glue|F|500,100|A frame||icon,menu,glue
+frame|frame-menu-glue-tiny|F|250,100|A frame||icon,menu,glue
+frame|frame-menu-glue-rtl|F|500,100|A frame||icon,menu,glue,rtl
+frame|frame-menu-not-embedded|F|400,100|A frame|JRootPane.menuBarEmbedded=false|icon,menu
+frame|frame-menu-not-embedded-not-unified|F|400,100|A frame|JRootPane.menuBarEmbedded=false|icon,menu,ui:TitlePane.unifiedBackground=false
+frame|frame-menu-not-unified|F|400,100|A frame||icon,menu,ui:TitlePane.unifiedBackground=false
+frame|frame-border|F|300,100|A frame||icon,ui:TitlePane.borderColor=#ff0000
+frame|frame-border-menu|F|300,100|A frame||icon,menu,ui:TitlePane.borderColor=#ff0000
+frame|frame-full-content|F|300,100|A frame|FlatLaf.fullWindowContent=true|icon,placeholder
+frame|frame-full-content-menu|F|400,100|A frame|FlatLaf.fullWindowContent=true|icon,menu
+frame|dialog|D|300,100|A dialog||icon
+frame|dialog-inactive|D|300,100|A dialog||icon,inactive
+frame|dialog-noicon|D|300,100|A dialog||icon,ui:TitlePane.showIconInDialogs=false
+frame|dialog-menu|D|300,100|A dialog||icon,menu
+frame|root|R|300,100|A frame||
+frame|root-menu|R|300,100|A frame||menu
+frame|root-border|R|300,100|A frame||ui:TitlePane.borderColor=#ff0000
+frame|root-border-menu|R|300,100|A frame||menu,ui:TitlePane.borderColor=#ff0000
+# iframe | name | size | title | style | flags
+iframe|iframe|250,100|Internal frame||all,selected
+iframe|iframe-inactive|250,100|Internal frame||all
+iframe|iframe-pref||Internal frame||all,selected
+iframe|iframe-plain|250,100|Internal frame||selected
+iframe|iframe-close|250,100|Internal frame||closable,selected
+iframe|iframe-icon|250,100|Internal frame||all,selected,icon
+iframe|iframe-long|200,100|Internal frame with a very long title||all,selected,icon
+iframe|iframe-rtl|250,100|Internal frame||all,selected,icon,rtl
+iframe|iframe-max|250,100|Internal frame||all,selected,max
+iframe|iframe-menu|250,100|Internal frame||all,selected,menu
+iframe|iframe-style|250,100|Internal frame|activeBorderColor: #f00; borderLineWidth: 3; borderMargins: 10,12,14,16; dropShadowPainted: false|all,selected
+iframe|iframe-style-shadow|250,100|Internal frame|activeDropShadowColor: #00f; activeDropShadowInsets: 12,12,12,12; activeDropShadowOpacity: 0.9; borderMargins: 12,12,12,12|all,selected
+iframe|iframe-iconified|250,150|Internal frame||all,iconified
+# option | name | message type | option type | message ("/": line break, ",": array, "@": component) | options | flags
+option|option|-1|-1|A plain message||
+option|option-error|0|-1|An error||
+option|option-info|1|-1|Some information||
+option|option-warning|2|2|A warning||
+option|option-question|3|1|Do you want to save the changes?||
+option|option-yesno|3|0|Do you want to save the changes?||
+option|option-lines|1|2|First line/Second line, which is longer/Third line||
+option|option-array|1|2|First,Second/Third,@button||
+option|option-options|1|1|Choose an option|One,Two,A longer option||
+option|option-options-initial|1|1|Choose an option|One,Two,A longer option|initial
+option|option-input|3|2|Enter a value||input
+option|option-input-text|3|2|Enter a value||inputtext
+option|option-input-combo|3|2|Choose a value||inputcombo
+option|option-input-list|3|2|Choose a value||inputlist
+option|option-rtl|3|1|Do you want to save the changes?||rtl
+option|option-input-rtl|3|2|Enter a value||input,rtl
+option|option-maxchars|1|2|A long message that does not fit into a single line of an option pane||maxchars
+option|option-icon|1|0|With an icon||icon
+option|option-mac|3|1|Do you want to save the changes?||ui:OptionPane.isYesLast=true
+option|option-left|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=2
+option|option-center|3|1|Do you want to save the changes?||ui:OptionPane.buttonOrientation=0
+option|option-samesize|1|1|Choose an option|One,Two,A longer option|ui:OptionPane.sameSizeButtons=false
+# chooser | name | F(ile), C(olor) | view: details, or tab index of color chooser | flags
+chooser|file-chooser|F||
+chooser|file-chooser-details|F|details|
+chooser|file-chooser-save|F||save
+chooser|file-chooser-dirs|F||dirs
+chooser|file-chooser-selected|F||select:a.txt
+chooser|file-chooser-details-selected|F|details|select:data.bin
+chooser|file-chooser-filter|F||filter
+chooser|file-chooser-nobuttons|F||nobuttons
+chooser|file-chooser-rtl|F||rtl
+chooser|file-chooser-details-rtl|F|details|rtl
+chooser|color-chooser|C|0|
+chooser|color-chooser-hsv|C|1|
+chooser|color-chooser-hsl|C|2|
+chooser|color-chooser-rgb|C|3|
+chooser|color-chooser-cmyk|C|4|
+chooser|color-chooser-rtl|C|0|rtl
+chooser|color-chooser-rgb-rtl|C|3|rtl
+# titled | name | title | justification | position | flags
+titled|titled|Title|0|0|
+titled|titled-above|Title|1|1|
+titled|titled-below|Title|2|3|
+titled|titled-above-bottom|Title|3|4|
+titled|titled-bottom|Title|4|5|
+titled|titled-below-bottom|Title|5|6|
+titled|titled-long|A long title that does not fit into the border|0|0|small
+titled|titled-rtl|Title|4|0|rtl
+# html | name | html text (component: label, button, tooltip, menu; & for |) | flags
+html|html-simple|label|<html>Some <b>bold</b>, <i>italic</i> and <u>underlined</u> <s>text</s>|
+html|html-br|label|<html>First line<br>second line<br><br>fourth line|
+html|html-link|label|<html>A <a href="#">link</a> and <font color="red">red</font> <span style="color:#00aa00; background:#ffff00">green</span>|
+html|html-p|label|<html>Text<p>Paragraph</p><p>Second</p><div>Div</div>end|
+html|html-headings|label|<html><h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4><h5>Heading 5</h5><h6>Heading 6</h6>text|
+html|html-sizes|label|<html><big>big</big> <small>small</small> <code>code</code> <tt>tt</tt> <kbd>kbd</kbd> <font size="+2">font+2</font> <font size=1>font1</font>|
+html|html-font|label|<html><span style="font-size:20pt">20pt</span> <span style="font-size:20px">20px</span> <span style="font-size:150%">150%</span>|
+html|html-subsup|label|<html>H<sub>2</sub>O and x<sup>2</sup>|
+html|html-ul|label|<html>List<ul><li>One</li><li>Two<ul><li>Nested</li></ul></li><li>Three</li></ul>after|
+html|html-ol|label|<html><ol><li>One</li><li>Two</li></ol><ol type="a" start="3"><li>One</li><li>Two</li></ol>|
+html|html-table|label|<html><table><tr><td>A cell</td><td>B</td></tr><tr><td>C</td><td>Another cell</td></tr></table>|
+html|html-table-border|label|<html><table border="1" cellspacing="0" cellpadding="5"><tr><th>Head</th><th>Header 2</th></tr><tr><td bgcolor="#ffff00">C</td><td align="right">Another cell</td></tr></table>|
+html|html-table-span|label|<html><table border="1"><tr><td colspan="2">Two columns</td><td rowspan="2">Two<br>rows<br>cell</td></tr><tr><td>C</td><td>D</td></tr></table>|
+html|html-center|label|<html><center>Centered</center><p align="right">right</p>A longer line of text|
+html|html-hr|label|<html>Above<hr>Below the line|
+html|html-pre|label|<html><pre>  code { a  b }&#10;    second</pre>|
+html|html-width|label|<html><body width="120">This is a longer text that is wrapped at a fixed width|
+html|html-width-css|label|<html><div style="width:120">This is a longer text that is wrapped at a fixed width|
+html|html-wrap|label|<html>This is a longer text that is wrapped because the label is too small, with <b>bold text in the middle</b> of it|size:150,120
+html|html-box|label|<html><div style="background:#ccffcc; padding:4 10 4 10; margin:5; border:1px solid #ff0000">Box</div>text|
+html|html-blockquote|label|<html>text<blockquote>quote</blockquote><dl><dt>term<dd>definition</dl>|
+html|html-entities|label|<html>&lt;b&gt; &amp; &quot;x&quot; &copy; &auml;&nbsp;&nbsp;x &#8364;|
+html|html-style|label|<html><head><style>p { margin-top: 0; color: #0000ff } .b { font-weight: bold }</style></head><body><p>blue <span class="b">bold</span></p><p>next</p></body></html>|
+html|html-disabled|label|<html>Some <b>bold</b> <font color="red">red</font> <a href="">link</a>|disabled
+html|html-icon|label|<html>First line<br>second line|icon
+html|html-rtl|label|<html>First line<br>second longer line<ul><li>One</li></ul>|rtl
+html|html-button|button|<html>Some <b>bold</b><br>text|
+html|html-button-disabled|button|<html>Some <b>bold</b><br>text|disabled
+html|html-toggle|toggle|<html>Some <b>bold</b><br>text|
+html|html-check|check|<html>Some <b>bold</b><br>text|
+html|html-check-disabled|check|<html>Some <b>bold</b><br>text|disabled
+html|html-menuitem|menuitem|<html>Some <b>bold</b><br>text|
+html|html-tooltip|tooltip|<html>Some <b>bold</b><br>text|
+html|html-tabs|tabs|<html>Some <b>bold</b><br>text|

@@ -1,0 +1,15 @@
+[package]
+name = "flatlaf-extras"
+description = "SVG icons, inspectors, animated theme change and extended components for FlatLaf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
+resvg.workspace = true
+tiny-skia.workspace = true
+indexmap.workspace = true
+
+[lints]
+workspace = true

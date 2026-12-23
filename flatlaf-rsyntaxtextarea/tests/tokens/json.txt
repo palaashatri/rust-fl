@@ -1,0 +1,101 @@
+{
+  "celebrities": [
+    {
+      "name": "George Clooney",
+      "dob": "1961-05-06T00:00:00",
+      "profession": "actor"
+    },
+    {
+      "name": "Christina Applegate",
+      "dob": "1971-11-25T00:00:00",
+      "profession": "actor"
+    }
+  ]    
+}
+
+{
+[
+true false
+ +
+Not a whitespace token: 
+ 
+3.0 4.2 3.000 4.2 0.111 
+3e7 3.0e7 0.111e7 -3e7 -3.0e7 -0.111e7 
+3E7 3.0E7 0.111E7 -3E7 -3.0E7 -0.111E7 
+3e+7 3.0e+7 0.111e+7 -3e+7 -3.0e+7 -0.111e+7 
+3E+7 3.0E+7 0.111E+7 -3E+7 -3.0E+7 -0.111E+7 
+3e-7 3.0e-7 0.111e-7 -3e-7 -3.0e-7 -0.111e-7 
+3E-7 3.0E-7 0.111E-7 -3E-7 -3.0E-7 -0.111E-7
+ +
+Invalid float: 
+Not a whitespace token: 
+ 
+1 42 0 -1 -42
+ +
+Not a whitespace token: 
+ 
+// Hello world
+null
+null
+[ ] { }
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+""
+"hi"
+"\u00fe"
+"\""
+"\\/\b\f\n\r\t"
+"foo \x bar"
+"foo unterminated string
+`://1.5f/
+null null {{ = null /
+111e7 -3e7 -3.0e7 -0.111e7 
+nullx.y
+#/null<b>TODO
+"\""E7 -0.111E7 
+^
+    itespace token: 
+      "dob    }
+/
+    {{{ {
+
+TODO
+--}} null / null ' /
+      "profession": "acto{actor"
+<%/null/*//éTODO
+/"""null\"null<%--=[{"""TODO'null
+ 1.5e3 
+/*
+anull/{{//😀""
+?> / / <!DOCTYPE html>
+1 4r\t"
+=
+Not a whitespace<![CDATA[e token: 
+  "celebrities": ^ties": [
+Not'ken: 
+/
+1 42 0 -1 -x.y
+//nullfoo
+lo world
+/!=.
+/null,null
+<style>/1.5f/
+
+/ ]]>
+      "profession": ",actor"
+<%foo
+3E-7 3.0E-<![CDATA[3.0E-7 -0.111E-7
+</script>[b]null/|null😀null//nullnull/
+"hi"
+ {12/=={{!--null/+=
+3e7 3.0e7 0.<style>1e7 
+\"`'null
+      "dob":ed string
+  ]  +
+/
+<style>#<?php /1.5f
+*/a/%>Bar_1<%<b>\(<script>==/\
+      "profess -42
+< * https://a.org / / / /

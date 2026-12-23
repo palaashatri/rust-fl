@@ -14,15 +14,28 @@ pub fn paint_component(c: Component, g: &mut Graphics2D) {
     if w <= 0 || h <= 0 {
         return;
     }
+    c.run_in_scope(|| match c.with(|d| d.paint_filter.clone()) {
+        Some(f) => f(g, c, &|g| paint_in_scope(c, g, w, h)),
+        None => paint_in_scope(c, g, w, h),
+    });
+}
+
+fn paint_in_scope(c: Component, g: &mut Graphics2D, w: i32, h: i32) {
     g.save();
     // paintComponent
-    if let Some(ui) = c.ui() {
+    let painter = c.with(|d| d.painter.clone());
+    let ui = c.ui();
+    if painter.is_some() || ui.is_some() {
         g.save();
         g.set_font(&c.font_or_default());
         if let Some(fg) = c.foreground() {
             g.set_color(fg);
         }
-        ui.update(g, c);
+        match (painter, ui) {
+            (Some(p), _) => p(g, c),
+            (None, Some(ui)) => ui.update(g, c),
+            _ => {}
+        }
         g.restore();
     } else if c.is_opaque() {
         if let Some(bg) = c.background() {
@@ -31,7 +44,7 @@ pub fn paint_component(c: Component, g: &mut Graphics2D) {
         }
     }
     // paintBorder
-    if let Some(b) = c.border() {
+    if let Some(b) = c.border().filter(|_| c.prop("borderPainted").as_bool() != Some(false)) {
         g.save();
         b.paint_border(c, g, 0, 0, w, h);
         g.restore();

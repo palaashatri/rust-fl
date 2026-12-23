@@ -1,0 +1,877 @@
+hidemode 3|[right]3[30,fill]|[]3[grow,fill]
+cell 1 0,growx|10 8 60 40 24 1
+cell 1 0|10 8 104 40 -1 1
+cell 1 0,grow,width 70,height 40|115 16 115 16 12 1
+cell 0 1,growx|22 8 22 24 -1 1
+cell 1 1,gapx 0|74 40 74 40 24 1
+----
+hidemode 3|[::200,fill][left]para[grow,center]|[fill]0
+cell 0 0 3 1,grow|10 8 54 16 -1 1
+cell 0 0 3 1,wmax 100|10 40 25 40 -1 1
+----
+fillx,insets 0,hidemode 3|[sizegroup 1][150,fill][fill]|[sizegroup 2,center][fill]unrel[grow,fill]0
+cell 2 0,width 100:100,height pref*2px|58 8 58 40 24 1
+cell 0 1,gapx 12|48 20 48 20 14 0
+cell 0 1|84 8 84 40 24 0
+cell 1 1|10 8 104 24 16 1
+cell 2 1,alignx center,growx 0|32 24 32 24 16 1
+cell 2 1|10 8 48 24 16 1
+cell 2 1,alignx right,growx 0|93 8 93 20 14 1
+cell 0 2 3 1,width 40|10 8 96 24 -1 1
+----
+hidemode 3|[sizegroup 1][]|[top][grow,fill]para[]para[]unrel
+cell 0 0,grow|54 40 54 40 24 1
+cell 0 1 2 1,alignx right,growx 0|10 40 81 40 24 1
+cell 0 1 2 1,alignx right,growx 0|10 24 79 24 16 1
+cell 0 1 2 1,width 100:100,height pref*2px|10 20 15 20 -1 1
+cell 1 2,grow|10 8 77 16 12 1
+cell 0 3,alignx left,growx 0|10 8 55 16 -1 1
+cell 0 3|113 24 113 24 -1 0
+cell 1 3,wmax 33%|10 8 16 40 24 1
+cell 1 3|25 8 25 16 -1 1
+cell 1 3,grow,width 70,height 40|75 8 75 16 12 1
+----
+insets dialog,alignx right|[60,sizegroup 1,fill]0[button,fill]0[sizegroup 1]para|[bottom][][bottom][]
+cell 0 0,wmax 100|91 8 91 40 -1 1
+cell 0 0,wmax 33%|107 40 107 40 24 1
+cell 0 0,gapx 12|10 20 37 20 14 1
+cell 0 1|25 8 25 24 16 1
+cell 0 1|113 8 113 16 12 1
+cell 0 1|10 40 15 40 24 1
+cell 2 1|10 8 84 24 16 1
+cell 2 1,aligny top,grow 100 0|80 8 80 16 -1 1
+cell 0 3,width 33%|57 24 57 24 16 1
+cell 0 3,grow|10 40 74 40 -1 1
+cell 1 3,width 33%|10 8 29 40 24 1
+cell 1 3,width 40|10 8 99 40 24 1
+cell 1 3,width 100:100,height pref*2px|28 8 28 20 14 1
+cell 2 3|37 24 37 24 16 1
+cell 2 3,aligny top,growy 0|10 20 32 20 14 1
+----
+insets dialog,alignx right|[150,grow,sizegroup 1,fill][150,grow,sizegroup 1,fill]|[center][bottom][center][fill]
+cell 0 0,growx|10 8 109 20 14 1
+cell 1 0|10 8 64 20 -1 1
+cell 0 1 2 1,wmax 33%|5 24 10 24 -1 1
+cell 0 1 2 1,growy,height 100|19 40 19 40 -1 1
+cell 0 1 2 1|25 8 25 24 16 1
+cell 0 2,width 40|96 24 96 24 16 1
+cell 0 2,aligny top,grow 100 0|10 24 96 24 16 1
+cell 0 2,gapx 0|10 8 101 16 12 1
+cell 1 2,wmax 33%|81 16 81 16 -1 1
+cell 0 3,alignx center,growx 0|23 16 23 16 12 1
+cell 1 3,alignx right,growx 0|74 40 74 40 24 1
+----
+hidemode 3|[150,grow,sizegroup 1,fill][grow,fill]0[::200,fill][30,fill]|[]
+cell 0 0,growx|85 8 85 20 14 1
+cell 0 0,alignx left,growx 0|82 20 82 20 -1 1
+cell 2 0,growy|80 24 80 24 16 1
+cell 2 0,alignx left,growx 0|10 8 13 40 24 1
+cell 3 0,width 100:100,height pref*2px|10 8 35 40 -1 1
+cell 3 0,growy|10 8 24 40 24 1
+cell 3 0|89 8 89 16 -1 1
+----
+hidemode 3|[button,fill]para[90,left]para[left][fill]|[]para
+cell 0 0,alignx right,growx 0|65 20 65 20 14 1
+----
+insets 3 6 3 3,hidemode 3|[150,grow,sizegroup 1,fill][grow,center]unrel|[fill]3[grow,fill][center]3[bottom]3
+cell 1 0,aligny top,growy 0|67 8 67 24 16 1
+cell 0 1,aligny top,grow 100 0|10 8 119 20 14 1
+cell 0 2,width 40|87 8 87 16 -1 0
+cell 0 3,width 33%|61 8 61 20 -1 1
+cell 1 3,wmax 33%|10 40 34 40 -1 1
+cell 1 3,growy|113 16 113 16 12 1
+----
+insets 0,hidemode 3|[grow,center]0[]para[30,fill]para|[top][]unrel[][]
+cell 0 0 3 1,growy,height 100|16 8 16 40 -1 1
+cell 0 1,width 33%|94 24 94 24 -1 1
+cell 0 1|33 24 33 24 16 1
+cell 1 1,grow|33 8 33 24 16 1
+cell 1 1,alignx center,growx 0|54 40 54 40 24 0
+cell 0 2,wmax 100|10 8 50 16 -1 1
+cell 1 2,alignx left,growx 0|5 24 10 24 -1 1
+cell 2 2,growy,height 100|10 8 67 16 -1 1
+cell 0 3,growy|10 8 24 16 -1 1
+cell 1 3,alignx left,growx 0|110 8 110 24 16 1
+cell 1 3,wmax 100|10 8 115 16 -1 1
+cell 1 3,width 40|20 8 20 24 -1 1
+cell 2 3,width 40|10 40 87 40 24 1
+----
+insets 3 6 3 3,hidemode 3|[sizegroup 1][grow,center][150,grow,sizegroup 1,fill]0[left][button,fill]para|[fill]3[]para[bottom][sizegroup 2,center]
+cell 1 0,alignx left,growx 0|20 8 20 40 24 1
+cell 1 0,wmax 100|102 20 102 20 -1 1
+cell 3 0,growy|10 8 85 40 -1 1
+cell 3 0,growy|10 16 102 16 -1 0
+cell 4 0,alignx left,growx 0|54 8 54 16 12 1
+cell 4 0|10 8 62 24 16 1
+cell 0 1,growy|30 24 30 24 16 1
+cell 0 1,growy|10 20 56 20 14 1
+cell 1 1,growy,height 100|10 8 11 16 -1 1
+cell 4 1,alignx right,growx 0|10 16 72 16 -1 1
+cell 0 2 3 1,alignx right,growx 0|49 40 49 40 24 1
+cell 3 2,grow|27 8 27 20 14 1
+cell 1 3,wmax 100|76 40 76 40 24 1
+cell 1 3|10 8 47 20 -1 1
+cell 2 3,growx|46 8 46 40 24 1
+cell 3 3,gapx 0|10 24 13 24 16 1
+cell 3 3|23 8 23 24 16 1
+cell 4 3,alignx center,growx 0|49 20 49 20 14 1
+cell 4 3,wmax 33%|37 24 37 24 -1 1
+----
+insets 3 6 3 3,hidemode 3|[150,fill]unrel|[]3[fill]
+cell 0 0,growy|10 16 90 16 -1 1
+cell 0 1,grow,width 70,height 40|10 8 32 16 -1 1
+cell 0 1,width 33%|10 8 98 20 14 1
+cell 0 1,alignx center,growx 0|107 8 107 20 14 1
+----
+insets dialog,hidemode 3|[grow,center][grow,center]|[bottom][bottom]unrel
+----
+insets 3 6 3 3,hidemode 3|[button,fill][right][]para|[]3[fill]
+cell 0 0,grow,width 70,height 40|10 16 100 16 12 1
+cell 0 0,width 40|82 40 82 40 24 1
+cell 1 0,alignx center,growx 0|105 8 105 24 16 1
+cell 1 0,wmax 100|10 20 26 20 -1 1
+cell 1 0|10 8 24 20 14 1
+cell 2 0,aligny top,grow 100 0|21 24 21 24 16 1
+cell 2 0,width 100:100,height pref*2px|51 20 51 20 14 1
+cell 2 0,wmax 33%|120 24 120 24 16 1
+cell 1 1,gapx 12|46 8 46 20 14 1
+cell 2 1|89 40 89 40 -1 1
+cell 2 1,width 33%|17 8 17 24 -1 1
+cell 2 1|75 8 75 24 -1 1
+----
+insets dialog,hidemode 3|[150,fill]para[grow,center]para[60,sizegroup 1,fill]3[button,fill]|[center][top][]para
+cell 2 0|35 24 35 24 -1 1
+cell 2 0,gapx 0|10 20 66 20 14 1
+cell 0 1,grow|10 20 86 20 -1 1
+cell 1 1,alignx left,growx 0|27 24 27 24 16 1
+cell 1 1|10 16 91 16 12 1
+cell 2 1,growy,height 100|10 24 71 24 16 1
+cell 3 1|10 8 92 20 14 1
+cell 0 2,aligny top,grow 100 0|39 20 39 20 14 1
+cell 1 2,wmax 33%|10 20 83 20 14 1
+cell 2 2,grow|67 8 67 20 -1 1
+cell 2 2,width 40|10 20 33 20 -1 1
+cell 2 2,wmax 33%|33 8 33 24 -1 1
+cell 3 2,width 33%|10 8 61 20 14 1
+----
+insets dialog,hidemode 3|[left]para[left][sizegroup 1]|[grow,fill]3[][fill]3
+cell 0 0,width 100:100,height pref*2px|32 20 32 20 14 1
+cell 1 0,width 40|110 8 110 16 12 1
+cell 2 0,grow,width 70,height 40|59 20 59 20 14 1
+cell 2 0|107 40 107 40 -1 1
+cell 1 1,aligny top,grow 100 0|10 24 71 24 16 1
+cell 0 2,gapx 0|99 16 99 16 12 1
+cell 0 2,growy,height 100|117 8 117 40 24 1
+cell 0 2,aligny top,growy 0|10 8 64 24 16 1
+cell 2 2,grow,width 70,height 40|10 20 50 20 14 1
+----
+insets dialog,hidemode 3|[left][::200,fill]3[left][grow,fill]|[][sizegroup 2,center][bottom]para
+cell 0 0 2 1,alignx left,growx 0|10 20 43 20 -1 1
+cell 3 0,alignx right,growx 0|95 20 95 20 -1 1
+cell 0 1 3 1,wmax 33%|10 16 38 16 12 1
+cell 1 2,grow|66 24 66 24 16 1
+cell 2 2,alignx center,growx 0|15 8 15 20 -1 1
+cell 2 2,alignx left,growx 0|74 20 74 20 14 0
+cell 3 2,alignx left,growx 0|10 20 25 20 -1 1
+----
+insets dialog,hidemode 3|[grow,center]para[30,fill][150,fill]|[][]
+cell 2 0|10 40 43 40 -1 1
+cell 2 0|31 40 31 40 -1 1
+cell 0 1,width 40|113 8 113 16 12 1
+cell 0 1,aligny top,growy 0|10 8 112 20 -1 1
+cell 1 1,wmax 100|10 16 79 16 12 1
+cell 1 1,wmax 33%|10 8 13 40 24 1
+cell 1 1,width 33%|10 24 91 24 16 1
+cell 2 1,wmax 100|10 16 46 16 12 1
+cell 2 1,alignx right,growx 0|76 24 76 24 -1 1
+cell 2 1,alignx right,growx 0|18 8 18 40 24 0
+----
+insets dialog,hidemode 3|[left]3[right][]para[30,fill]0|[grow,fill]3
+cell 0 0|90 8 90 24 16 1
+cell 1 0,width 100:100,height pref*2px|10 8 77 40 24 1
+cell 2 0,aligny top,growy 0|73 8 73 16 -1 1
+cell 2 0,grow|81 24 81 24 16 1
+cell 2 0,grow,width 70,height 40|51 16 51 16 12 1
+----
+insets dialog,alignx right|[150,grow,sizegroup 1,fill]unrel|[center][top][fill]
+cell 0 0,alignx center,growx 0|22 24 22 24 16 1
+cell 0 1,aligny top,growy 0|114 40 114 40 -1 1
+cell 0 1,alignx right,growx 0|10 8 44 40 24 1
+cell 0 2,width 33%|71 8 71 40 24 1
+----
+insets dialog,hidemode 3|[sizegroup 1]|[]unrel[sizegroup 2,center]
+cell 0 1,growx|10 8 64 20 14 1
+----
+hidemode 3|[30,fill]3[grow,center][150,fill][::200,fill]para|[top]unrel[fill][grow,fill][]
+cell 0 0|39 24 39 24 16 1
+cell 1 0,growy|10 8 74 16 12 1
+cell 1 0,aligny top,growy 0|10 16 111 16 12 1
+cell 2 0,gapx 12|10 16 68 16 12 1
+cell 2 0,alignx left,growx 0|116 8 116 24 16 1
+cell 2 0,width 33%|23 8 23 16 12 1
+cell 0 1 2 1|10 20 38 20 14 1
+cell 3 1,width 40|10 40 66 40 24 0
+cell 0 2,alignx left,growx 0|58 24 58 24 16 1
+cell 0 2,aligny top,grow 100 0|103 24 103 24 -1 1
+cell 1 2|10 8 39 20 14 1
+cell 2 2,wmax 33%|10 8 117 16 -1 1
+cell 0 3,width 40|111 8 111 40 -1 1
+cell 1 3,wmax 33%|10 8 45 16 -1 0
+cell 2 3,growy|105 8 105 40 24 1
+cell 3 3,grow|10 20 106 20 14 1
+----
+insets dialog,alignx right|[150,grow,sizegroup 1,fill][::200,fill]0[90,left]0[fill][center]|[sizegroup 2,center]para[center]unrel[fill]para[grow,fill]para
+cell 0 0,alignx center,growx 0|57 24 57 24 -1 1
+cell 1 0,aligny top,growy 0|10 20 22 20 14 1
+cell 1 0,width 40|93 16 93 16 12 1
+cell 2 0|21 24 21 24 16 1
+cell 4 0,alignx left,growx 0|5 8 10 24 -1 1
+cell 4 0,alignx left,growx 0|10 8 47 16 12 1
+cell 4 0|72 24 72 24 16 1
+cell 0 1|10 8 53 40 -1 1
+cell 1 1,alignx center,growx 0|14 8 14 20 14 1
+cell 2 1,alignx right,growx 0|11 8 11 16 12 1
+cell 2 1,gapx 0|54 8 54 20 14 1
+cell 3 1,growy,height 100|10 40 117 40 -1 1
+cell 3 1,alignx center,growx 0|10 24 25 24 -1 1
+cell 4 1|118 16 118 16 12 1
+cell 0 2,wmax 100|39 8 39 16 12 1
+cell 0 2,aligny top,growy 0|57 8 57 40 24 1
+cell 1 2 3 1,growx|43 40 43 40 -1 1
+cell 0 3,width 33%|10 8 21 40 -1 1
+cell 0 3,gapx 12|115 24 115 24 16 1
+cell 1 3 2 1,wmax 100|46 8 46 16 12 1
+cell 1 3 2 1,growy,height 100|10 8 93 40 -1 1
+cell 1 3 2 1,growy,height 100|10 8 67 24 -1 1
+cell 3 3 2 1,aligny top,growy 0|10 8 49 24 16 1
+----
+insets dialog,alignx right|[60,sizegroup 1,fill]0[grow,center]|[]3[][top][center]
+cell 0 0,growy|50 40 50 40 24 1
+cell 1 0|10 16 43 16 12 1
+cell 1 0,growy,height 100|84 20 84 20 14 0
+cell 1 1,aligny top,grow 100 0|10 8 55 20 -1 1
+cell 0 2,alignx right,growx 0|10 8 58 20 14 1
+cell 0 3|66 8 66 20 -1 1
+cell 1 3|10 40 45 40 24 1
+----
+insets dialog,alignx right|[grow,fill][30,fill][150,grow,sizegroup 1,fill]|[fill]
+cell 0 0,aligny top,grow 100 0|99 8 99 24 -1 1
+cell 0 0,width 40|10 8 41 40 24 1
+cell 0 0,width 100:100,height pref*2px|38 8 38 20 14 1
+cell 1 0|10 16 87 16 12 1
+cell 1 0,grow,width 70,height 40|10 8 21 20 -1 1
+cell 2 0,growy|10 8 99 40 24 1
+----
+insets dialog,hidemode 3|[button,fill]para[][grow,fill]0|[]
+cell 0 0,grow|90 8 90 40 -1 1
+cell 0 0,aligny top,growy 0|10 8 118 20 14 1
+cell 0 0,growy,height 100|79 8 79 24 16 1
+cell 2 0|59 8 59 16 12 1
+cell 2 0,growy,height 100|69 8 69 40 24 1
+cell 2 0,width 100:100,height pref*2px|40 16 40 16 -1 1
+----
+insets dialog,alignx right|[150,grow,sizegroup 1,fill]0[60,sizegroup 1,fill]unrel[center]0[fill]para|[][bottom]unrel[grow,fill]3[grow,fill]
+cell 0 0,gapx 0|30 40 30 40 -1 1
+cell 0 0,gapx 0|48 40 48 40 -1 0
+cell 0 0|102 20 102 20 -1 1
+cell 1 0,width 33%|29 16 29 16 -1 1
+cell 1 0,alignx center,growx 0|116 8 116 20 14 1
+cell 2 0,growy,height 100|10 16 49 16 12 1
+cell 3 0,alignx right,growx 0|5 24 10 24 -1 1
+cell 1 1,width 33%|10 8 81 40 -1 1
+cell 2 1,wmax 33%|41 16 41 16 12 1
+cell 3 2,alignx center,growx 0|117 20 117 20 14 1
+cell 3 2|32 8 32 16 12 1
+cell 1 3,width 100:100,height pref*2px|10 40 76 40 24 0
+----
+hidemode 3|[button,fill][grow,fill][30,fill][left][sizegroup 1]para|[top][]
+cell 0 0 2 1,aligny top,growy 0|57 16 57 16 12 1
+cell 2 0,alignx left,growx 0|100 24 100 24 16 1
+cell 3 0,width 100:100,height pref*2px|70 8 70 16 -1 1
+cell 0 1,aligny top,growy 0|40 8 40 16 12 1
+cell 1 1,width 100:100,height pref*2px|10 24 86 24 16 1
+cell 2 1|119 8 119 20 14 1
+cell 2 1,gapx 12|72 16 72 16 12 1
+cell 3 1|10 8 94 16 12 1
+cell 4 1,width 33%|10 8 99 40 -1 1
+cell 4 1,gapx 12|10 24 46 24 16 0
+cell 4 1,alignx left,growx 0|10 16 32 16 -1 0
+----
+insets 0,hidemode 3|[fill]para[center]0[grow,center]para[]|[fill]3[center][center]3[top]
+cell 0 0,aligny top,grow 100 0|42 16 42 16 12 1
+cell 2 0,growy|47 16 47 16 12 1
+cell 2 0,aligny top,growy 0|47 24 47 24 -1 1
+cell 2 0,grow,width 70,height 40|10 24 29 24 -1 0
+cell 0 1,width 33%|99 40 99 40 24 1
+cell 1 1 3 1,alignx right,growx 0|10 16 33 16 12 1
+cell 1 1 3 1,width 100:100,height pref*2px|46 20 46 20 14 1
+cell 0 2|86 16 86 16 12 1
+cell 0 2,gapx 0|10 40 23 40 -1 1
+cell 0 2,growy,height 100|10 8 26 20 14 1
+cell 1 2,aligny top,grow 100 0|36 24 36 24 16 1
+cell 1 2,aligny top,grow 100 0|10 24 97 24 16 1
+cell 3 2,aligny top,growy 0|63 20 63 20 14 1
+cell 0 3,width 100:100,height pref*2px|104 40 104 40 24 1
+cell 0 3,gapx 12|10 8 55 40 -1 0
+cell 2 3,alignx left,growx 0|5 24 10 24 -1 1
+cell 2 3,gapx 0|48 8 48 40 24 1
+cell 3 3,alignx left,growx 0|10 8 97 40 -1 1
+----
+insets dialog,alignx right|[center]3|[grow,fill][sizegroup 2,center]3[]unrel
+cell 0 0|15 8 15 20 14 1
+cell 0 1|10 20 116 20 14 1
+cell 0 1,wmax 100|52 8 52 40 -1 0
+cell 0 2,aligny top,grow 100 0|97 8 97 20 -1 1
+----
+insets 3 6 3 3,hidemode 3|[right]3[30,fill][90,left][150,fill]para[button,fill]para|[bottom]
+cell 0 0,width 100:100,height pref*2px|24 8 24 40 -1 1
+cell 1 0,alignx left,growx 0|10 8 48 20 14 1
+cell 2 0|10 8 79 40 24 1
+cell 2 0,growy,height 100|118 40 118 40 24 1
+cell 2 0,grow|19 8 19 40 24 1
+cell 3 0|10 24 102 24 16 1
+----
+hidemode 3|[::200,fill]para[grow,center]para[button,fill]unrel[90,left]unrel|[sizegroup 2,center]unrel[]unrel
+cell 0 0,wmax 100|73 8 73 40 24 0
+cell 0 0,aligny top,growy 0|22 16 22 16 -1 1
+cell 0 0,gapx 0|10 24 113 24 -1 1
+cell 1 0,gapx 0|10 8 101 24 16 1
+cell 1 0,aligny top,growy 0|93 8 93 20 14 1
+cell 1 0,alignx left,growx 0|10 24 100 24 16 0
+cell 2 0,wmax 33%|10 20 59 20 14 1
+cell 0 1,gapx 0|10 8 88 16 12 1
+cell 0 1|37 24 37 24 16 1
+cell 0 1|10 8 117 16 -1 1
+cell 1 1 3 1|59 16 59 16 12 1
+----
+insets dialog,alignx right|[button,fill]3[90,left]0[center]para|[bottom]unrel[]unrel[center][sizegroup 2,center]para
+cell 0 0,growx|43 8 43 16 12 1
+cell 1 0,wmax 100|10 8 114 20 14 1
+cell 2 0,grow,width 70,height 40|10 40 75 40 -1 1
+cell 0 1,aligny top,growy 0|10 8 77 40 -1 1
+cell 0 2,wmax 100|10 8 37 16 -1 1
+cell 0 2,growx|46 20 46 20 14 1
+cell 1 2 2 1,wmax 100|53 40 53 40 24 1
+cell 1 2 2 1|54 16 54 16 12 1
+cell 1 2 2 1,growy,height 100|10 8 32 16 -1 1
+cell 1 3,gapx 12|10 40 23 40 -1 1
+cell 1 3|10 24 82 24 16 1
+cell 1 3,wmax 33%|10 8 69 40 -1 1
+----
+hidemode 3|[left]|[fill][center][][fill]unrel
+cell 0 0,growy|46 16 46 16 -1 1
+cell 0 1,aligny top,growy 0|10 40 92 40 -1 0
+cell 0 1,width 40|10 8 18 24 16 1
+cell 0 2,growy,height 100|102 20 102 20 -1 1
+cell 0 3,growy|15 20 15 20 14 1
+cell 0 3,gapx 12|10 8 57 40 24 1
+----
+hidemode 3|[left]para[right]unrel|[center]unrel[top]para[][bottom]3
+cell 0 0|10 40 79 40 24 1
+cell 1 0,alignx right,growx 0|10 20 107 20 14 1
+cell 0 1 2 1,alignx center,growx 0|18 24 18 24 16 1
+cell 0 2,gapx 0|63 40 63 40 24 1
+----
+fillx,insets 0,hidemode 3|[150,grow,sizegroup 1,fill]unrel[90,left]0[fill][fill]|[top][bottom]unrel
+cell 0 0,wmax 100|15 20 15 20 14 1
+cell 1 0,grow|10 20 28 20 -1 1
+cell 2 0,grow,width 70,height 40|27 8 27 20 -1 1
+cell 3 0,grow|10 40 21 40 24 1
+cell 1 1,aligny top,growy 0|10 8 11 16 -1 1
+----
+insets 3 6 3 3,hidemode 3|[150,fill][grow,fill][left]|[]unrel[fill]
+cell 0 0,aligny top,grow 100 0|107 20 107 20 -1 0
+cell 0 0,alignx right,growx 0|15 8 15 16 12 1
+cell 1 0|10 40 87 40 24 1
+cell 1 0,growy,height 100|10 20 98 20 14 1
+cell 0 1,wmax 33%|57 8 57 40 24 1
+cell 1 1,aligny top,growy 0|10 40 48 40 -1 1
+cell 1 1,gapx 0|100 40 100 40 24 1
+cell 1 1|10 8 64 40 -1 1
+cell 2 1,growy,height 100|10 8 30 20 -1 1
+----
+insets dialog,hidemode 3|[90,left]3[30,fill][30,fill]|[sizegroup 2,center][sizegroup 2,center]
+cell 0 0 3 1|10 8 75 24 16 1
+cell 0 0 3 1,growy|10 40 106 40 24 1
+cell 0 0 3 1,width 33%|101 8 101 40 24 1
+cell 0 1,alignx left,growx 0|10 8 26 16 12 1
+cell 1 1,alignx center,growx 0|65 8 65 16 -1 1
+cell 1 1,alignx center,growx 0|10 40 55 40 24 1
+----
+insets 0,hidemode 3|[grow,center]para[button,fill]3[button,fill]unrel[90,left][left]|[]unrel[]3[center]
+cell 0 0 2 1,width 40|68 8 68 16 12 1
+cell 0 0 2 1,growy|109 24 109 24 16 1
+cell 0 0 2 1|10 40 34 40 24 1
+cell 2 0 2 1,width 40|13 8 13 40 24 1
+cell 4 0|13 8 13 24 16 1
+cell 4 0,alignx center,growx 0|10 8 97 24 -1 1
+cell 4 0|10 40 98 40 24 1
+cell 0 1,grow,width 70,height 40|100 8 100 24 16 1
+cell 1 1,grow,width 70,height 40|10 8 118 20 14 1
+cell 1 1,gapx 12|82 16 82 16 12 1
+cell 3 1,width 40|68 40 68 40 24 1
+cell 3 1,alignx left,growx 0|10 20 56 20 -1 0
+cell 3 1,alignx center,growx 0|81 8 81 24 16 1
+cell 1 2,grow|48 8 48 20 14 1
+cell 3 2,growy|10 20 65 20 14 1
+cell 4 2,growx|16 20 16 20 14 1
+cell 4 2,wmax 33%|10 16 34 16 12 1
+----
+insets dialog,hidemode 3|[::200,fill]0[sizegroup 1][150,fill]unrel[button,fill]|[][]unrel
+cell 0 0,wmax 100|10 16 75 16 -1 1
+cell 0 0|10 24 19 24 -1 1
+cell 0 0,width 100:100,height pref*2px|10 8 17 20 14 1
+cell 2 1|63 8 63 16 12 1
+----
+hidemode 3|[left][button,fill][left]para[grow,fill][right]0|[grow,fill]
+cell 0 0,wmax 100|10 8 74 24 16 1
+cell 1 0,alignx left,growx 0|10 8 100 16 -1 1
+cell 2 0,aligny top,growy 0|90 8 90 20 -1 1
+cell 3 0,aligny top,growy 0|10 8 69 16 12 1
+----
+insets dialog,alignx right|[90,left][right]0[60,sizegroup 1,fill]para[center]3[30,fill]|[]
+cell 0 0 3 1,grow|10 20 119 20 -1 1
+cell 3 0,width 40|79 8 79 24 -1 0
+cell 3 0,grow|10 8 22 16 12 1
+cell 4 0,aligny top,growy 0|10 24 80 24 16 1
+----
+hidemode 3|[150,grow,sizegroup 1,fill][30,fill]0[60,sizegroup 1,fill]|[center]
+cell 1 0,growx|102 8 102 40 -1 1
+----
+insets 0,hidemode 3|[]0|[top]unrel[bottom]unrel[sizegroup 2,center]
+cell 0 0,grow|27 8 27 24 16 0
+cell 0 0|10 8 32 24 -1 1
+cell 0 1|116 24 116 24 16 1
+cell 0 2,growy|76 40 76 40 -1 1
+cell 0 2|70 8 70 20 14 1
+----
+fillx,insets 0,hidemode 3|[button,fill]0[grow,center]unrel[fill]3|[grow,fill]0[fill][grow,fill]para
+cell 0 0,growy,height 100|35 8 35 24 -1 1
+cell 1 0,aligny top,growy 0|58 24 58 24 16 1
+cell 1 0,grow|10 8 67 40 24 1
+cell 2 0,aligny top,grow 100 0|10 8 113 20 -1 1
+cell 2 0,gapx 0|10 16 72 16 12 1
+cell 2 0,growx|70 20 70 20 14 1
+cell 2 1,wmax 33%|117 16 117 16 -1 1
+cell 2 2,width 33%|72 40 72 40 -1 1
+----
+insets 0,hidemode 3|[::200,fill]para[sizegroup 1]para|[top][]0
+cell 0 0,wmax 33%|11 8 11 16 12 1
+cell 1 0,growx|10 40 64 40 24 0
+cell 0 1,growy|66 8 66 16 12 1
+cell 1 1,growy,height 100|10 40 39 40 24 1
+----
+hidemode 3|[60,sizegroup 1,fill][sizegroup 1]para[]3[90,left]para[::200,fill]para|[fill][grow,fill][top][center]para
+cell 1 0 3 1,width 33%|49 20 49 20 -1 1
+cell 1 0 3 1|79 8 79 20 14 1
+cell 0 1,width 100:100,height pref*2px|10 8 58 16 -1 1
+cell 0 1,width 40|10 8 37 24 -1 1
+cell 0 1,width 33%|49 8 49 24 -1 1
+cell 1 1,aligny top,grow 100 0|34 20 34 20 14 1
+cell 2 1,width 40|10 20 98 20 14 1
+cell 3 1 2 1,wmax 100|50 8 50 20 -1 1
+cell 0 2,width 33%|114 40 114 40 24 1
+cell 0 2,alignx left,growx 0|10 24 55 24 -1 1
+cell 0 2,grow|10 40 69 40 24 1
+cell 2 2 2 1,growy,height 100|10 8 79 16 -1 1
+cell 0 3,growy|10 8 120 16 12 1
+cell 2 3,gapx 0|62 8 62 20 -1 1
+cell 3 3,aligny top,grow 100 0|10 24 12 24 -1 0
+cell 4 3,aligny top,grow 100 0|10 8 71 24 16 1
+----
+hidemode 3|[button,fill]|[top]unrel
+cell 0 0,growx|10 24 70 24 16 1
+----
+hidemode 3|[60,sizegroup 1,fill]|[sizegroup 2,center][center]3[fill][]
+cell 0 0,aligny top,growy 0|92 24 92 24 16 1
+cell 0 1|10 8 64 16 -1 1
+cell 0 3,wmax 33%|10 16 17 16 -1 1
+cell 0 3,aligny top,growy 0|10 8 80 20 14 1
+----
+hidemode 3|[30,fill]0[left][sizegroup 1]0[grow,fill]para[150,fill]|[fill][]unrel[center]unrel
+cell 1 0,growy|107 16 107 16 -1 1
+cell 2 0,wmax 100|76 24 76 24 16 1
+cell 4 0|111 8 111 24 16 1
+cell 2 1|10 20 82 20 14 1
+cell 2 1,grow|10 8 110 40 -1 1
+cell 2 1,width 100:100,height pref*2px|10 24 100 24 16 1
+cell 3 1|10 8 89 24 16 1
+cell 4 1,grow,width 70,height 40|10 40 36 40 -1 1
+cell 3 2,gapx 12|64 8 64 24 -1 1
+cell 3 2,alignx center,growx 0|13 24 13 24 16 1
+cell 4 2,grow,width 70,height 40|19 8 19 16 12 1
+----
+insets 3 6 3 3,hidemode 3|[center][90,left]unrel[60,sizegroup 1,fill]unrel[sizegroup 1][60,sizegroup 1,fill]|[bottom][center]para[grow,fill]
+cell 0 0,grow,width 70,height 40|109 8 109 16 12 1
+cell 0 0,alignx left,growx 0|77 8 77 20 14 1
+cell 0 0,aligny top,growy 0|10 20 91 20 14 1
+cell 1 0,width 33%|10 8 82 24 -1 1
+cell 2 0,width 100:100,height pref*2px|10 40 22 40 24 1
+cell 2 0,alignx right,growx 0|10 16 61 16 12 1
+cell 2 0,gapx 0|10 16 57 16 12 1
+cell 4 0|10 8 87 24 -1 1
+cell 0 1 3 1,aligny top,grow 100 0|49 8 49 24 16 1
+cell 0 1 3 1,grow|17 8 17 24 16 1
+cell 0 1 3 1,width 40|10 40 26 40 24 1
+cell 3 1,grow,width 70,height 40|114 24 114 24 16 1
+cell 0 2 2 1|10 24 72 24 -1 1
+cell 0 2 2 1|10 8 40 16 12 1
+cell 0 2 2 1,growy,height 100|118 20 118 20 14 1
+cell 2 2,aligny top,growy 0|55 40 55 40 24 1
+cell 3 2,aligny top,grow 100 0|61 40 61 40 -1 1
+cell 4 2|74 8 74 24 16 1
+----
+fillx,insets 0,hidemode 3|[150,grow,sizegroup 1,fill][button,fill]3[sizegroup 1]para[90,left][150,fill]|[top][grow,fill][sizegroup 2,center][bottom]3
+cell 0 0|10 8 75 24 -1 1
+cell 1 0,gapx 12|10 8 52 24 -1 1
+cell 1 0,growy,height 100|84 8 84 40 24 0
+cell 1 0,aligny top,grow 100 0|74 16 74 16 12 1
+cell 2 0,gapx 12|53 16 53 16 -1 1
+cell 3 0,width 100:100,height pref*2px|75 40 75 40 24 1
+cell 3 0,growy|82 8 82 20 14 1
+cell 0 1,grow|21 8 21 40 24 1
+cell 1 1,gapx 0|102 8 102 40 24 1
+cell 1 1,wmax 100|10 8 47 16 -1 1
+cell 1 1|10 20 118 20 -1 1
+cell 2 1,width 33%|41 20 41 20 14 1
+cell 2 1,alignx left,growx 0|10 8 109 24 16 1
+cell 2 1,aligny top,growy 0|10 40 21 40 24 0
+cell 3 1 2 1,alignx left,growx 0|85 8 85 24 16 1
+cell 0 2,width 33%|10 8 25 16 12 1
+cell 2 2|10 8 74 20 14 1
+cell 2 2,width 40|38 8 38 24 -1 1
+cell 4 2,grow,width 70,height 40|16 16 16 16 12 0
+cell 0 3,gapx 12|10 16 109 16 -1 1
+cell 2 3,grow,width 70,height 40|48 16 48 16 12 1
+cell 2 3,grow,width 70,height 40|77 24 77 24 16 1
+cell 3 3,grow|10 8 24 20 14 1
+cell 4 3,alignx center,growx 0|10 16 113 16 12 1
+cell 4 3,aligny top,growy 0|10 8 27 40 -1 1
+cell 4 3,aligny top,growy 0|118 8 118 20 -1 1
+----
+insets 3 6 3 3,hidemode 3|[::200,fill][center][left][150,grow,sizegroup 1,fill]|[center][sizegroup 2,center][]unrel
+cell 0 0,wmax 33%|10 8 85 40 -1 1
+cell 1 0,width 100:100,height pref*2px|10 20 26 20 14 1
+cell 2 0|35 16 35 16 -1 1
+cell 2 0|10 16 68 16 12 1
+cell 2 0,width 33%|10 8 87 16 12 1
+cell 0 1,wmax 33%|10 8 57 40 -1 1
+cell 1 1|10 8 118 40 24 1
+cell 2 1,wmax 33%|10 16 46 16 12 1
+cell 2 1,gapx 12|10 8 120 24 -1 1
+cell 3 1,width 40|10 24 35 24 16 0
+cell 0 2 2 1,growy,height 100|79 40 79 40 24 1
+cell 2 2,growx|108 24 108 24 16 1
+cell 2 2,alignx right,growx 0|91 8 91 20 -1 1
+cell 3 2,grow,width 70,height 40|10 8 40 16 -1 1
+----
+insets 3 6 3 3,hidemode 3|[][grow,center]0[60,sizegroup 1,fill][fill]0[150,fill]|[top]unrel[grow,fill][top][fill]unrel
+cell 0 0,growy|15 8 15 20 14 1
+cell 0 0,alignx center,growx 0|118 24 118 24 -1 1
+cell 2 1 3 1,alignx left,growx 0|33 16 33 16 12 0
+cell 1 2 2 1,width 33%|55 8 55 24 16 1
+cell 1 2 2 1|10 16 78 16 -1 1
+cell 1 3 3 1,grow,width 70,height 40|10 20 48 20 -1 1
+cell 1 3 3 1,growy,height 100|10 40 42 40 -1 1
+cell 1 3 3 1|10 40 69 40 24 1
+cell 4 3|10 40 85 40 24 1
+----
+fillx,insets 0,hidemode 3|[sizegroup 1]0|[bottom][][grow,fill][]3
+cell 0 0,grow,width 70,height 40|50 40 50 40 -1 1
+cell 0 1,growy|10 16 97 16 -1 1
+cell 0 2,gapx 0|10 40 27 40 -1 1
+cell 0 2,grow,width 70,height 40|14 8 14 20 14 0
+cell 0 3,aligny top,growy 0|10 40 119 40 24 1
+----
+insets dialog,hidemode 3|[150,grow,sizegroup 1,fill]3[right]0[]unrel[right]unrel[::200,fill]|[fill]unrel[grow,fill][top]0
+cell 0 0,growy|10 40 21 40 -1 1
+cell 1 0 3 1,grow|10 8 62 40 -1 1
+cell 4 0,alignx center,growx 0|10 8 43 16 12 1
+cell 4 0,width 40|10 24 54 24 16 1
+cell 0 1|10 40 44 40 24 1
+cell 0 1|10 8 13 24 16 1
+cell 0 1|10 24 70 24 -1 1
+cell 1 1|10 8 40 20 14 1
+cell 2 1,aligny top,grow 100 0|100 8 100 16 -1 0
+cell 2 1,gapx 12|5 16 10 16 12 1
+cell 2 1,growy|10 40 42 40 24 1
+cell 3 1|84 8 84 24 16 1
+cell 4 1,aligny top,growy 0|26 40 26 40 24 1
+cell 4 1,alignx left,growx 0|10 16 66 16 12 1
+cell 4 1,width 33%|51 24 51 24 16 1
+cell 0 2 3 1,width 40|87 8 87 24 16 1
+cell 0 2 3 1|10 8 86 20 -1 1
+cell 0 2 3 1,alignx right,growx 0|68 8 68 40 -1 1
+cell 3 2 2 1,alignx center,growx 0|10 16 82 16 -1 0
+----
+insets 0,hidemode 3|[left]0[90,left][grow,fill]|[]0[sizegroup 2,center]unrel[top]0
+cell 0 0,alignx center,growx 0|65 8 65 24 16 1
+cell 0 0,alignx center,growx 0|10 16 102 16 12 1
+cell 1 0,gapx 12|99 8 99 20 14 1
+cell 0 1,alignx left,growx 0|10 8 29 20 14 1
+cell 1 1,grow|92 16 92 16 12 1
+cell 0 2 3 1,growy|100 16 100 16 12 1
+----
+insets dialog,hidemode 3|[grow,center]para[fill][]0[button,fill]0[grow,center]3|[top]0[][grow,fill]0[fill]
+cell 0 0 2 1|10 8 54 20 -1 1
+cell 2 0 2 1,width 33%|10 40 95 40 -1 0
+cell 2 0 2 1,alignx left,growx 0|18 8 18 20 -1 1
+cell 4 0,width 40|111 8 111 16 12 1
+cell 4 0,grow,width 70,height 40|5 16 10 16 12 1
+cell 4 0,width 40|10 8 117 20 14 0
+cell 0 1,alignx right,growx 0|55 8 55 24 16 1
+cell 0 1,width 100:100,height pref*2px|10 8 101 16 12 1
+cell 1 1,aligny top,grow 100 0|16 8 16 40 -1 1
+cell 1 1,alignx center,growx 0|36 16 36 16 12 1
+cell 2 1,wmax 33%|52 40 52 40 24 1
+cell 4 1,alignx right,growx 0|64 16 64 16 12 1
+cell 4 1,grow,width 70,height 40|10 24 41 24 -1 1
+cell 0 2,grow,width 70,height 40|34 8 34 20 14 1
+cell 1 2,alignx left,growx 0|10 8 38 40 24 1
+cell 1 2,growy|10 8 103 40 24 1
+cell 4 2,gapx 12|10 20 99 20 14 1
+cell 0 3,gapx 12|29 8 29 16 12 0
+cell 1 3,width 100:100,height pref*2px|54 40 54 40 24 1
+cell 1 3,alignx left,growx 0|10 8 18 16 -1 1
+cell 1 3,aligny top,growy 0|73 24 73 24 16 1
+cell 2 3,growy,height 100|68 8 68 40 -1 1
+cell 2 3,alignx center,growx 0|10 8 109 16 12 1
+cell 2 3|55 40 55 40 24 1
+cell 4 3,width 33%|91 8 91 16 -1 1
+cell 4 3,growx|28 8 28 24 16 1
+cell 4 3,growx|101 8 101 20 14 1
+----
+hidemode 3|[90,left][]3[grow,center]para|[][grow,fill]unrel[sizegroup 2,center]3
+cell 0 0,alignx left,growx 0|10 8 39 16 12 1
+cell 0 0,alignx center,growx 0|10 8 120 20 14 1
+cell 0 0,width 40|13 40 13 40 24 1
+cell 1 0,growx|10 8 39 24 -1 1
+cell 2 0,growy,height 100|10 8 54 40 24 1
+cell 0 1,growy|10 20 31 20 14 1
+cell 0 1,alignx right,growx 0|113 16 113 16 12 1
+cell 0 1,growy,height 100|10 8 88 24 -1 1
+cell 1 1,growy|10 8 89 20 14 1
+cell 2 1,wmax 33%|95 24 95 24 16 1
+cell 2 1,wmax 33%|10 8 57 16 12 1
+cell 0 2 3 1,gapx 12|10 20 115 20 14 1
+cell 0 2 3 1|10 40 60 40 24 0
+cell 0 2 3 1|40 24 40 24 -1 1
+----
+insets dialog,alignx right|[button,fill]|[sizegroup 2,center]para
+----
+fillx,insets 0,hidemode 3|[][sizegroup 1][grow,fill]|[][grow,fill]
+cell 1 0|53 16 53 16 12 1
+cell 1 0,width 100:100,height pref*2px|10 8 19 20 14 1
+cell 2 0,width 40|82 20 82 20 14 1
+cell 2 0,width 100:100,height pref*2px|17 40 17 40 24 1
+cell 2 0|20 8 20 20 14 1
+cell 0 1,alignx left,growx 0|10 8 79 20 -1 0
+cell 1 1 2 1|72 8 72 40 -1 1
+----
+insets 3 6 3 3,hidemode 3|[60,sizegroup 1,fill]para|[grow,fill][sizegroup 2,center][sizegroup 2,center]3
+cell 0 1,width 40|104 16 104 16 12 0
+cell 0 2|71 8 71 20 14 1
+cell 0 2,wmax 33%|10 8 48 20 -1 1
+----
+insets 0,hidemode 3|[left][center]para[right]unrel[60,sizegroup 1,fill]0[30,fill]unrel|[][grow,fill]
+cell 0 0,grow|108 8 108 40 24 1
+cell 1 0,width 33%|10 8 19 40 24 1
+cell 1 0,aligny top,growy 0|84 8 84 16 -1 1
+cell 1 0,alignx right,growx 0|47 16 47 16 12 1
+cell 2 0,alignx center,growx 0|114 24 114 24 16 1
+cell 3 0,gapx 12|46 20 46 20 14 0
+cell 3 0,width 100:100,height pref*2px|10 24 102 24 -1 1
+cell 3 0,alignx center,growx 0|10 8 22 40 24 1
+cell 0 1 2 1,aligny top,grow 100 0|10 8 78 20 14 1
+cell 2 1,aligny top,growy 0|10 8 11 40 24 1
+cell 4 1,width 100:100,height pref*2px|10 20 47 20 -1 1
+cell 4 1,wmax 100|10 16 107 16 -1 1
+cell 4 1,growx|10 8 113 20 14 1
+----
+hidemode 3|[sizegroup 1]3[button,fill]para[90,left][60,sizegroup 1,fill]3|[bottom][]0[sizegroup 2,center]para[fill]0
+cell 0 0 2 1,alignx right,growx 0|10 8 74 40 -1 1
+cell 2 0,wmax 33%|10 8 64 24 -1 1
+cell 3 0|5 24 10 24 16 1
+cell 3 0|10 16 112 16 12 1
+cell 3 0|26 8 26 24 16 1
+cell 0 1,width 33%|63 20 63 20 14 1
+cell 0 1,grow,width 70,height 40|10 24 56 24 16 1
+cell 0 1,alignx right,growx 0|10 40 83 40 24 1
+cell 1 1,width 100:100,height pref*2px|49 8 49 40 24 1
+cell 1 1,width 40|80 8 80 24 -1 1
+cell 3 1|10 20 29 20 14 1
+cell 0 2 3 1,width 33%|109 24 109 24 16 1
+cell 0 3 3 1,gapx 12|35 40 35 40 -1 1
+----
+hidemode 3|[right][grow,center]3[::200,fill]0|[bottom]3[sizegroup 2,center]0[fill]0[top]para
+cell 0 0,width 40|89 24 89 24 16 1
+cell 1 0 2 1,alignx left,growx 0|10 40 59 40 -1 1
+cell 0 1 3 1,growy|10 40 89 40 -1 1
+cell 0 1 3 1|39 8 39 40 24 1
+cell 0 1 3 1,width 33%|10 20 87 20 -1 1
+cell 0 2,wmax 100|64 8 64 16 12 1
+cell 2 2,width 100:100,height pref*2px|105 8 105 24 -1 1
+cell 0 3,grow|10 8 70 40 24 1
+cell 0 3|96 16 96 16 -1 1
+cell 1 3,growx|10 40 24 40 24 1
+cell 2 3,growx|13 8 13 40 24 1
+----
+insets dialog,hidemode 3|[][]para|[bottom]para[]unrel[center]3[]
+cell 1 1,width 33%|10 16 20 16 12 1
+cell 1 2|10 8 59 16 -1 1
+cell 0 3,width 33%|59 8 59 24 16 0
+cell 0 3,alignx left,growx 0|66 20 66 20 -1 1
+cell 0 3,gapx 0|19 8 19 24 16 1
+cell 1 3,gapx 0|10 8 80 24 16 1
+cell 1 3,wmax 33%|45 8 45 20 14 1
+cell 1 3,width 40|10 40 56 40 24 1
+----
+insets dialog,alignx right|[30,fill]0|[grow,fill][center]
+cell 0 0|10 8 110 40 24 1
+cell 0 1,grow|10 24 23 24 -1 1
+----
+fillx,insets 0,hidemode 3|[right][60,sizegroup 1,fill][]3[sizegroup 1]|[grow,fill][top][top]unrel
+cell 0 0,wmax 33%|93 20 93 20 14 1
+cell 1 0 3 1,alignx left,growx 0|37 8 37 16 12 1
+cell 1 1,alignx right,growx 0|10 8 37 40 -1 1
+cell 1 1,growy,height 100|10 40 12 40 -1 1
+cell 2 1|10 8 51 40 24 1
+cell 3 1,width 40|10 8 31 20 -1 0
+cell 3 1,width 100:100,height pref*2px|10 20 64 20 14 1
+cell 3 1,growx|10 16 50 16 12 1
+cell 1 2|10 20 60 20 14 1
+cell 1 2,aligny top,growy 0|10 8 67 40 24 1
+cell 1 2,growx|91 8 91 24 -1 1
+cell 3 2,grow|10 20 39 20 -1 1
+cell 3 2,width 100:100,height pref*2px|94 24 94 24 -1 1
+----
+insets 3 6 3 3,hidemode 3|[][][]para|[center]0[sizegroup 2,center]
+cell 0 0 2 1,width 100:100,height pref*2px|10 24 52 24 16 1
+cell 2 0|10 16 78 16 12 1
+cell 2 0,aligny top,grow 100 0|10 20 38 20 -1 1
+cell 0 1,gapx 0|10 8 38 24 16 1
+cell 1 1,aligny top,grow 100 0|10 40 80 40 -1 1
+cell 2 1,wmax 33%|10 24 50 24 16 1
+cell 2 1|91 40 91 40 24 1
+----
+insets dialog,alignx right|[button,fill][grow,center]0|[]3[fill]3[bottom]3[grow,fill]0
+cell 0 0,width 33%|10 24 76 24 16 1
+cell 1 1,growx|10 40 46 40 -1 1
+cell 1 1,aligny top,grow 100 0|30 8 30 24 -1 1
+cell 1 1,growx|10 20 113 20 14 1
+cell 0 2|77 20 77 20 14 1
+cell 1 2,width 40|10 20 112 20 -1 1
+cell 1 2,width 100:100,height pref*2px|10 40 92 40 -1 0
+cell 0 3,gapx 0|89 8 89 24 16 1
+cell 0 3,aligny top,growy 0|88 24 88 24 16 0
+cell 1 3,gapx 0|10 8 47 24 16 1
+----
+insets dialog,hidemode 3|[button,fill]0|[]
+cell 0 0,grow|10 8 18 40 24 1
+cell 0 0,wmax 100|10 16 44 16 12 1
+----
+insets 3 6 3 3,hidemode 3|[center]3[center][150,grow,sizegroup 1,fill]para[::200,fill]para|[]unrel[][top]unrel[]
+cell 0 0|10 24 96 24 16 1
+cell 1 0,alignx center,growx 0|11 20 11 20 -1 1
+cell 1 0,growy|10 8 36 40 24 1
+cell 3 0,growy|10 8 112 24 16 1
+cell 0 1,growy,height 100|47 8 47 40 24 1
+cell 2 1,growy,height 100|110 8 110 16 12 1
+cell 3 1,wmax 33%|10 40 49 40 -1 1
+cell 3 1,wmax 100|10 24 69 24 16 1
+cell 0 2,width 100:100,height pref*2px|10 8 51 24 16 0
+cell 1 2,alignx left,growx 0|16 24 16 24 16 1
+cell 1 2,gapx 12|5 8 10 40 -1 0
+cell 2 3,grow,width 70,height 40|10 8 48 24 16 1
+cell 3 3,width 100:100,height pref*2px|40 16 40 16 -1 1
+cell 3 3,gapx 0|10 16 119 16 12 1
+cell 3 3|10 8 23 20 14 1
+----
+insets dialog,alignx right|[150,fill][150,grow,sizegroup 1,fill]para|[sizegroup 2,center][]0[]
+cell 0 0,aligny top,growy 0|53 20 53 20 -1 1
+cell 0 0,width 40|61 16 61 16 -1 1
+cell 0 0,gapx 0|25 8 25 40 -1 1
+cell 1 1,grow,width 70,height 40|10 20 53 20 14 1
+cell 1 1,alignx center,growx 0|10 8 49 20 14 1
+cell 0 2,alignx left,growx 0|31 8 31 20 -1 1
+cell 0 2,width 40|88 40 88 40 24 0
+cell 0 2,aligny top,growy 0|10 40 75 40 24 1
+cell 1 2,width 100:100,height pref*2px|10 8 25 20 -1 1
+----
+insets 3 6 3 3,hidemode 3|[150,fill][150,fill]|[][bottom]
+cell 0 0|10 8 41 40 24 1
+cell 1 1|77 40 77 40 24 1
+cell 1 1,growy|10 8 41 16 12 1
+----
+insets 0,hidemode 3|[fill]unrel[::200,fill][30,fill]|[][sizegroup 2,center]unrel[top]
+cell 0 0 3 1,width 100:100,height pref*2px|10 8 43 20 14 1
+cell 1 1 2 1,width 100:100,height pref*2px|49 8 49 20 -1 1
+cell 1 1 2 1,wmax 33%|54 16 54 16 -1 1
+cell 1 2|10 8 101 16 -1 1
+cell 1 2,gapx 0|107 8 107 20 14 1
+cell 1 2,wmax 33%|10 24 40 24 16 1
+cell 2 2,alignx left,growx 0|10 8 96 40 24 1
+----
+hidemode 3|[right]para[150,fill][::200,fill]0[button,fill]|[top]para[grow,fill][center][top]
+cell 0 0,alignx right,growx 0|101 8 101 40 24 1
+cell 1 0,aligny top,grow 100 0|45 40 45 40 24 1
+cell 2 0,width 33%|10 40 54 40 -1 1
+cell 3 0,growy|10 8 45 40 24 1
+cell 3 0,alignx center,growx 0|10 20 24 20 -1 1
+cell 0 1,grow,width 70,height 40|10 8 38 16 12 1
+cell 2 1|94 8 94 20 -1 1
+cell 2 1,width 100:100,height pref*2px|61 24 61 24 -1 1
+cell 3 1|14 8 14 20 14 1
+cell 0 2 2 1,alignx right,growx 0|10 8 106 40 -1 1
+cell 2 2,alignx center,growx 0|119 20 119 20 14 1
+cell 3 2|10 40 93 40 24 1
+cell 0 3,alignx right,growx 0|10 8 72 40 24 1
+cell 2 3|10 8 18 40 -1 1
+cell 2 3,width 33%|10 8 32 16 12 1
+cell 3 3,aligny top,grow 100 0|10 20 49 20 14 1
+cell 3 3,aligny top,grow 100 0|10 8 65 20 14 1
+cell 3 3,width 100:100,height pref*2px|10 8 52 24 16 1
+----
+insets dialog,alignx right|[30,fill]unrel[left]0|[sizegroup 2,center]3[sizegroup 2,center]0
+cell 0 0,alignx left,growx 0|5 20 10 20 14 1
+cell 1 0,grow|10 8 40 20 -1 0
+cell 1 1,growy,height 100|92 40 92 40 24 1
+----
+fillx,insets 0,hidemode 3|[150,grow,sizegroup 1,fill][button,fill]unrel[grow,fill]3[60,sizegroup 1,fill]|[grow,fill]0[fill]
+cell 0 0,aligny top,growy 0|10 40 35 40 24 1
+cell 1 0|10 24 71 24 -1 1
+cell 1 0|10 20 114 20 14 1
+cell 2 0,grow,width 70,height 40|10 16 43 16 -1 1
+cell 0 1,alignx center,growx 0|75 8 75 16 12 1
+cell 1 1,aligny top,growy 0|13 40 13 40 24 1
+cell 2 1,grow,width 70,height 40|10 24 110 24 16 1
+cell 3 1|41 24 41 24 16 1
+cell 3 1,wmax 100|10 8 48 16 -1 1
+cell 3 1|10 8 66 24 16 1
+----
+insets 0,hidemode 3|[button,fill][sizegroup 1][::200,fill][left]|[top][fill][]unrel[]
+cell 0 0,alignx right,growx 0|10 8 51 16 12 1
+cell 2 0,width 100:100,height pref*2px|10 8 89 40 -1 1
+cell 3 0,growy|88 8 88 20 14 1
+cell 0 1,growy,height 100|53 8 53 40 -1 1
+cell 0 1,wmax 100|47 20 47 20 -1 0
+cell 1 1,grow,width 70,height 40|58 8 58 20 -1 1
+cell 2 1,width 40|10 24 68 24 -1 1
+cell 3 1|10 8 85 20 14 1
+cell 0 2|104 16 104 16 -1 1
+cell 0 2|68 8 68 24 -1 1
+cell 1 2|10 16 44 16 12 1
+cell 2 2,growx|23 8 23 20 -1 1
+cell 3 2,aligny top,growy 0|37 8 37 16 12 1
+cell 0 3,alignx center,growx 0|106 8 106 16 -1 1
+cell 1 3,alignx left,growx 0|29 40 29 40 24 1
+cell 1 3|10 8 40 40 24 1
+cell 2 3|10 24 18 24 16 1
+cell 3 3|115 16 115 16 12 1
+----
+insets 0,hidemode 3|[fill]3[grow,center]|[][grow,fill]0
+cell 1 0,wmax 33%|10 8 37 40 24 1
+cell 1 0,wmax 33%|10 8 78 20 14 1
+cell 1 0,wmax 33%|31 8 31 20 14 1
+cell 0 1,alignx right,growx 0|53 8 53 24 16 1
+cell 0 1,aligny top,growy 0|10 8 29 20 14 0

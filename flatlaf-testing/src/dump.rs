@@ -40,7 +40,7 @@ fn split_entry(line: &str) -> Option<(String, String)> {
         return None;
     }
     let (k, v) = line.split_once(' ')?;
-    if ["Class", "ID", "Name", "Java", "OS"].contains(&k) {
+    if ["Class", "ID", "Name", "Java", "Rust", "OS"].contains(&k) {
         return None;
     }
     Some((k.to_string(), v.trim().to_string()))
@@ -101,7 +101,7 @@ pub struct Report {
 
 /// Java implementation details without counterpart in Rust.
 fn skip_reason(key: &str, value: &str) -> Option<&'static str> {
-    if key == "AATextInfoPropertyKey" || key == "List.cellRenderer" {
+    if key == "AATextInfoPropertyKey" || key == "Text-specific" || key == "List.cellRenderer" {
         return Some("internal Swing object");
     }
     if value.contains("sun.swing.ImageIconUIResource") || value.contains("ImageIconUIResource") {
@@ -140,7 +140,10 @@ pub fn compare(dump: &Dump, defaults: &UIDefaults) -> Report {
             r.compared += 1;
             match uim::get(key) {
                 Value::Border(b) => {
-                    let c = flatlaf::ui::Component::new_raw(flatlaf::ui::Kind::Panel);
+                    let c = flatlaf::ui::Component::new_raw(match class {
+                        "com.formdev.flatlaf.ui.FlatScrollPaneBorder" => flatlaf::ui::Kind::ScrollPane,
+                        _ => flatlaf::ui::Kind::Panel,
+                    });
                     let i = b.border_insets(c);
                     if insets_or_size != [i.top, i.left, i.bottom, i.right] {
                         r.errors.push(format!("{key}: expected {v}, got insets {i}"));
@@ -203,6 +206,8 @@ fn matches(v: &str, items: &[String], actual: &Value) -> bool {
             if c.color.a != 255 {
                 hex.push_str(&format!("{:02x}", c.color.a));
             }
+            // "resolved color / static color" if derived from another color
+            let first = v.split_once(" / ").map_or(first, |(_, s)| s.split_whitespace().next().unwrap_or(""));
             if first != hex {
                 return false;
             }
@@ -213,6 +218,14 @@ fn matches(v: &str, items: &[String], actual: &Value) -> bool {
         }
         Value::Int(i) => first.parse::<i32>() == Ok(*i) && v == first,
         Value::Float(f) => first.contains('.') && first.parse::<f32>().map(|x| (x - f).abs() < 1e-5).unwrap_or(false),
+        // the dump contains fields of simple line borders
+        Value::Border(b) => match v.strip_prefix("line: ") {
+            Some(l) => {
+                let f: Vec<_> = l.split_whitespace().collect();
+                format!("{b:?}") == format!("LineBorder {{ color: {}, thickness: {} }}", f[0], f[6])
+            }
+            None => false,
+        },
         Value::Bool(b) => v == b.to_string(),
         Value::Char(c) => v == format!("'{c}'") || v == format!("'\\u{:04x}'", *c as u32),
         Value::GrayFilter(_) => v.contains("com.formdev.flatlaf.util.GrayFilter"),

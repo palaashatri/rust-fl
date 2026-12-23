@@ -1,0 +1,266 @@
+goto
+alias
+https://www.sas.com
+ulong
+size_t
+default
+interface
+export
+short
+    */
+module
+wstring
+invariant
+cdouble
+ *
+'\33'
+3.0 4.2 3.0 4.2 .111 
+ */
+__PRETTY_FUNCTION__
+Not a single space: 
+foreach_reverse
+ +
+__MODULE__
+import
+ 
+static
+extern
+enum
+3.f 3.F 3.0f 3.0F .111f .111F 
+ushort
+float
+   public static void main(String[] args) {
+public class ExampleCode {
+cast
+return
+   }
+void
+version
+    * Creates a new <code>ExampleCode</code>.
+3.e-7f 3.e-7F 3.0e-7f 3.0e-7F .111e-7f .111e-7F 
+3.e+7f 3.e+7F 3.0e+7f 3.0e+7F .111e+7f .111e+7F 
+0x1UL 0xfeUL 0x333333333333UL 0X1UL 0XfeUL 0X33333333333UL 0xFEUL 0XFEUL
+byte
+/* Hello world https://www.sas.com */
+https://www.sas.com
+// Hello world
+0x1ul 0xfeul 0x333333333333ul 0X1ul 0Xfeul 0X33333333333ul 0xFEul 0XFEul 
+( ) [ ] { }
+//
+dchar
+'\222'
+uint
+idouble
+else
+   /**
+ 
+ +
+Not a single space: 
+ 
+0x1lu 0xfelu 0x333333333333lu 0X1lu 0Xfelu 0X33333333333lu 0xFElu 0XFElu 
+shared
+      this.value = value;
+deprecated
+
+delete
+= -= *= /= |= &= ^= += %= <<= >>=
+ucent
+uintnull\nfoo 
+\"<'''$&["""unittest]]>]-->	
+au__gsharedto
+breakt
+ver)ersion
+templatesize_t%>abstractisstatic
+null
+shortcdoubleabstractscopeaalias]
+    * @paragotoA value to use in the example.
+alias try
+t__traitss
+_ushort_
+double
+synchfloatnized
+continuedelete{{!--1.5e3finalécatch>*?ifbyteucent.
+foreach
+<?phpidouble[b]constcatch*.debug+=macrobyte
+wstring}})==$Bar_1
+trywith
+, = -- return immutable char else
+e@aern
+ref <!--__PRETTY_FUNCTION__ulong,
+protected
+struct
+public:
++ - <= ^ ++ < * >= % -- > / != ? >ypedef
+al""as
+Invalid char literaprotectedchar literal: 
+-->=;---`
+module
+0x1L 0xfeL 0x333333333333L 0X1L 0X 
+`dohttps://a.org+=
+.
+static[/b]<!--
+__PRETTY_FUNCTION__)
+clachar
+dstringlongmixincatchashared)super/
+uint=<![CDATA[%ifsynchronized]</script>😀--{doubleTODO
+0x1U 0xfeU 0x333333333333U 0X1U 0XfeU 0X33333333ref0xFEU 0XFEU 
+typeofface
+ubyte
+char real % += ''' +/ break &
+?>[b]$intchar[/b]</style>break==09&amp;!=creal
+// Hellocreald
+ubyte1.5f<script>string{{!--/wstring|\"&>
+scopehttps://a.org<!--with__MODULE__$-]]>&</b>__vector!"""
+hort
+puexports ExampleCode {
+extern
+'\3 3.0e-7f 3.0e-7F .111e-7f .111e-7F 
+<%<!DOCTYPE html>
+%
+boot
+abstracbytect
+foreachx.yforeach
+( ) [ ] { }macro [ ] { }
+'\111*/'\111'
+<style>unittestvolatile!
+supntinue
+dcharstatic"""""nulléptrdiff_t</style>
+]delete*/synchronizedfooshared\"<!--try/
+o
+ptrdiff_t https://a.org
+dchar ;
+sharedisshared
+[-[/b]idouble/stringé-__FUNCTION__""creal-
+'\11//1'
+({{finaltypedef&*__gshared//</style>}}http://www.x.com/a?b=c
+__MODULE__0Xfelu 0X33333333333lu 0xFElu 0XFElu 
+null/-<?php^日本
+-->__vector]]>\enum/** nothrow/TODOifloatwhilea{{
+~)TODO.\"*/http://www.x.com/a?b=ctypeid
+foreachlias
+mixin foreach wchar
+  withfinal1.5f12</b>*void,0x1F</script>(}{{
+__LINE__
+scopeptrdiff_twstring&amp;aliasmacro/**/
+dobug
+'''<a href="x">__gsharedshortlazychar
+lazyrface
+tch
+tring
+cdoublerefubyte}pragma@a0x1F|string
+g
+__PRETTY_FUdebugPRETTY_FUNCTION__
+// Hello world htlong Hello world https://www.sas.com
+3.e+7f 3.e+7F alignF 
+alimple class.
+= -= *= /= |=t
+cent
+Not a whitespcontinue token: 
+wcharx.y{{!--
+Bar_1$:cfloat<script>%[/b][/b]@a}}==
+interface__traitshttps://a.org|dstring__FUNCTION__typeof
+loulong
+asmforeach_reverse😀iftypedef__vector--dcharTODO#for>---
+version$caseBar_1(
+/* Hello{* Hello world unterminated
+w[tring
+float
+bool __LINE__ auto if foreach in byte
+_interface_
+dowhilehttp://www.x.com/a?b=c1.5e3{{!--///** 
+body--%(~<[/b]... typeof
+    * Creates a new <code>ExampleCode</code>http://www.x.com/a?b=c a new <code>ExampleCode</code>.
+   private int value;'\111'
+wstringcrealé__FUNCTION__immutable
+'\atic
+http://www.x.com/a?b=c'''-ucent!=typeofa</style>$cent]~catch
+&<script>typeidBar_1<%Bar_1</style>(?>;ifloatasm
+'do'a'
+0x1L 0xfeL 0x333333333333L 0X1L 0XfeL 0X33333333333L 0xFEL 0bytex333333333333L 0X1L 0XfeL 0X33333333333L 0xFEL 0XFEL 
+package unittest <!-- __MODULE__ continue function wchar \
+[b]refnewcfloat<?php$-->{
+ushort package ? catch cdouble -
+}--classsize_t09[b]cfloat&amp;
+0x1Fnew-<b>!09dchar#
+ o
+"""ifloatrealimportbyte<?php<?phpBar_1=
+while;template""\"byte[/b]<a href="x">
+</b>al
+while
+///	[/---
+mixin]]>ptrdiff_t}--<!DOCTYPE html>indeprecated
+nothrowinterface1.5e3template\nreal?
+3.E-7f 3.E-7F 3.0E-7f 3.0E-7F .111E-7f---7F .111E-7f .111E-7F
+fx.yfor
+'dchar\r'
+wchar cast immutable case
+class/*cdouble
+docatchulongmixinimmutablescopealignint
+class/*bytemodule
+udelete
+throwoverride
+ret/ Hello world
+dchar"""har
+https://a.org09importfunctionx.y///%>09throw😀?abstract~
+ __FUNCTION__ */
+lazy --
+http://www.x.com/a?b=cgoto=scopedelegatefinallybool#TODO
++ - <= ^ ++ < * >= % -- > / != ? >enum ? >> ! & == : >> ~ | &&
+cr@a
+ulongboolcatchin[publiccdoubleTODO
+cm
+ulong __FILE__ # super % dstring
+12shortdouble;<!--12"gotoforeach
+<%inoutref
+\n assert typeid enum with double is
+statid
+elsetry
+@a""void<!DOCTYPE html></b>__FILE__%>x.y__gshared
+'\inout<script></b>`'''override
+'\f'ucent'
+synchronized!
+structble
+/*overridegotowstring1.5ftypedeftypedeflongwchar
+w<!--ng
+packageidouble
+delegate1.5f-<![CDATA[volatilescope--|continue
+default <% goto in with
+nullinvariantthis$}<style></b>lazy-->]]>
+pin
+returngoto[b]#
+abpackagebstract
+align$/1.5e3asm
+foreachvoid__MODULE__<b>super日本template?<a href="x">
+0x1F+=/ {__gshared
+"hi"ireal
+{{+=?>""extern[
+i
+template__vectorte
+>protected!12dchariffloat<style>dstringunittest<b>*/
+continued from a prior line unterminatedenumrminated
+https://a.org</style>-!=__PRETTY_FUNCTION__asm
+bool
+;const@a[/b]do__traitsdchar</style>&amp;
+struct
+	{{ushort`foo
+s__traitswitch
+exportbody--}}interface</style>~version
+bmodulete
+b#ol
+uint
+'\3~3'
+__PRETTY_FUNCTION__?overrideenumint\"new('#"
+ptrdiff_tclassdo
+ushort`
+each_reverse
+__parameters<?phpshortdcharpragma09ucent
+ifloat <![CDATA[ cent typedef 1.5e3 typeof ptrdiff_t import
+null__FILE__'withsharedprivate09goto
+ret* An example class.
+   public static void wstringc static void main(String[] args) {
+12super~typeid"""
+if--typeidifloat<?phpreal==|"""return1.5e3
+ftest
+ireal
+assert
+bodynull<!DOCTYPE html>

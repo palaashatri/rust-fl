@@ -1,0 +1,392 @@
+nopad
+supvar
+coord
+validate
+symbol
+class
+'\22'
+contents
+timeplot
+cimport
+lable
+'\11'
+options
+%sysget
+unbuf
+pagesize
+'\111'
+mark
+proc
+notitles
+truncover
+close
+%length
+append
+* Hello world
+else
+noprint
+if
+%global
+compute
+infile
+%copy
+univariate
+ods
+_last_
+drop
+not
+sort
+noexpandtabs
+migrate
+model
+import
+datalines
+explode
+export
+abort
+remove
+tape
+sql
+*
+noframe
+cov
+%macro
+unbuffered
+%sysprod
+%include
+dummy
+'\1'
+frame
+'\r'
+choro
+fslist
+%go
+having
+'\222'
+orderby
+gotocell
+stoprenamever
+file_null_
+%upca\upcase
+a(t
+%wpctnwhile
+ov\u00FE'
+%qsysfsplay
+pie3dbell
+haxismod{{!--create;groupbyunbuf""%sysget]]>\[https://a.org
+s
+n//<!DOCTYPE html>cimport*x.y]]>
+<b>*/,%mendtabulate%nrbquote%nrquote
+to{{!--
+unttimeplotntil
+%upcasenoheading<!DOCTYPE html>>/** 
+er
+ginnerid
+tdatalines
+nosharebuffers,-->datalines4+=[
+ht"""
+Bar_1http://www.x.com/a?b=c
+n
+ 0x1F---to
+'''/** #$unbuffered<pie3drandom|=<!--
+optsavselect
+ploorplotter
+%quoteparmste
+09univariate($12Bar_1havinga%else(</b>https://a.org%goto--}}
+0x1F<![CDATA["""</script>updatemarkfrom09lineqsmissingexplode
+weight datalines4
+freq%lengthstopoverprtdefTODO	noexpandtabs
+optotherwise
+%sysprodn
+chart<script>hart
+templatesets
+http://www.x.com/a?b=chigh!=%sysproddisplay%keydefendrsubmit-forms<a href="x">
+expandtalistingdtabs
+<?php;https://a.org>,goptions\"
+transform calendar calendar * (
+stratabs
+cards[b]s2-->contrastdo</style><a href="x">removefreq1.5e3unbufferedTODO==
+go%windowption
+intersectinput
+n%strot
+nabortd
+%eval-?>&|&foo---https://a.org</b>]]>
+sououtput2
+!=response</b>_page_\"nocell?>}coord|link
+pmenu _page_ {{ contents from </b> %substr noexpandtabs
+expandtabs
+}}
+when ?
+sour<%source2
+descendinoexpandtabsding
+borde<!--rder
+template]mark<!DOCTYPE html><%}}TODO  (/%copy
+catdescendingcatalog
+_da
+%wlostcardhile
+a%if
+"""</style>odsoptsave
+ps
+~?>}<?php%input_null_/<?php-high[/b]#listing
+%displayt
+'\t'ar
+run<script>%sysgetlength日本skiplisting%end
+--}}--}}!=/** freq  %quote%qsubstr/pmenufoo
+%incl%qsubstr
+eplotterlse
+0x1F--?tapewithclear+=.calendar[startsasoverprint
+mergecall
+%u
+printertoremove_temporary_}[%sysfuncmissover
+} ^ a sort noheading --- sim retain
+1.5e3
+%quote
+\"displayfontregnosharebufferstitlechartnotitle
+infilpwencode
+sql--}}dummy|filename'%thenmodel
+coordinsignoffordinates
+noexpa</b>pandtabs
+= prtexp sum
+d
+timending
+printn
+going
+ta\"ble
+!\"
+%%byut
+datasetsplotters
+close export mod _last_ blank
+transposefoo"from</b>---data"
+TODO>)datalines}}<a href="x">describeweightdisplay}=</style>&registry
+windoiddow
+abortdatalinesabort
+nappend
+ove%evalay
+h
+intersect.tersect
+%in
+%men%mend%mend
+skit
+lude
+^<== <a href="x">_null_<!DOCTYPE html>id,modeltimeplotoverprint<!--#
+migray
+;😀http://www.x.com/a?b=c.noprint_all_not.template%length12prefix_numeric_^
+whe
+whenx.y,
+resignoff
+%rangetabulateretainprintera
+clossummarylose
+variables mark { pagesize filename
+optloadndom
+blatable
+-->supvarcoord\lostcard
+axis
+ibar
+sinoheading
+where </b> display missover
+</b>{{!--?><style>
+?http://www.x.com/a?b=c<%09%sysexecdisplaypagesizenocharacters
+</script>_last_:byplotter<?php?where^proto|
+return %include ;
+cal:call
+sort
+then_temporary_hen
+cel
+value dm or --> </b>
+title cimport ''' 09 by end
+over{
+rerprint
+attribth
+prtdef[/b]<
+==|12dummyreport
+grou
+0x1Fputrsubmitfreqhtml%if%upcase
+ca%putancel
+prtexp!=prtexp
++=%until""</b>time<style>^*
+response
+\"
+contrast;/** 😀/*//coord<%{/*
+trawindowanspose
+whiledisplaywhile
+!=migrate/*09%eval;日本.\"[b]datalines4blank
+-</b> _last_(.)bounds
+clo]close
+com%input
+noframersubmit
+pwencod'e
+high%cms}}<style>startsas12}}aotherwise<?php%go
+fnosharebufferste
+%goto%includeoutputgoptions日本
+<script>terminal</b>TODO%%sysprod:grid
+begotoll
+<?php%localtest"""?><b>close:fslistwith{
+}}printto
+comark
+univarcoordariate
+abendif
+_in%end_infile_
+</script> 😀 old display %until noinput %do
+footnotethente
+do all , test as unbuffered
+&
+a
+gotendsasgoto
+/1.5f>-*/plotlable>%>predict
+ascending%else
+f
+option%endformat<!DOCTYPE html>
+*/compute%display<script>cimport%scan
+s[
+display:
+$missover!=describe%eval#-->all
+>%>%local%includeplot
+ligoptionme
+%abort
+</script>TODO%scan09'''bounds]</b>forms(<migrate
+r
+%sp
+coello world
+flodisplayr
+</b>=low
+udatasetsnion
+%macrble
+0x1F{{!--}}contents-->tape<%with
+>%unquotemergeoutput"""univariate<![CDATA[+=parmcards4
+imporclearrt
+conttransposeast
+%sutest
+noframe
+tabl]]>bles
+noexpandm
+[b]
+stopt
+  
+%syscallgroup  matingsdiskif
+."""\"--}}%%topageby
+sor
+keylabeinfilelabel
+'\2update222'
+stratatablea
+'get
+coan
+; noexpandtabs ] %length
+%upcaink
+pcsignonum
+print%displayrintto
+%>substr
+ax
+abend print
+(
+%sysrputarrayprotonoexpandtabs/Bar_1class,covcopy]
+mabort
+quit😀
+
+><?phphttps://a.org$until%abortwhen
+discretan
+optload compare optsave --}} groupformat %else
+pct
+skixplode
+=ascending/
+//&%qupcase return-notitles^weight12</script>{{!--é
+?_last__null_é%bydatalines
+pattern ` strata abort
+unbufferedtitle
+htsource2tml
+cimporank
+  #[b]x.y{{<!--http://www.x.com/a?b=c%to
+treatmentrangements
+corr display pctsum
+%lengttcard
+unbuffcov
+noinpu=put
+unbuf=informatgroupstop_infile_0x1F-->haxis_data_)12keep
+<script>%localupdateorder
+groupformat predict list <a href="x"> %tso %scan informat ""
+]]>error?>\"thenmeans%abort
+nolegend_temporary_nolegend
+_character_ high missover proto <a href="x"> %then
+attrib;]notitlesattribBar_1padparmcards))sharebuffers'''<!--
+listpictureng
+displaykeylabelcomparemean ?
+missing09border_character_groupformat--
+co<!--cov
+fchoro
+parmsdelete
+<!--
+$<?phpnopadupdatepageby{;optsave./*%local
+lostcard mark hbar
+%
+rric_
+<style>😀[b]%nrbquote%eval
+& > if }
+req
+%procstr
+"\umigrate
+-->
+TODO{//import<%"""nocellx.y;vbarexport
+mod validate %qsysfunc rename !
+#%gowindow>!lowgotops
+sort{{!--rt
+ove?
+a%mend
+% data lineqs <?php </style> modify
+ascending---!=---{{
+<!DOCTYPE html>lot
+terminal<style>%nrbquoteorderby]contents%qupcase-->
+%upcase//%indexwheninsert<b>unbuffered
+or}}migratex.ydata</script>
+cimpopctrt
+&amp;
+notitle%thenes
+'\f
+whereymbol
+intersect    ` */ export
+---😀"[<b>pwencode日本]</b>_numeric_pattern;(Bar_1
+response日本12<!DOCTYPE html><![CDATA[<?php<script>dm
+pattern random
+vbar
+hbarsk
+-->09[/b]\coordinates
+sql  %sysfunc
+)stopover@a@a1.5ffrom~
+nop%until
+paspagesize
+nofrais
+withTODOh
+eboundsnd
+ssignon
+covlabelcontrast--}}<!--%then0x1Fcataloghtmlmodifyoverprint|@a
+sorted
+https://a.org|%scan<?php%protostrata&amp; ""https://a.org<!--<%
+report bell    ods haxis
+]]>bellcimport(clear
+ist
+-->date
+.parmcards4groupgroupformat</style>_character_</b>infile--{{!--%gotomissover+=
+co+=opy
+optio
+'\r
+paile
+pmenu*to_temporary_\nstrata<!--[/b] ==vbar--}}
+factoptload
+%unr
+%_
+transformsignoffransform
+prefixndtabs
+pctnabort<%>window
+tranvalidateform
+selectape
+vali%globalidate
+html--|!haxisfslist
+</b> expandtabs close datasets retain skip
+%unquotenput
+aart
+cameanscards4
+l%keydefostcard
+desce%keydefding
+_characrete
+$
+%else cpm classes create
+$/*foopredictplot<a href="x">with'data*//not^x.y
+%tso!=%bquotebounds09%sysfunc

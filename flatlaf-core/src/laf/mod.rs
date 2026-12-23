@@ -1,5 +1,6 @@
 //! FlatLaf look and feel (port of `com.formdev.flatlaf.FlatLaf` and the theme classes).
 
+pub mod action_maps;
 pub mod addons;
 pub mod client_properties;
 pub mod icon_colors;
@@ -16,6 +17,7 @@ pub use intellij_theme::IntelliJTheme;
 pub use properties_laf::FlatPropertiesLaf;
 pub use themes::*;
 
+use crate::swing::window;
 use crate::defaults::loader::{self, LoadRequest};
 use crate::defaults::properties::Properties;
 use crate::defaults::ui_manager::{self, LookAndFeelInfo};
@@ -82,6 +84,8 @@ pub struct FlatLaf {
     dark: bool,
     /// Simple class names whose properties are loaded (in order).
     laf_classes: Vec<String>,
+    /// Properties of own look and feel classes (key is the simple class name).
+    class_properties: Vec<(String, String)>,
     pub(crate) source: ThemeSource,
     extra_defaults: RefCell<Option<IndexMap<String, String>>>,
 }
@@ -93,6 +97,7 @@ impl FlatLaf {
             class_name: class_name.to_string(),
             dark,
             laf_classes: laf_classes.iter().map(|s| s.to_string()).collect(),
+            class_properties: Vec::new(),
             source: ThemeSource::Core,
             extra_defaults: RefCell::new(None),
         }
@@ -104,9 +109,38 @@ impl FlatLaf {
             class_name: class_name.to_string(),
             dark,
             laf_classes,
+            class_properties: Vec::new(),
             source,
             extra_defaults: RefCell::new(None),
         }
+    }
+
+    /// Creates an own theme that is based on `FlatLaf.properties` only
+    /// (like a Java class that extends `FlatLaf`).
+    ///
+    /// `properties` is the text of the properties file of the theme.
+    /// It has to define all colors that the core themes define.
+    /// Use [`extend`](FlatLaf::extend) to create a theme that is based on another theme.
+    pub fn custom(name: &str, class_name: &str, dark: bool, properties: &str) -> FlatLaf {
+        FlatLaf::new_core("", "", dark, &["FlatLaf"]).extend(name, class_name, properties)
+    }
+
+    /// Creates an own theme that is based on this theme (like a Java class that extends e.g. `FlatLightLaf`).
+    ///
+    /// `properties` is the text of the properties file of the theme.
+    ///
+    /// ```
+    /// use flatlaf::laf::{themes::FlatLightLaf, LookAndFeel};
+    /// let laf = FlatLightLaf::new().extend("My Theme", "com.myapp.MyTheme", "Button.arc = 10");
+    /// assert_eq!(laf.get_defaults().get_raw("Button.arc").and_then(|v| v.as_int()), Some(10));
+    /// ```
+    pub fn extend(mut self, name: &str, class_name: &str, properties: &str) -> FlatLaf {
+        let simple_name = class_name.rsplit('.').next().unwrap_or(class_name).to_string();
+        self.name = name.to_string();
+        self.class_name = class_name.to_string();
+        self.laf_classes.push(simple_name.clone());
+        self.class_properties.push((simple_name, properties.to_string()));
+        self
     }
 
     /// Classes (simple names) whose properties files are loaded.
@@ -180,8 +214,9 @@ impl FlatLaf {
         if system_info::is_macos() {
             defaults.put("Menu.shortcutKeys", Value::List(Rc::new(vec![Value::Int(2 | 8)])));
         }
-        // the only Basic LaF border that FlatLaf does not replace
+        // Basic LaF borders that FlatLaf.properties does not replace
         defaults.put("List.noFocusBorder", Value::Border(Rc::new(crate::ui::border::EmptyBorder { insets: crate::util::geom::Insets::new(1, 1, 1, 1), ui_resource: true })));
+        defaults.put("ToolTip.border", Value::Border(Rc::new(crate::ui::border::LineBorder::new(Color::BLACK, 1))));
         resources::init_basic_resource_bundle(&mut defaults);
 
         defaults.put("laf.dark", dark);
@@ -191,35 +226,11 @@ impl FlatLaf {
 
         // defaults used in UI delegates that are not set in BasicLookAndFeel
         let control = defaults.get_raw("control").cloned().unwrap_or(Value::Null);
-        for key in [
-            "Button.disabledBackground",
-            "EditorPane.disabledBackground",
-            "EditorPane.inactiveBackground",
-            "FormattedTextField.disabledBackground",
-            "PasswordField.disabledBackground",
-            "RootPane.background",
-            "Spinner.disabledBackground",
-            "TextArea.disabledBackground",
-            "TextArea.inactiveBackground",
-            "TextField.disabledBackground",
-            "TextPane.disabledBackground",
-            "TextPane.inactiveBackground",
-            "ToggleButton.disabledBackground",
-        ] {
+        for &key in KEYS_CONTROL {
             defaults.put(key, control.clone());
         }
         let inactive = defaults.get_raw("textInactiveText").cloned().unwrap_or(Value::Null);
-        for key in [
-            "Button.disabledText",
-            "CheckBox.disabledText",
-            "CheckBoxMenuItem.disabledForeground",
-            "Menu.disabledForeground",
-            "MenuItem.disabledForeground",
-            "RadioButton.disabledText",
-            "RadioButtonMenuItem.disabledForeground",
-            "Spinner.disabledForeground",
-            "ToggleButton.disabledText",
-        ] {
+        for &key in KEYS_INACTIVE_TEXT {
             defaults.put(key, inactive.clone());
         }
         let text = defaults.get_raw("textText").cloned().unwrap_or(Value::Null);
@@ -235,6 +246,7 @@ impl FlatLaf {
         let hook = |p: &mut Properties| self.apply_additional_properties(p);
         let req = LoadRequest {
             laf_classes: &self.laf_classes,
+            class_properties: &self.class_properties,
             dark,
             intellij_themes_hook: Some(&hook),
             additional_defaults: self.additional_defaults(),
@@ -254,6 +266,44 @@ impl FlatLaf {
 
         defaults
     }
+}
+
+/// Keys used in UI delegates that are not set in `BasicLookAndFeel`; default is `control`.
+const KEYS_CONTROL: &[&str] = &[
+    "Button.disabledBackground",
+    "EditorPane.disabledBackground",
+    "EditorPane.inactiveBackground",
+    "FormattedTextField.disabledBackground",
+    "PasswordField.disabledBackground",
+    "RootPane.background",
+    "Spinner.disabledBackground",
+    "TextArea.disabledBackground",
+    "TextArea.inactiveBackground",
+    "TextField.disabledBackground",
+    "TextPane.disabledBackground",
+    "TextPane.inactiveBackground",
+    "ToggleButton.disabledBackground",
+];
+/// Keys used in UI delegates that are not set in `BasicLookAndFeel`; default is `textInactiveText`.
+const KEYS_INACTIVE_TEXT: &[&str] = &[
+    "Button.disabledText",
+    "CheckBox.disabledText",
+    "CheckBoxMenuItem.disabledForeground",
+    "Menu.disabledForeground",
+    "MenuItem.disabledForeground",
+    "RadioButton.disabledText",
+    "RadioButtonMenuItem.disabledForeground",
+    "Spinner.disabledForeground",
+    "ToggleButton.disabledText",
+];
+
+/// Keys to which wildcards (e.g. `*.background`) in properties files are applied.
+pub fn keys_allowed_for_wildcard() -> Vec<String> {
+    let mut defaults = UIDefaults::new();
+    crate::defaults::basic_defaults::init_basic_defaults(&mut defaults);
+    let mut keys: Vec<String> = defaults.keys().map(|k| k.to_string()).collect();
+    keys.extend(KEYS_CONTROL.iter().chain(KEYS_INACTIVE_TEXT).chain(&["DesktopIcon.foreground"]).map(|k| k.to_string()));
+    keys
 }
 
 impl LookAndFeel for FlatLaf {
@@ -282,9 +332,6 @@ impl LookAndFeel for FlatLaf {
         // update user scale factor from default font
         if let Some(font) = ui_manager::get_font("defaultFont") {
             ui_scale::update_scale_factor_from_font(font.size(), font.family(), true);
-        }
-        if let Some(hook) = *UPDATE_HOOKS.read().unwrap() {
-            (hook.laf_changed)();
         }
     }
     fn as_any(&self) -> &dyn Any {
@@ -375,6 +422,11 @@ fn init_default_font(defaults: &mut UIDefaults) {
             }
         }
         Some(Value::Font(f)) => ui_font = f,
+        Some(Value::Lazy(l)) => {
+            if let Value::Font(f) = ui_manager::create_lazy_value(&l) {
+                ui_font = f;
+            }
+        }
         _ => {}
     }
 
@@ -480,7 +532,7 @@ fn preferred_family(families: &[String]) -> Option<String> {
         if f.ends_with(" semibold") || f.ends_with("-medium") {
             return preferred_semibold_font_family();
         }
-        if f == "monospaced" {
+        if f.eq_ignore_ascii_case("monospaced") {
             return preferred_monospaced_font_family();
         }
     }
@@ -712,49 +764,43 @@ pub fn register_custom_defaults_source(source: std::sync::Arc<dyn CustomDefaults
     }
 }
 
+/// Unregisters the source with the given ID ([`CustomDefaultsSource::id`]).
+pub fn unregister_custom_defaults_source(id: &str) {
+    CUSTOM_SOURCES.write().unwrap().retain(|s| s.id() != id);
+}
+
 pub fn custom_defaults_sources() -> Vec<std::sync::Arc<dyn CustomDefaultsSource>> {
     CUSTOM_SOURCES.read().unwrap().clone()
 }
 
-//---- updates (hooks provided by the component toolkit) ----
-
-/// Hooks implemented by the component toolkit to update existing components.
-#[derive(Clone, Copy)]
-pub struct UpdateHooks {
-    pub update_ui: fn(),
-    pub revalidate_and_repaint_all: fn(),
-    pub repaint_all: fn(),
-    pub laf_changed: fn(),
-}
-
-static UPDATE_HOOKS: RwLock<Option<UpdateHooks>> = RwLock::new(None);
-
-/// Installs update hooks (done by the component toolkit).
-pub fn set_update_hooks(hooks: UpdateHooks) {
-    *UPDATE_HOOKS.write().unwrap() = Some(hooks);
-}
+//---- updates ----
 
 /// Updates the UI of all components of all windows (port of `FlatLaf.updateUI()`).
 pub fn update_ui() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.update_ui)();
+    for w in window::all_windows() {
+        w.update_component_tree_ui();
     }
+    for p in crate::ui::popup::all_popups() {
+        p.container().update_component_tree_ui();
+    }
+    revalidate_and_repaint_all_frames_and_dialogs();
 }
 
-/// Same as [`update_ui`] (the Rust toolkit runs updates on the UI thread anyway).
+/// Same as [`update_ui`], but runs later on the UI thread.
 pub fn update_ui_later() {
-    update_ui();
+    crate::ui::timer::invoke_later(update_ui);
 }
 
 pub fn revalidate_and_repaint_all_frames_and_dialogs() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.revalidate_and_repaint_all)();
+    for w in window::all_windows() {
+        w.revalidate();
+        w.repaint();
     }
 }
 
 pub fn repaint_all_frames_and_dialogs() {
-    if let Some(h) = *UPDATE_HOOKS.read().unwrap() {
-        (h.repaint_all)();
+    for w in window::all_windows() {
+        w.repaint();
     }
 }
 
@@ -787,6 +833,28 @@ pub fn is_show_mnemonics() -> bool {
     SHOW_MNEMONICS.load(std::sync::atomic::Ordering::Relaxed) || !ui_manager::get_bool("Component.hideMnemonics")
 }
 
+/// Whether mnemonics have been made visible with [`show_mnemonics`].
+pub fn is_mnemonics_shown() -> bool {
+    SHOW_MNEMONICS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+thread_local! {
+    static BEEP_HANDLER: std::cell::Cell<Option<fn()>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sets the function that plays the system beep. This is done by the windowing layer.
+pub fn set_beep_handler(f: Option<fn()>) {
+    BEEP_HANDLER.set(f);
+}
+
+/// Invoked if the user attempts an invalid operation. Plays the system beep
+/// (`LookAndFeel.provideErrorFeedback()`).
+pub fn provide_error_feedback(_c: Option<crate::ui::component::Component>) {
+    if let Some(f) = BEEP_HANDLER.get() {
+        f();
+    }
+}
+
 pub fn show_mnemonics() {
     SHOW_MNEMONICS.store(true, std::sync::atomic::Ordering::Relaxed);
     repaint_all_frames_and_dialogs();
@@ -795,6 +863,12 @@ pub fn show_mnemonics() {
 pub fn hide_mnemonics() {
     SHOW_MNEMONICS.store(false, std::sync::atomic::Ordering::Relaxed);
     repaint_all_frames_and_dialogs();
+}
+
+/// Whether title bars that are painted by the look and feel support the features of the operating system
+/// (e.g. moving and resizing windows, shadow and snapping on Windows).
+pub fn supports_native_window_decorations() -> bool {
+    system_info::is_windows_10_or_later() && system_properties::get_boolean(system_properties::USE_NATIVE_LIBRARY, true)
 }
 
 /// Whether native window decorations are used (`TitlePane.useWindowDecorations`).

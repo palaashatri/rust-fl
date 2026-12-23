@@ -116,9 +116,9 @@ pub fn to_rgb(h: f32, s: f32, l: f32, alpha: f32) -> Color {
     let q = if l < 0.5 { l * (1.0 + s) } else { (l + s) - (s * l) };
     let p = 2.0 * l - q;
 
-    let r = hue_to_rgb(p, q, h + (1.0 / 3.0)).max(0.0).min(1.0);
-    let g = hue_to_rgb(p, q, h).max(0.0).min(1.0);
-    let b = hue_to_rgb(p, q, h - (1.0 / 3.0)).max(0.0).min(1.0);
+    let r = hue_to_rgb(p, q, h + (1.0 / 3.0)).clamp(0.0, 1.0);
+    let g = hue_to_rgb(p, q, h).clamp(0.0, 1.0);
+    let b = hue_to_rgb(p, q, h - (1.0 / 3.0)).clamp(0.0, 1.0);
 
     Color::from_floats(r, g, b, alpha)
 }

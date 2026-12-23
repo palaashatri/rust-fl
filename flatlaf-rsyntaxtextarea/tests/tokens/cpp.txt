@@ -1,0 +1,373 @@
+log
+0x1UL 0xfeUL 0x333333333333UL 0X1UL 0XfeUL 0X33333333333UL 0xFEUL 0XFEUL
+fsetpos
+wcschr
+3.e7f 3.e7F 3.0e7f 3.0e7F .111e7f .111e7F 
+ 
+https://www.sas.com
+atof
+strncat
+strftime
+isdigit
+Not a whitespace token: 
+vfwprintf
+??'
+'\333'
+strcmp
+Not a single space: 
+puts
+swprintf
+https://www.sas.com
+ungetc
+tanh
+strrchr
+fopen
+0x1lu 0xfelu 0x333333333333lu 0X1lu 0Xfelu 0X33333333333lu 0xFElu 0XFElu 
+#include	<gnu/libc-version.h>
+strstr
+asin
+isalpha
+feof
+memset
+/* Canonical "Hello world!" example */
+// Hello world https://www.sas.com
+clock
+#include <sys/types.h>
+cosh
+wcsstr
+/**/
+floor
+#include <stdio.h>
+'\11'
+atan2
+'\111'
+isspace
+3.E+7f 3.E+7F 3.0E+7f 3.0E+7F .111E+7f .111E+7F 
+setlocale
+offsetof
+vprintf
+rand
+bsearch
+??<
+wcsrchr
+ispunct
+getenv
+#error
+auto break case const continue default do else enum 
+{
+sscanf
+#include
+Not a whitespace token: 
+getwchar
+ 
+localeconv
+mbsinit
+# include
+ +
+diwcspbrkftime
+bsearchputc	whilegetenv<?php{  </style>namespace
+mbsgetws
+memset&</script>&
+'\r'sprintfr'
+time+
+private default ] & union
+<![CDATA[e
+perrostrcmpperror
+\</style>mktimesetlocaleisalnumwcsrtombs
+locnd
+getwc"""wc
+getshort
+ws[/b]nf
+atolwmemmove%></b>1.5e3<?phpwcstoulisdigit</b>--}}vfprintf~  *
+%
+'\333isdigit333'
+0x1Ffputsprotectedhttps://a.orgfeof<!--日本12😀scanf
+Not a whitespace t
+https://a.orgwchar_t=%[/b]é<!---]]>trywcschr]!
+atofdofflushBar_1fmod
+strcmp!==<style>atan|fseeksignedfgetpos
+mbrtow*=wc
+strlibc-version.h>
+fgetshttps://a.org>
+'\f
+fgevfprintfetwc
+:<ferror$<style>ungetwc{	"éthrow/*
+try+=fsetposstrtodwcsstr
+//isdigit//
+=%><?php~,[b]:va_arg:foo
+isalpha
++ - <= ^ ++ < * >= % -- > / != ? >> ! & == : >> ~ | &islower< * >= % -- > / != ? >> ! & == : >> ~ | &&
+strcinlinet
+strto
+#sizeofdefault><%\
+[/b]break</b>0x1Fwmemset[/b]?>fwrite[b]:long😀09
+isupperceil
+tof
+srand#wcsrtombs~<!DOCTYPE html>^=]]>.12Bar_1%>"""x.y
+fgetr
+!exit:0x1F 😀1.5e3
++= mbrtowc continue - mutable
+]fsetpos&=	日本/*>>=</style>includestrcoll<"extern%
+1.5e3 fflush true wcscat atexit [ {
+s
+puts fgetpos <![CDATA[ setlocale ? mutable wprintf
+gnd
+fgetpos+=remove@a++||@a%isdigit(fgetc}?$
+wcvfprintf
+pufriendtc
+:rewind	\"strpbrkldivtmpfile@a<fsetpos</b>swscanf
+-->wscanf<![CDATA[}includeinclude<script>http://www.x.com/a?b=cwmemset}[b]&=
+}}template~==trywcsrtombs😀TODO</style>x.y/12/*
+ 
+isspace
+~/{{!--}}*0x1F;strcathttps://a.orgmemcpy1.5f
+* puts freopen localeconv sizeof fgetc é difftime
+fgetpraisepos
+str>rtol
+https://www.sas.cpbrk
+#include  <gnuasctimeinclude  <gnu/libc-version.h>
+&strcspnlongjmp:voidmktimeisxdigitabs
+asin//
+ispunctmbrlen)
+wcscolrk
+tanh@a{<b>TODOvolatiletrue</script>enum[/b]iscntrltanh
+1.5e3<?phphttp://www.x.com/a?b=c=strcpy[]]>localtime^tmpfile\"switchauto1.5f
+wsc;canf
+signal>
+
+isspace<a href="x">putwc09*scanf<%atan
+/\
+ungetstrpbrketc
+ string */
+va]]>va_start
+^localeconv&amp;atan^
+rlen
+\offsetoffputc  ^=
+rename&&.
+s>=trtol
+é??!
+iscntrlr
+#wmemset
+-- &amp; abs ? scanf > wcschr ;
+getenan2
+}/** */
+wcsfputwsmp
+0x1F wctombtanhdiv_t
+put?>puts
+div 
+va_static_casttart
+<b>!!=x.y/*freopenoffsetofsscanf/=[b]=/** .
+callocmemcmp.ungetc|a---offsetof[/b]-"""
+https://a.org\"<![CDATA[include<a href="x">*$%>assert
+Invkeyword: 
+?><<=
+\
+http://www.x.com/a?b=c//+=<script>/** ,~
+wcscoll//difftime<b>__FILE__😀|strerrorhttp://www.x.com/a?b=ccos#rename\n<!--
+,!=public$
+strcputwchar
+\1'
+#incluwcscpynclude
+vpri""
+gmtimewcscoll
+---:string<a href="x">"":fgets|=<%==	}}
+templateatol"
+coshtanhcallocferror
+strspn
+fprint
+int
+sscanf
+0x1l 0xfel 0x333333333333l 0X1l 0Xfel 0X33333333333l!3333333333l 0xFEl 0XFEl 
+ continue 
+callocsprintf
+strstrbsearch
+😀~
+*=unionwctob'''ldexp
+   pr single space: 
+strnc(ncpy
+fgetf
+<<script>a"va_start/*
+size_t:strrchr
+https://a.org}$&amp;ungetwcvsprintf
+labs
+	qsortwcsncmp<!--//!!/%>&amp;"""<script>
+strcmpstrftime{{>wcscspn
+wcstle
+!=//** !=---.x.ysprintf|
+0x1U 0xfeU 0x333333333333U 0X1U 0XfeU 0X3333333333namespaceU 0xfeU 0x333333333333U 0X1U 0XfeU 0X33333333333U 0xFEU 0XFEU 
+fabs+<script>\nvswprintf?"".isxdigitfloat'
+""<a href="x">memset-12https://a.org,
+( <a href="x"> --> islower clearerr
+Notstrcspnord: 
+;for&acos:
+l
+wcspbrkg
+tou)r
+fsetpos||
+twchar
+fputwsfgetpos
+|swprintfmbsrtowcs:</style>(
+Not a whitespace token:f
+pstrcmp
+mdefault
+]]> isdigit static wcspbrk TODO {{ strrchr mbrlen
+mbtregisterbtowc
+wmemcm-->mcmp
+'x1 0xfe 0x333333333333 0X1 0Xfe 0X33333333333 0xFE 0XFE 
+09 -- [
+|=rename<style>)
++='
+strcspn<wscanfputwchar日本
+pusinh
+}private}
+mktime---[b]
+~
+~ %> strrchr = clearerr strspn x.y &
+wctobtemplateob
+w
+'\template1'
+=strtodstrchrfscanf<a href="x">\"^pow|||--}}$fscanf""
+getwcstrtoltwchar
+f
+strc<strcmp
+qrn
+}fputws=size_t
+isdigitoperatortemplate/** iffmod
+&+={>{{!-----*staticva_endlongjmp\union__DATE__
+  
+?>wcstok$enumfopen<a href="x">😀
+errno
+geldexptenv
+fscanfprintf---?<b>
+ldiv
+wcs?rk
+istrstrrl
+TODO</style>difftime<a href="x">memchrqsort:{<style>!
+wprinmbstowcswprintf
+	strxfrmqsort
+asitrcat
+memcceil
+strcmp
+<%"""^div1.5e3<b>qsort<!--$Bar_1a<script>
+ nv
+isgraph
+rewind#-=<<='''wcsncmp---
+continued from a prior linispunctterminated
+<?php--}}const1.5e3
+#includ
+usingwcsspnasctime
+rprintf
+!
+// Hello world httvfprintftps://www.sas.com
+</style>whilesignedfseek,<?php<~__LINE____STDC__==é
+|=memset
+wcstwrite
+labs]	memchr1.5e3[/b]!\n😀labsTODO@a$*/
+printfhttps://a.org	TODOfloorincludefclose&	x.ystrxfrmx.ystrrchr
+wcscastrcpy
+wcrt
+isdigwprintfgit
+strcatwcsncattrue.
+atexitlocaltimeisspacehttps://a.org,
+ ;
+https://a.org
+wcschr}<!--<![CDATA[putcremovewscanf--
+new strcoll fread strcspn
+#  includewcsrtombsde
+pvoids
+setlocale x.y clock fgetws
+3.f 3.F 3.0f 3.eturn
+getchar<?phpstrncmpmktimerename
+mbsintmpfilenit
+<!DOCTYPE html>|---wcstoulfscanf\n}éwcscoll</b>
+<<= ]]> sinh register
+&&size_t,unsigned
+%realloc</style><?php1.5fstrlen__LINE__ispunct09static_cast-1.5e3"""\
+&amp;wctobscanf
+asetvbufof
+?> . 12 toupper
+gmtimecos[/b]struct[/b]<b><![CDATA[doublescanf
+tanhbs
+/* Hello woratoiello world */
+ws
+http://www.x.com/a?b=c</b>==<!---;{vprintf0x1F</b>日本""unsigned
+f,tc
+wsprintfwmemset
+wcsstr@a-//TODOsprintffoo<""isspace日本&+=
+\"
+
+mutableexpisxdigit++virtualstrcollfoo
+getenv$wprintf0x1F
+l
+^*/!publicBar_1'offsetof
+'''+=[[/b]*/|=^__TIME__islower1.5e3
+1.5e3( </b>difftime~*using&amp;]""]]>wcsspn
+wcstolh
+foo</b><b>putc=}"""---;--}}#div_t>
+fprotectedflush
+printfwctomb %>fflush\n (]]>%fflush<%fseekmbsrtowcs
+'\wmemmove'
+ftell-time*
+fgetpostpos
+;isprint|&\(%=-->
+p<script>c
+pstrncpyc
+Not
+!=tan
+getchar { ldexp setvbuf ~ atan .
+memcmp free operator {{!-- \n abort ? ""
+mbrlen]&&timefsetpos&
+fgetw#
+continued from a prior line isspaceior line */
+'\1fscanf
+&abortdo😀~difftime--]'''?<b>éexpé
+ttps://www.sas.com
+Not a whitespace tokewcsrtombse token: 
+0x1F/<!DOCTYPE html>rewindperror
+[!=""labs
+fmodmbsrtowcs
+freopen #
+wcsrtombs
+acwmemcpys
+0x1Fwcsftime&templatestrncat//-<?php<b>ldexp[/b]typedef|
+ <b>pow;wcscpy
+log1 +
+.wcscmp&
+sw
+\"getchar[/b]{{}}difftime]]>'''</b>]constwcstok
+---isupperwcrtomb!=<b>https://a.orgmktime|
+fp__FILE__utwc
+strncswscanftrncmp
+swprunsigned
+0x1UL 0xfeUL 0x333333333333ULrncat
+ldiv_trenamedefaultsprintf
+'\1digit
+[/b]clocktry__LINE__
+*setvbuf	ftell
+fseek fsetpos malloc isgraph fsetpos tmpnam
+acos fflush strerror | isspace {{!-- reinterpret_cast <!--
+3.0 4.2<!DOCTYPE html> 4.2 3.0 4.2 .111 
+fflusintf
+mblbsearchn
+ >=<!--setlocale{{!--vfwprintf1.5e3memchrswscanfvoid]<style>'
+setbwcsxfrmbuf
+<b>?,
+f#elif
+/=exit/*&\-foo
+?wcstokatoltypedef>/isalpha
+pumbrlents
+~log\&http://www.x.com/a?b=c
+strcmpisalnumcmp
+12 ) log
+]__FILE__<!DOCTYPE html>ldiv_t
+getchar
+labsisdigit
+#li|
+isalnummutable{{^mallocgetwc
+0x1Fthis{{!--(fopen|---&amp;static_cast
+longjmp'+=<![CDATA[feoffalse[Bar_1
+-->putwchar<?php
+?clude  	 <gnu/libc-version.h>
+isaltrcat
+isaln>num
+<powvsprintfisxdigit/

@@ -1,0 +1,100 @@
+# Example hosts file
+# 
+# This file contains the mappings of IP addresses to host names. Each
+# entry should be kept on an individual line. The IP address should
+# be placed in the first column followed by the corresponding host name.
+# The IP address and the host name should be separated by at least one
+# space.
+#
+# Additionally, comments (such as these) may be inserted on individual
+# lines or following the machine name denoted by a '#' symbol.
+#
+# For example:
+#
+#      102.54.94.97     rhino.acme.com          # source server
+#       38.25.63.10     x.acme.com              # x client host
+
+127.0.0.1       localhost
+10.23.57.48   my.host your.host
+
+#
+# Hello world
+# Hello world https://www.sas.com
+https://www.sas.com
+127.0.0.1 localhost
+127.0.0.1
+ 
+localhost
+# Additionally, comm😀ese) may be inserted on individual
+xxxx<style>
+{{!--@ax0x1Fx""<b>xx
+#       38.25.63.10 --      38.25.63.10     x.acme.com              # x client host
+x x.y x   
+xhttp://www.x.com/a?b=c^'''x\
+#      102.54.94.97     r}rver
+https:/<script>w.sas.com
+# The IP address and the host name should be separated by at least auld be separated by at least one
+x.y-1.5e3x.y1.5f-
+xx[b]x  =x
+x><?php-->+=1.5fx?
+127.0.  
+loclhost
+)#
+# HBar_1llo world
+xx  x
+--- 
+x
+[b]ost names. Each
+<?phpfoo	x
+xx
+# Hello world https://[/b].com
+ on individual
+# following the machine name denoted by a '#' symbol.
+localhost😀lhost
+#*/
+# lines or following the machine name denoted by a '#'
+#      102.54.94.97     rhino.acme.com          # source.
+x x - x
+x!=xxx[x^
+\x/*x/x@ax
+{xx
+xxxxxx
+^@ax==$!=~x
+#      102.54.94.97     rhino.acme.com          # source serv1.5e3  # source server
+x x x
+?<!DOCTYPE html>--x.y<a href="x">?>{<%x
+x
+# .48   my.host your.host
+# entry should be kept on an ind<!DOCTYPE html># entry should be kept on an individual line. The IP address should
+</script>$<b>{{x
+/&x+=---x.y"%>?
+#       38.25.63.10     x
+x(09<!--^'//xxax.y#{x
+.[xhttps://a.orgxx<!DOCTYPE html>
+]]>}[/b]'
+x0x1F<a href="x">Bar_1x^~
+xxx`
+127<.0.1
+x.x
+<b><%x.<a href="x">xBar_1x
+# Additionally, comments (such as these😀 (such as these) may be inserted on individual
+# s?ace.
+x;xxxx
+#      102.54.94.97     rhino.acme.com //   rhino.acme.com          # source server
+1TODO.1
+x */ @a x x 日本
+.xaxxx
+127<%.0.0.1
+# This file contains the mappings of IP addresses to h1       localhost
+ \ 
+<!--x]]>x/** x😀
+# Additionally, comments (such as these) may be inserted on \n (such as these) may be inserted on individual
+# lines or following the machine name denoted by a '''' following the machine name denoted by a '#' symbol.
+#       38.25.63.10     x.acme.com              # x cl
+https://www.sas.co  localhost
+xx--}}x
+# followed by the corresponding host name.
+#</style>#
+https:dresses to host names. Each
+xxxxx
+# Hello worl"""world https://www.sas.com

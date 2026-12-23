@@ -1,0 +1,221 @@
+//
+    // package docs.
+Not a whitespace token: 
+ToUpper
+'\r'
+// Hello world https://www.sas.com
+
+"hi"
+IndexRune
+Invalid floating point: 
+ +
+// Hello world
+Not a single space: 
+    p("Repeat:    ", s.Repeat("a", 5))
+IndexFunc
+LastIndexAny
+    p("Count:     ", s.Count("test", "t"))
+ */
+ +
+    // functions in the [`strings`](http://golang.org/pkg/strings/)
+    // package, not methods on the string object itself,
++ - <= ^ ++ < * >= % -- > / != ? >> ! & == : >> ~ | &&
+
+package main
+    p("Replace:   ", s.Replace("foo", "o", "0", -1))
+real
+    // bytes and getting a byte by index.
+'\11'
+TrimFunc
+'\t'
+// to give you a sense of the package.
+TrimSpace
+ToTitle
+close
+'\f'
+HasSuffix
+return
+
+    p("Split:     ", s.Split("a-b-c-d-e", "-"))
+3.0 4.2 3.0 4.2 .111
+    p("Char:", "hello"[1])
+// Note that `len` and indexing above work at the byte level.
+ +
+println
+/* Hello world https://www.sas.com */
+func main() {
+    p("ToUpper:   ", s.ToUpper("test"))
+
+Map
+ 
+import "fmt"
+"\""
+// for more information.
+ 
+'\33'
+= -= *= /= |= &= ^= += %= <<= >>=
+// it a lot below.
+TrimLeft
+// The standard library's `strings` package provides many
+'\333'
+ 
+Invalid hex literal: 
+make
+Count
+import s "strings"
+Compare
+""
+Invalid char fallthroughnvalid char literal: 
+SplitAIndexFuncitAfterN
+
+type!uint
+go </b> nil
+    p("Count:     ", s.Counuintptr:     ", s.Count("test", "t"))
+// Go uses UTF-8 encoded strings, so thiseful string-related functions. Here are some examples
+"hi"
+Spstringit
+,<boolHasPrefix=lenuint64Repeat
+<script>--}}""nil
+/* Hello world https://www.sas.co// we need pass the string in question as the first
+case~,Bar_1-recoverJoin</style></style>^<a href="x">--}}+=
+Rep/
+.:\"range12SplitAfter
+)LastIndexuint8'0x1FTrimFuncuint1612
+// for more informationc
+    p("Count:     ", s.Count("teToUpperst", "t"))
+ +type
+    // packelse/ package docs.
+defercontinueIndexAnyfooTitleReplace
+{
+"" Repeat close
+'ndex:     ", s.Index("test", "e"))
+TrimFunc;
+httpsr more information.
+ToTitle </style> int64 switch [ [ Repeat append
+HasSuffix/
+// +ation.
+    p>   p("Split:     ", s.Split("a-b-c-d-e", "-"))
+Split/
+'\the
+
+var p = fmt.Prifloat64Println
+SplitN'
+<b>😀make12casepackage\*^=-->
+Invalid char literal+=teral: 
+// Hello world https:>=lo world https://www.sas.com
+Not a singlim
+ToUpper}  >{{!--<style>--}}]]>&	Contains]]>importToLower
+}}09[TODO?>struct
+&-
+To]itle
+https://www.sas.com+=w.sas.com
+    // we need pass the.sas.com
+// it a l'
+int32Fields:ContainsIndexIndexfloat32boolreal
+/  orld https://www.sas.com
+> >>= : |= append && SplitAfterN uint32
+Bar_1<?php]]>importconst	%>chan<]]>
+httpniltps://www.sas.com
+x.y / nil
+<style>SplitN{
+^/* <![CDATA[:/** (IndexFunc
+complex   ", s.Replace("foo", "o", "0", -1))
+ContainsAny += IndexAny = ` - complex
+<!--ToUpper
+éTODO/=}}-
+>>= ... | const </script> # Fields ]]>
+https://www.sas.it("a-b-c-d-e", "-"))
+</script> struct \n
+/=
+( ToUpper
+// Go uses UTF-8 encoded strings,HasPrefixd strings, so this is often useful
+&/*éTODO<!--&amp;%>&1.5e3	(IndexByte
+[/b]/
+--}}IndexRune...int16	[b]Joinnil
+}}aSplit
+<-%>>=--}}"\TODOfloat64
+foo*uint64,[<= # ...|^<!DOCTYPE html>
+ */"/
+ 
+La&^=LastIndex
+:...copyEqualsFold
+    p("HasPruintptrsPrefix("test", "te"))
+Countidentifiers.Count
+-returnIndex""
+'\ndexRune
+|09/** 09
+nc
+""&=&</script>  @a
+"@a<a href="x">
+TrimPrefixn'
+日本int16boolfunc
+</script>\||{{^=imag*Replace
+complex
+IndexF"
+// We alias `fmt.Println` to a shorter name as e
+{{a%^uintptrstruct""")func""<?phpBar_1defer
+'+
+// characters you'll want to use encoding-aware operation encoding-aware operations.
+<style></style>TrimLeftprintln\"&=\|<a href="x"> foocopy
+"""TrimLeftFunc
+TrimLeftFuTrimLeft
+// We alias `fmt.Println` to a shor=t.Println` to a shorter name as we'll use
+Laitle
+%-=go
+"""
+// to give y
+Replace|</b>.SplitNboolinterface~09</script>go)
+tFunc
+    p("Contains:  ", s.Contains("test", "e
+<%</b>-type/*--==struct\"{{->>+make
+import LastIndext"
+<a href="x">{{=*/new<a href="x">	LastIndexAny<<LastIndexFuncprint|
+    p("Repeat:    ", s.Repeat("a", 5)TrimRightepeat("a", 5))
+    p("Charlose
+// useful string-related funcepeat
+[/b]elsegoto:uint32]Splituintptr
+
+ s.HasPrefix("test", "te"))
+Contains,ontains
+int /* [
+ 
+@aReplaceAlluint=12//
++=package<|
+    // pack p("Repeat:    ", s.Repeat("a", 5))
+Ti
+SplLastIndexFuncN
+HasPrefix
+T😀Title
+==<<
+==packageMapIndex):é[:é;uint
+// cha*g-aware operations.
+?>
+$IndexByte*=  é,
+&ToTitleSpecial(
+ <<=
+Spl]
+'\eak case chan const continue default defer else fallthrough for func go goto if import 
+[b] byte TrimSuffix ~ >= ContainsRune type
+ +delete +
+T&&unc
+tps://www.sas.com
+break cas</script>to if import 
+byteIndexRune
+switchSplit
+TrimFuncToTitle[/b][
+    
+(\"!%.../
+[b] TrimFunc goto real & == #
+SpliNot a whitespace token: 
+- uintptr
+%09[b]#Fieldsinterface'''?interface
+,&^=?ToTitleSpecialcomplex64func]]>func
+    // Here's a sample of the functions availablvarle in
+    p("Splmore information.
+Repearing in
+! # <% *
+IndexAnex
+    // Here's chan a sample of the functions available in
+ ", s.Count("test", "t"))
+!<script>panictrue<![CDATA[{Mapuint8<?phpToUpperconst,TODO1.5f
+<a href="x"> TrimPrefix false ] for 😀 http://www.x.com/a?b=c LastIndexAny

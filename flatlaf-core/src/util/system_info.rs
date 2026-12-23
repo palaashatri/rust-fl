@@ -4,6 +4,7 @@
 //! (e.g. to load the UI defaults of another platform for testing).
 
 use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::OnceLock;
 
 /// Operating system family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -38,8 +39,23 @@ const fn native_platform() -> Platform {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_PLATFORM: std::cell::Cell<Option<Platform>> = const { std::cell::Cell::new(None) };
+}
+
+/// Overrides the platform for the current thread only, because tests run in parallel.
+#[cfg(test)]
+pub(crate) fn set_test_platform(p: Platform) {
+    TEST_PLATFORM.set(Some(p));
+}
+
 /// Returns the current (possibly overridden) platform.
 pub fn platform() -> Platform {
+    #[cfg(test)]
+    if let Some(p) = TEST_PLATFORM.get() {
+        return p;
+    }
     match PLATFORM_OVERRIDE.load(Ordering::Relaxed) {
         1 => Platform::Windows,
         2 => Platform::MacOS,
@@ -125,10 +141,70 @@ pub const IS_AARCH64: bool = cfg!(target_arch = "aarch64");
 pub fn is_windows_10_or_later() -> bool {
     is_windows()
 }
-/// Windows 11 or later.
+/// Windows 11 or later. Assumed if the platform is overridden on another operating system.
 pub fn is_windows_11_or_later() -> bool {
-    is_windows()
+    is_windows() && os_build_number().is_none_or(|b| b >= 22000)
 }
+
+/// Build number of Windows (e.g. 19045 for Windows 10 22H2, or 22000 for the first version of Windows 11);
+/// `None` on other operating systems.
+pub fn os_build_number() -> Option<u32> {
+    static BUILD_NUMBER: OnceLock<Option<u32>> = OnceLock::new();
+    *BUILD_NUMBER.get_or_init(imp::os_build_number)
+}
+
+/// Whether a screen reader is running (Windows only).
+pub fn is_screen_reader_active() -> bool {
+    imp::is_screen_reader_active()
+}
+
+#[cfg(windows)]
+mod imp {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct OsVersionInfoW {
+        size: u32,
+        major: u32,
+        minor: u32,
+        build: u32,
+        platform_id: u32,
+        service_pack: [u16; 128],
+    }
+
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        /// In contrast to `GetVersionEx`, the result does not depend on the manifest of the application.
+        fn RtlGetVersion(info: *mut OsVersionInfoW) -> i32;
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SystemParametersInfoW(action: u32, param: u32, value: *mut c_void, flags: u32) -> i32;
+    }
+
+    pub fn os_build_number() -> Option<u32> {
+        let mut info = OsVersionInfoW { size: size_of::<OsVersionInfoW>() as u32, major: 0, minor: 0, build: 0, platform_id: 0, service_pack: [0; 128] };
+        // SAFETY: `info` is valid for the duration of the call and contains its size
+        (unsafe { RtlGetVersion(&mut info) } == 0).then_some(info.build)
+    }
+
+    pub fn is_screen_reader_active() -> bool {
+        const SPI_GETSCREENREADER: u32 = 0x46;
+        let mut active = 0i32;
+        // SAFETY: `active` is a `BOOL`, which is valid for the duration of the call
+        unsafe { SystemParametersInfoW(SPI_GETSCREENREADER, 0, (&raw mut active).cast(), 0) != 0 && active != 0 }
+    }
+}
+#[cfg(not(windows))]
+mod imp {
+    pub fn os_build_number() -> Option<u32> {
+        None
+    }
+    pub fn is_screen_reader_active() -> bool {
+        false
+    }
+}
+
 pub fn is_macos_10_15_catalina_or_later() -> bool {
     is_macos()
 }

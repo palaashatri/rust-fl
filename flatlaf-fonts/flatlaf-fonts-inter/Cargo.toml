@@ -1,0 +1,12 @@
+[package]
+name = "flatlaf-fonts-inter"
+description = "Inter fonts for FlatLaf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flatlaf.workspace = true
+
+[lints]
+workspace = true

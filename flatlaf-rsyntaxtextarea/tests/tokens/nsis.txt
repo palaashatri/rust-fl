@@ -1,0 +1,116 @@
+#
+''
+'hi'
+'""'
+'$'escaped single quote'
+Invalid char literal: 
+# Hello world
+; Hello world
+# Hello world https://www.sas.com
+; Hello world https://www.sas.com
+https://www.sas.com
+0x1 0xf 0x333333333333 0X1 0Xf 0X33333333333 0xF 0XF 
+0x1 0xf 0x333333333333 0X1 0Xf 0X33333333333 0xF 0XF
+ +
+Invalid hex literal: 
+Not a whitespace token: 
+ 
+abort
+call
+clearerrors
+goto
+ifabort
+iferrors
+iffileexists
+ifrebootflag
+intcmp
+intcmpu
+iswindow
+messagebox
+reboot
+return
+quit
+seterrors
+strcmp
+strcmps
+function functionend section sectionend subsection subsectionend
+ !ifdef !ifndef !if !else !endif !macro !macroend
+ +
+Not a keyword: 
+Not a whitespace token: 
+ 
+/* Hello world */
+/* Hello world unterminated
+/**/
+continued from a previous line */
+continued from a previous line unterminated
+/* Hello world https://www.sas.com */
+https://www.sas.com
+ */
++ - <= ^ ++ < * >= % -- > / != ? >> ! & == : >> ~ | &&
+= -= *= /= |= &= ^= += %= <<= >>=
+ 
+ +
+Not an operator: 
+Not a whitespace token: 
+ 
+Not a single space: 
+( ) [ ] { }
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+""
+"hi"
+"$\"escaped double quote"
+Not a string: 
+sectiongetsizeMB_DEFBUTTON2@a&x.y]\?>Bar_1
+/* Hello world https://www.f !if !else !endif !macro !macroend
+<a href="x">|readregstrdetailsbuttontext$>%<%http://www.x.com/a?b=c{foogetfiletime*
+re
+'""getfullpathname'""'
+<a href="x">'''messageboxsectiongetinsttypesallIDABORT)"""<%readinistr
+<a href="x">getlabeladdressSW_SHOWMAXIMIZED
+
+ clearerrors+
+deleteregkeysetbrandingimageMB_ICONSTOPlogtexthttp://www.x.com/a?b=c'''\"
+clearerrors
+Not a kexpandenvstrings
+CUR
+allowskipfilesfindfirst
+$4#
+; Hello world https://www.sas
+0x1 0xf 0x333333333333 0X1 0Xfilewrite
+; Hello world https://www.sas.writeregstr; Hello world https://www.sas.com
+~https://a.orgexpandenvstrings/*!undefinsttypegettext]]>/** [<![CDATA[<%?\"<![CDATA[
+; Hello world single space: 
+:+=!=silent
+0x1Fsectionsetinsttypes
+CUR}}copyfiles\"<!DOCTYPE html>FILE_ATTRIBUTE_HIDDENaexecwaitHKLM\n</script>`
+filereadbytevidescriptiontryfindnext
+</b> readregdword MB_ICONQUESTION
+ current +
+cleaSW_SHOWNORMALrs
+Not a keyword:
+clearerro+=s
+!verboseallowrootdirinstallcustom"uninstConfirm---expandenvstrings#
+Not a world https://www.sas.com */
+Not a single spacfilereadpace: 
+%>IDOKxpstyle
+$TEMP MB_OKCANCEL deleteinistr requestexecutionlevel TEMPORARY MB_OKCANCEL FILE_ATTRIBUTE_TEMPORARY F1
+.---TODO\[b]ifabortIDCANCEL!verbose#insttypesettext	*<?phpfileread
+uninstallcaption\<script>09$1[<!--
+<!--=!echoa%><~=
+intcmpmessageboxntcmp
+findnext setdatablockoptimize ifrebootflag
+Not a string:vilegalcopyrightsng: 
+$SYSDIR
+foo
+IDRETRY]]>+=(x.yBar_1(1.5e3
+/
+Not a stpage
+Not an operaTODO operator: 
+oto
+$5
+# Hello world https://www.sas.comliteral: 
+in

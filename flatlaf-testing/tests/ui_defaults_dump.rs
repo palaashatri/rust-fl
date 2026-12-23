@@ -1,12 +1,13 @@
 //! Compares all UI defaults of the core themes with the dumps of the Java version.
 
-use flatlaf::laf::system_properties;
 use flatlaf::laf::themes::*;
 use flatlaf::laf::LookAndFeel;
 use flatlaf::ui_manager as uim;
 use flatlaf::util::system_info::{self, Platform};
 use flatlaf::FlatLaf;
 use flatlaf_testing::dump::{self, Dump};
+use flatlaf_testing::test_laf::FlatTestLaf;
+use flatlaf_testing::tools::ui_defaults_dump;
 use std::sync::Mutex;
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -19,21 +20,8 @@ macro_rules! dump_file {
 
 fn check(name: &str, laf: FlatLaf, dump: &Dump, platform: Platform) {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    system_info::set_platform_override(Some(platform));
-    for f in ["Segoe UI", "Segoe UI Light", "Segoe UI Semibold", "Helvetica Neue", "Consolas", "Menlo", "Monaco", "Liberation Sans", "Ubuntu Medium", "Ubuntu Light", "HelveticaNeue-Medium", "HelveticaNeue-Thin"] {
-        flatlaf::fonts::add_virtual_family(f);
-    }
-    // upstream Linux dumps were created on GNOME with "Liberation Sans 11" (11pt = 15px at 96dpi)
-    if platform == Platform::Linux {
-        system_info::set_desktop_override(Some(system_info::Desktop::Gnome));
-        std::env::set_var("FLATLAF_GTK_FONT_NAME", "Liberation Sans 11");
-    }
-    // dumps contain unscaled values
-    system_properties::set(system_properties::UI_SCALE, "1x");
-    flatlaf_swingx::install();
-    flatlaf_jide_oss::install();
-    flatlaf::laf::resources::set_locale(Some("en"));
-    flatlaf::util::ui_scale::reset_for_tests();
+    // result must not depend on fonts of the computer
+    ui_defaults_dump::prepare(platform);
 
     uim::reset();
     let defaults = laf.get_defaults();
@@ -92,4 +80,9 @@ fn light_mac() {
 fn dark_mac() {
     let base = dump::parse(dump_file!("FlatDarkLaf_1.8.0"));
     check("dark_mac", FlatDarkLaf::new(), &dump::apply_diff(&base, dump_file!("FlatDarkLaf_1.8.0-mac")), Platform::MacOS);
+}
+#[test]
+fn test_laf() {
+    FlatTestLaf::install_addons();
+    check("test", FlatTestLaf::new(), &dump::parse(dump_file!("FlatTestLaf_1.8.0")), Platform::Windows);
 }

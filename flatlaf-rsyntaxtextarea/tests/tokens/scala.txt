@@ -1,0 +1,174 @@
+catch
+3e-7f 3e-7F 3e-7d 3e-7D 3.e-7f 3.e-7F 3.e-7d 3.e-7D 3.0e-7f 3.0e-7F 3.0e-7d 3.0e-7D .111e-7f .111e-7F .111e-7d .111e-7D 
+'\111'
+object
+public class ExampleCode {
+3e7f 3e7F 3e7d 3e7D 3.e7f 3.e7F 3.e7d 3.e7D 3.0e7f 3.0e7F 3.0e7d 3.0e7D .111e7f .111e7F .111e7d .111e7D 
+ +
+ +
+implicit
+    */
+package com.mycompany.demo;
+      // Very important work gets done here.
+      example.doWork();
+      this.value = value;
+lazy
+'\t'
+}
+ */
+3.0 4.2 3.0 4.2 .111 
+   private int value;
+new
+'\33'
+   public static void main(String[] args) {
+/**/
+import
+ * http://www.example.com
+   public ExampleCode(int value) {
+/* Hello world unterminated
+'\1'
+// Hello world https://www.sas.com
+super
+'\22'
+return
+
+
+'\11'
+match
+def
+'\f'
+0x1
+this
+continued from a previous line unterminated
+Not a single space: 
+'\r'
+( ) [ ] { }
+'\u00fe'
+abstract
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+// Hello world
+null
+'\222'
+ 
+continued from a previous line */
+package
+extends
+   }
+else
+sealed
+3f 3F 3d 3D 3.f 3.F 3.d 3.D 3.0f 3.0F 3.0d 3.0D .111f .111F .111d .111D 
+"\u00fe"
+    * Creates a new <code>ExampleCode</code>.
+'\u00FE'
+yield
+Not a whitespace token: 
+"hi"
+'\333'
+  ontinued from a previous line */
+/* Hello w
+class if
+/*yieldcase
+catc--}}ch
+'\rdef'\r'
+%>'def0x1Fprotectedreturnfor"""
+abstract {{!-- 日本
+import
+😀 do <?php != sealed return catch lazy
+]]>
+12</style>new~%<script>catch?protectedyield]]>
+
+aTODO`
+*@a
+'rld unterminated
+new
+TODO--}}a{val
+</b>^*/Bar_1sealed]]>-->package\ncase*=<style></script>
+"0x1F%true}}</b>if	else=
+
+=<!--match)classimplicit
+http://www.x.com/a?b=c\"?implicit</script>
+new\b'
+/example.com
+implicit---{{!--''']日本returndef
+implici1.5ft
+  ==  *
+3.0 4.2 3.0 4e;
+false%>?--type`privatesuperprivate  <a href="x">
+ht-7d .111e-7D 
+3e7f 3e7F 3e7d 3e7D 3.e7f 3.e7F 3.e7d 3.e7D 3.0e7f 3.0e7F 3.0e7d 3.0e7D .111e7f .111e7F .111e7d .1TODOd .111e7D 
+ 
+Not a whitespace t'
+true
+0x
+t a single space: 
+false"\""
+'\111'true11'
+</b>--package'''	</style>😀/*var@ado<%\n12
+? *
+<style><?php$<!--
+abstract
+'
+matccaseatch
+  \22'
+clclassass
+iffinal09."""extendsrequires.
+   pépublic void doWork() {
+abstract extends override package while </b> \
+-->truepackagetrytypeprivate!=classnull]protected
+   /</style>**
+false---
+---
+   public static void main<script> args) {
+0x1
+protected<?php)abstracta
+x.y lazy this case if
+null'\n'
+==/
+$
+,
+\?extendsnew;
+'\\'\33'
+nullsuperwhilefor
+/* Hello world un
+"///newforwithimport
+while/** casenullfalse]]>{1.5f""null//
+type while $ object ]]> \" protected
+--}}<a href="x">return-\"do)final|TODO日本
+0x33privatex333333
+    ckage
+
+[\n}{{!--nullreturn}}extendsnull
+yield override
+/*privateval!=^catchforSome%class
+matchwith
+"[/b]"
+--}}overridefalsepackage$https://a.org*
+tra<a href="x">trait
+'''catch[<![CDATA[
+日本final'/** ":*-->
+package do http://www.x.com/a?b=c 	 while try
+\n ^ class finally while
+3E7f 3E7F 3E7d 3E7D 3.E7f 3.E7F 3.E7d 3.E7D 3.0E7f 3.0E7F 3.0E7d 3.0E7D .111E7f .111E7F .111x.y7d 3E7D 3.E7f 3.E7F 3.E7d 3.E7D 3.0E7f 3.0E7F 3.0E7d 3.0E7D .111E7f .111E7F .111E7d .111E7D 
+] with trait null else , while
+case</script>[?>http://www.x.com/a?b=c
+'\n'1.5e3\n'
+lazy)do<b>returnwhile
+"\"private\""
+try
+caf .111F .111d .111D 
+'''+=|*/
+imporforSome
+implici[
+if\n<style>finallazy😀<%ifelse{{a|<?php
+trait<!DOCTYPE html>--protected>
+abstract yield var lazy
+3.0 4.2 3.0 4.2 .111new.111 
+case
+implitraitmplicit
+if}}privateobjectpackagerequires  //
+override ---
+val @a
+true&amp;<!--catchif\"/null	Bar_1<!--
+(</style>0x1Fwith"var0x1F
+'\
+'''\forSome{{!--sealedcatchobjectwhile//==overridex.y

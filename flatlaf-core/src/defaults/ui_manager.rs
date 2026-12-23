@@ -133,12 +133,15 @@ pub fn contains_key(key: &str) -> bool {
 }
 
 fn raw(key: &str) -> Option<(Value, bool)> {
-    with(|s| {
-        for (_, g) in s.getters.iter().rev() {
-            if let Some(v) = g(key) {
-                return Some((v, false));
-            }
+    // getters may use the UI manager
+    let count = with(|s| s.getters.len());
+    for i in (0..count).rev() {
+        let getter = with(|s| s.getters.get(i).map(|(_, g)| g.clone()));
+        if let Some(v) = getter.and_then(|g| g(key)) {
+            return Some((v, false));
         }
+    }
+    with(|s| {
         if let Some(v) = s.user_defaults.get_raw(key) {
             return Some((v.clone(), true));
         }
@@ -219,6 +222,7 @@ pub fn create_active_value(active: &ActiveValue) -> Value {
         ActiveValue::ScaledFloat(v) => Value::Float(ui_scale::scale_f(*v)),
         ActiveValue::ScaledInsets(v) => Value::Insets(ui_scale::scale_insets(*v)),
         ActiveValue::ScaledDimension(v) => Value::Dimension(ui_scale::scale_dimension(*v)),
+        ActiveValue::Fn(f) => (f.0)(),
         ActiveValue::UserScaleFactor => Value::Float(ui_scale::user_scale_factor()),
     }
 }
@@ -299,6 +303,9 @@ pub fn remove_property_change_listener(id: u64) {
 }
 
 fn fire(prop: &str, old: &Value, new: &Value) {
+    if (prop == "defaultFont" || prop == "Label.font") && old != new {
+        crate::util::ui_scale::font_changed();
+    }
     let listeners: Vec<ChangeListener> = with(|s| s.listeners.iter().map(|(_, l)| l.clone()).collect());
     for l in listeners {
         l(prop, old, new);

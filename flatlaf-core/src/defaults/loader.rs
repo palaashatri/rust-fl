@@ -174,6 +174,8 @@ impl PrefixFilter {
 pub struct LoadRequest<'a> {
     /// Simple class names in load order (e.g. `["FlatLaf", "FlatLightLaf"]`).
     pub laf_classes: &'a [String],
+    /// Properties of classes that are not included in FlatLaf.
+    pub class_properties: &'a [(String, String)],
     pub dark: bool,
     /// Additional properties applied by IntelliJ themes.
     pub intellij_themes_hook: Option<&'a dyn Fn(&mut Properties)>,
@@ -191,7 +193,8 @@ pub fn load_defaults_from_properties(req: &LoadRequest<'_>, defaults: &mut UIDef
 
     // core properties files
     for laf_class in req.laf_classes {
-        if let Some(text) = crate::laf::resources::core_properties(laf_class) {
+        let own = req.class_properties.iter().find(|(c, _)| c == laf_class).map(|(_, text)| text.as_str());
+        if let Some(text) = own.or_else(|| crate::laf::resources::core_properties(laf_class)) {
             filter.load(&mut properties, text);
         }
     }

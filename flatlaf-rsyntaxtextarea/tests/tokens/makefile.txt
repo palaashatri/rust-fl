@@ -1,0 +1,123 @@
+endif
+join
+`foobar`
+build:
+sort
+'a'
+'unclosed with \' an escaped single quote
+77777
+build.all
+clean
+'\b'
+'\11'
+'\u00FE'
+'\22'
+build-all:
+shell
+ifeq
+=
+clean:
+findstring
+wildcard
+build
+filter
+ifdef
+build_all
+"hi"
+build_all:
+word
+dir
+endef
+'\1'
+'\111'
+'\u00fe'
+'\333'
+'\t'
+notdir
+'\33'
+foreach
+suffix
+basename
+0
+'a
+build-all
++=
+#
+origin
+build.all:
+addprefix
+"\""
+firstword
+'another unclosed char literal
+""
+'\n'
+else
+addsuffix
+"unclosed string literal
+"\u00fe"
+"unclosed \" with an escaped double quote
+filter-out
+'\f'
+`a`
+'\r'
+# Hello world
+pathsubst
+ifndef
+?=
+?wildcard
+i//fndef
+<'\1'
+build
+--}}ach
+endif endif strip foreach filter firstword # basename
+'a
+`\]#foo[/b]addprefix<?php\nsort
+fooendef@a|]$<!DOCTYPE html>${
+`%obar`
+bun
+w)d
+# Hello worldstripld
+epathsubst
+a<a href="x">endifdefine
+word${addprefixaddprefixbasenamenotdir
+origin $ suffix ` -->
+'ld-all:
+)
+$/*	ifeq
+a
+basenameTODO
+\333'
+33'
+---
+endif<%\n[/b]http://www.x.com/a?b=c
+word==s
+wildcard define basename </script>
+<!DOCTYPE html>
+`a`3'
+word notdir & ^ ;
+foreach ) dir
+en<?phpndif
+basenamenotdir$endif}
+joinx.y%>&amp;
+---else--else09endefsortfindstring}%""sortwildcardsort
+&amp; \ \ endif {{!-- ifdef #
+buil33'
+build_==_all
+$#filter-outsuffixfoojoin^origin':{{!--x.y<!--
+![é--}}ifneq[/b]ifeq:>\nhttps://a.orgfilteraddsuffix
+fo😀oreach
+d:
+'another unwords char literal
+ifndef#&
+ifneq define &amp; ?
+build0
+iwildcardndef
+'\00fe'
+77
+'\'
+ifdefifndefshell---%
+words1.5e3+="""
+'''''
+a'<<style>[b]""<style>~
+ifneq//ifneq
+"unclosed \" with an esca(" with an escaped double quote
