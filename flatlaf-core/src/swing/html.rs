@@ -40,7 +40,8 @@ pub struct Element {
 }
 
 impl Element {
-    fn attr(&self, name: &str) -> Option<&str> {
+    /// Value of the attribute with the given name in lower case.
+    pub fn attr(&self, name: &str) -> Option<&str> {
         self.attrs.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
     }
 }
@@ -548,7 +549,8 @@ fn parse_size(v: &str) -> Option<Length> {
 }
 
 /// Parses `#rrggbb`, `#rgb`, `rgb(r,g,b)` and color names.
-fn parse_color(v: &str) -> Option<Color> {
+/// Parses an HTML color: a name, or hexadecimal or `rgb()` code.
+pub fn parse_color(v: &str) -> Option<Color> {
     let v = v.trim().to_ascii_lowercase();
     let hex = |h: &str| match h.len() {
         3 => u32::from_str_radix(&h.chars().flat_map(|c| [c, c]).collect::<String>(), 16).ok(),
@@ -1129,7 +1131,8 @@ pub fn register_image(name: &str, image: Image) {
     VIEWS.with(|v| v.borrow_mut().clear());
 }
 
-fn load_image(src: &str) -> Option<Image> {
+/// Returns an image that was registered with [`register_image`], or loads it from a PNG file.
+pub fn load_image(src: &str) -> Option<Image> {
     IMAGES.with(|i| i.borrow().get(src).cloned()).or_else(|| Image::load_png(src.strip_prefix("file://").or_else(|| src.strip_prefix("file:")).unwrap_or(src)))
 }
 

@@ -25,8 +25,10 @@ mod date_picker;
 mod date_selection;
 mod dialog;
 mod combo_box;
+mod editor_pane;
 pub mod eye_dropper;
 mod frame;
+mod html_document;
 pub mod number_format;
 pub mod effects;
 pub mod error_pane;
@@ -92,6 +94,7 @@ pub use multi_thumb::{JXMultiThumbSlider, MultiThumbModel, Thumb, ThumbDataEvent
 pub use error_pane::JXErrorPane;
 pub use login_pane::{JXLoginPane, LoginStatus, SaveMode};
 pub use combo_box::JXComboBox;
+pub use editor_pane::JXEditorPane;
 pub use eye_dropper::eye_dropper_panel;
 pub use frame::{JXFrame, JXRootPane, StartPosition};
 pub use number_format::{NumberType, StrictNumberFormatter};

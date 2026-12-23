@@ -1009,3 +1009,146 @@ fn eye_dropper() {
 fn image_of(c: Component) -> Image {
     Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap()
 }
+
+/// Body of an HTML text without line breaks between blocks.
+fn body(p: &JXEditorPane) -> String {
+    let t = p.text();
+    let a = t.find("<body>\n").unwrap() + 7;
+    t[a..t.find("  </body>").unwrap()].trim_end().replace(">\n", ">")
+}
+
+#[test]
+fn editor_pane_html() {
+    setup();
+    let html = |s: &str| body(&JXEditorPane::new("text/html", s));
+    // unchanged
+    for s in [
+        "<p>one <b>two</b></p><p align=\"center\">three<br>four</p><h2>H &lt;<i>x</i></h2><pre>a  b\nc</pre>",
+        "<ul><li>a</li><li>b<ol><li>c</li><li></li></ol></li><li>d</li></ul><p>x</p>",
+        "<div>one</div><hr><div>two<br><br><u>three</u></div>",
+        "a <a href=\"http://x?a&amp;b\">link</a> <span style=\"color: #ff0000; font-size: 18px\">red</span><code>c</code><sup>2</sup>",
+        "<blockquote><p>q</p></blockquote>",
+        "<p>i <img src=\"none.png\" alt=\"n\"> j</p>",
+    ] {
+        assert_eq!(html(s), s);
+    }
+    // like in Java
+    assert_eq!(
+        html("<ul><li>a<li>b</ul><ol><li>x</ol>one<br>two<hr>three &amp; <a href='http://x'>link</a><font color=red size=5>f</font><h2>H</h2>"),
+        "<ul><li>a</li><li>b</li></ul><ol><li>x</li></ol><div>one<br>two</div><hr><div>three &amp; <a href=\"http://x\">link</a><span style=\"color: #ff0000; font-size: 18px\">f</span></div><h2>H</h2>"
+    );
+    assert_eq!(html("<head><title>t</title></head>  <p>  a\n b  </p> <p></p>\n<div align=right>c</div>"), "<p>a b</p><p></p><div align=\"right\">c</div>");
+    assert_eq!(html("<table><tr><td>a<td>b<tr><td>c</table>"), "a\tb<br>c");
+    assert_eq!((html(""), html("x")), (String::new(), "x".into()));
+}
+
+#[test]
+fn editor_pane_commands() {
+    setup();
+    const TEXT: &str = "<p>one two</p><p>three</p>";
+    let run = |from: usize, to: usize, command: &str| {
+        let p = JXEditorPane::new("text/html", TEXT);
+        // positions in Java start at 1
+        p.component().select(from - 1, to - 1);
+        assert!(p.do_command(command), "{command}");
+        let r = body(&p);
+        p.do_command("undo");
+        assert_eq!(body(&p), TEXT, "undo {command}");
+        p.do_command("redo");
+        assert_eq!(body(&p), r, "redo {command}");
+        r
+    };
+    for (c, expected) in [
+        ("font-bold", "<p>one <b>two</b></p><p>three</p>"),
+        ("font-italic", "<p>one <i>two</i></p><p>three</p>"),
+        ("font-underline", "<p>one <u>two</u></p><p>three</p>"),
+        ("center-justify", "<p align=\"center\">one two</p><p>three</p>"),
+        ("right-justify", "<p align=\"right\">one two</p><p>three</p>"),
+        ("InsertOrderedList", "<p>one </p><ol><li></li></ol><p>two</p><p>three</p>"),
+        ("InsertUnorderedListItem", "<p>one </p><ul><li></li></ul><p>two</p><p>three</p>"),
+        ("InsertPre", "<p>one </p><pre></pre><p>two</p><p>three</p>"),
+        ("InsertHR", "<p>one </p><hr><p>two</p><p>three</p>"),
+        ("cut", "<p>one </p><p>three</p>"),
+    ] {
+        assert_eq!(run(5, 8, c), expected, "{c}");
+    }
+    assert_eq!(run(3, 12, "center-justify"), "<p align=\"center\">one two</p><p align=\"center\">three</p>");
+
+    let p = JXEditorPane::new("text/html", TEXT);
+    p.component().select(4, 7);
+    p.do_command("font-bold");
+    p.do_command("font-bold");
+    assert_eq!(body(&p), TEXT);
+    p.component().select(2, 11);
+    p.do_command("font-bold");
+    assert_eq!(body(&p), "<p>on<b>e two</b></p><p><b>thr</b>ee</p>");
+
+    let commands = p.commands();
+    assert!(commands.len() == 88 && commands.contains(&"InsertHR") && p.has_command("cut") && !p.has_command("xyz") && !p.do_command("xyz"));
+    let p = JXEditorPane::new("text/plain", "line");
+    assert_eq!((p.commands().len(), p.has_command("font-bold")), (64, false));
+    p.component().set_caret_position(4);
+    p.component().replace_selection("x\ny");
+    assert_eq!(p.text(), "linex\ny");
+    p.do_command("undo");
+    assert_eq!(p.text(), "line");
+}
+
+#[test]
+fn editor_pane_paragraphs() {
+    use flatlaf::swing::input;
+    use flatlaf::ui::component::ListenerKind;
+    use flatlaf::ui::event::*;
+    setup();
+    let p = JXEditorPane::new("text/html", "<p>one two</p><p>three</p>");
+    let s = p.paragraph_selector();
+    assert_eq!((s.combo_len(), s.selected_item().as_str()), (8, Some("p")));
+    let choose = |i: usize| {
+        s.set_selected_index(Some(i));
+        s.fire(ListenerKind::Action);
+    };
+    p.component().set_caret_position(2);
+    choose(1);
+    assert_eq!(body(&p), "<h1>one two</h1><p>three</p>");
+    p.component().set_caret_position(9);
+    assert_eq!(s.selected_item().as_str(), Some("p"));
+    p.component().set_caret_position(2);
+    assert_eq!(s.selected_item().as_str(), Some("h1"));
+    p.component().select(2, 11);
+    choose(7);
+    assert_eq!(body(&p), "<pre>one two</pre><pre>three</pre>");
+
+    // enter key
+    let w = flatlaf::swing::window::frame("");
+    flatlaf::swing::window::content_pane(w).add(p.component());
+    w.set_size(400, 300);
+    flatlaf::swing::window::show(w);
+    p.component().request_focus();
+    let enter = || {
+        let e = KeyEvent { kind: KeyEventKind::Pressed, key: "ENTER".into(), ch: None, modifiers: 0, consumed: false };
+        assert!(input::key_event(w, &e));
+    };
+    p.component().set_caret_position(3);
+    enter();
+    assert_eq!(body(&p), "<pre>one\n two</pre><pre>three</pre>");
+    p.set_text("<h1>H</h1>");
+    p.component().set_caret_position(1);
+    enter();
+    assert_eq!((body(&p).as_str(), p.paragraph_tag()), ("<h1>H</h1><p></p>", "p"));
+    p.set_text("<ul><li>a</li></ul>");
+    p.component().set_caret_position(1);
+    enter();
+    p.component().replace_selection("b");
+    assert_eq!(body(&p), "<ul><li>a</li><li>b</li></ul>");
+    enter();
+    enter();
+    assert_eq!(body(&p), "<ul><li>a</li><li>b</li></ul><div></div>");
+
+    // find
+    let a = p.searchable().search(Some(&regex::Regex::new("b").unwrap()), None, false);
+    assert_eq!((a, p.component().selected_text().as_deref()), (Some(2), Some("b")));
+
+    p.set_text("<h1>Heading 1</h1><h2>Heading 2</h2><p>Text with <b>bold</b>, <i>italic</i> and <a href='x'>link</a>.</p><ul><li>item</li><li>item with a long text that is wrapped at the end of the line<ol><li>one</li><li>two</li></ol></li></ul><hr><pre>mono\n  spaced</pre><p align=center>center</p>");
+    p.component().set_caret_visible(false);
+    shot("editor", &image(p.component(), 330, 360));
+}

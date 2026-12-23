@@ -80,6 +80,42 @@ pub enum Align {
     Right,
 }
 
+/// Meaning of a paragraph, which determines its font.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ParagraphKind {
+    #[default]
+    Normal,
+    /// Heading with level 1 to 6.
+    Heading(u8),
+    /// Text in a monospaced font.
+    Preformatted,
+    /// Horizontal line, if the paragraph is empty.
+    Rule,
+}
+
+impl ParagraphKind {
+    /// Font for paragraphs of this kind derived from the font of the component.
+    pub fn font(self, base: &Font) -> Font {
+        match self {
+            ParagraphKind::Heading(level) => {
+                const FACTORS: [f32; 6] = [2.0, 1.5, 1.17, 1.0, 0.83, 0.67];
+                let f = FACTORS[(level.clamp(1, 6) - 1) as usize];
+                base.derive_style(base.style() | Font::BOLD).derive_size((base.size2d() * f).round())
+            }
+            ParagraphKind::Preformatted => Font::new(Font::MONOSPACED, base.style(), base.size2d()),
+            _ => base.clone(),
+        }
+    }
+}
+
+/// Marker in front of a paragraph.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListMarker {
+    Bullet,
+    /// The number of the paragraph in the list.
+    Number,
+}
+
 /// Paragraph attributes of styled documents.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ParagraphStyle {
@@ -89,6 +125,9 @@ pub struct ParagraphStyle {
     pub first_line_indent: f32,
     pub space_above: f32,
     pub space_below: f32,
+    pub kind: ParagraphKind,
+    /// Painted in the left indent.
+    pub marker: Option<ListMarker>,
 }
 
 /// Change of a document: `removed` chars at `offset` were replaced by `inserted` chars.
@@ -104,19 +143,29 @@ pub type DocumentListener = Rc<dyn Fn(&DocumentEvent)>;
 pub type DocumentFilter = Rc<dyn Fn(&Document, usize, usize, &str) -> Option<String>>;
 
 type Runs = Vec<(usize, CharStyle)>;
+type Paragraphs = Vec<(usize, ParagraphStyle)>;
 
+/// Text and styles before and after a change. The text is the same if only styles were changed.
 struct Edit {
     offset: usize,
     removed: Vec<char>,
     removed_runs: Runs,
     inserted: Vec<char>,
     inserted_runs: Runs,
+    old_paragraphs: Paragraphs,
+    new_paragraphs: Paragraphs,
+    style_only: bool,
+    /// edits with the same number are undone together
+    group: u64,
 }
 
 #[derive(Default)]
 struct Undo {
     enabled: bool,
     active: bool,
+    /// number of the current group; zero if edits are not grouped
+    group: u64,
+    last_group: u64,
     done: Vec<Edit>,
     undone: Vec<Edit>,
 }
@@ -128,7 +177,7 @@ pub struct Document {
     /// style runs (length, style); empty for plain documents
     runs: RefCell<Runs>,
     /// style of the paragraph starting at an offset
-    paragraphs: RefCell<Vec<(usize, ParagraphStyle)>>,
+    paragraphs: RefCell<Paragraphs>,
     styled: Cell<bool>,
     version: Cell<u64>,
     single_line: Cell<bool>,
@@ -247,6 +296,11 @@ impl Document {
     }
 
     fn apply(&self, offset: usize, removed: usize, inserted: &[char], runs: Option<Runs>) -> Edit {
+        let old_paragraphs = self.paragraphs.borrow().clone();
+        // whether the paragraphs before the end of the removed text are removed completely
+        let whole = removed > 0 && self.line_at(offset).0 == offset && self.char_at(offset + removed - 1) == Some('\n');
+        // attributes for new paragraphs
+        let split = self.styled.get().then(|| self.paragraph_style(self.line_at(offset).0));
         let old: Vec<char> = self.text.borrow_mut().splice(offset..offset + removed, inserted.iter().copied()).collect();
         let mut old_runs = Vec::new();
         let mut new_runs = Vec::new();
@@ -264,14 +318,30 @@ impl Document {
             merge_runs(&mut r);
             // move paragraph styles
             let mut ps = self.paragraphs.borrow_mut();
-            ps.retain(|p| p.0 <= offset || p.0 >= offset + removed);
+            if removed > 0 {
+                // if paragraphs are joined, the attributes of the first one are used
+                ps.retain(|p| if whole { p.0 < offset || p.0 >= offset + removed } else { p.0 <= offset || p.0 > offset + removed });
+            }
             for p in ps.iter_mut() {
-                if p.0 > offset {
+                if whole && inserted.is_empty() && p.0 == offset + removed {
+                    p.0 = offset;
+                } else if p.0 > offset {
                     p.0 = p.0 - removed + inserted.len();
                 }
             }
+            // new paragraphs have the attributes of the split one; there is only one rule
+            let mut new = split.unwrap_or_default();
+            if new.kind == ParagraphKind::Rule {
+                new.kind = ParagraphKind::Normal;
+            }
+            for (i, _) in inserted.iter().enumerate().filter(|(_, c)| **c == '\n') {
+                let start = offset + i + 1;
+                if new != ParagraphStyle::default() && !ps.iter().any(|p| p.0 == start) {
+                    ps.push((start, new));
+                }
+            }
         }
-        Edit { offset, removed: old, removed_runs: old_runs, inserted: inserted.to_vec(), inserted_runs: new_runs }
+        Edit { offset, removed: old, removed_runs: old_runs, inserted: inserted.to_vec(), inserted_runs: new_runs, old_paragraphs, new_paragraphs: self.paragraphs.borrow().clone(), style_only: false, group: 0 }
     }
 
     fn replace_impl(&self, offset: usize, removed: usize, text: &str, runs: Option<Runs>) -> bool {
@@ -299,15 +369,17 @@ impl Document {
             if u.enabled && !u.active {
                 u.undone.clear();
                 // merge typed chars into one edit
-                let merge = u.done.last().is_some_and(|l| {
-                    removed == 0 && l.removed.is_empty() && ins.len() == 1 && ins[0] != '\n' && l.offset + l.inserted.len() == offset && l.inserted.last().is_some_and(|c| c.is_whitespace() || !ins[0].is_whitespace())
+                let merge = u.group == 0 && u.done.last().is_some_and(|l| {
+                    !l.style_only && removed == 0 && l.removed.is_empty() && ins.len() == 1 && ins[0] != '\n' && l.offset + l.inserted.len() == offset && l.inserted.last().is_some_and(|c| c.is_whitespace() || !ins[0].is_whitespace())
                 });
                 if merge {
                     let l = u.done.last_mut().unwrap();
                     l.inserted.extend(edit.inserted);
                     l.inserted_runs.extend(edit.inserted_runs);
+                    l.new_paragraphs = edit.new_paragraphs;
                 } else {
-                    u.done.push(edit);
+                    let group = u.group;
+                    u.done.push(Edit { group, ..edit });
                 }
             }
         }
@@ -352,7 +424,7 @@ impl Document {
     pub fn set_character_style(&self, offset: usize, len: usize, f: impl Fn(&mut CharStyle)) {
         self.styled.set(true);
         self.ensure_runs();
-        {
+        self.record_style_edit(offset, len, || {
             let mut r = self.runs.borrow_mut();
             let a = split_runs(&mut r, offset);
             let b = split_runs(&mut r, offset + len);
@@ -360,28 +432,47 @@ impl Document {
                 f(&mut x.1);
             }
             merge_runs(&mut r);
-        }
+        });
         self.fire(DocumentEvent { offset, removed: 0, inserted: 0 });
+    }
+    /// Changes styles so that they can be undone.
+    fn record_style_edit(&self, offset: usize, len: usize, change: impl FnOnce()) {
+        let (enabled, group) = {
+            let u = self.undo.borrow();
+            (u.enabled && !u.active, u.group)
+        };
+        if !enabled {
+            return change();
+        }
+        let runs = || self.style_runs(offset, offset + len).into_iter().map(|(a, b, s)| (b - a, s)).collect::<Runs>();
+        let (removed_runs, old_paragraphs) = (runs(), self.paragraphs.borrow().clone());
+        change();
+        let edit = Edit { offset, removed: vec![], removed_runs, inserted: vec![], inserted_runs: runs(), old_paragraphs, new_paragraphs: self.paragraphs.borrow().clone(), style_only: true, group };
+        let mut u = self.undo.borrow_mut();
+        u.undone.clear();
+        u.done.push(edit);
     }
     /// Modifies the attributes of all paragraphs that intersect the range.
     pub fn set_paragraph_style(&self, offset: usize, len: usize, f: impl Fn(&mut ParagraphStyle)) {
         self.styled.set(true);
         self.ensure_runs();
-        let mut o = self.line_at(offset).0;
-        loop {
-            let mut st = self.paragraph_style(o);
-            f(&mut st);
-            {
-                let mut ps = self.paragraphs.borrow_mut();
-                ps.retain(|p| p.0 != o);
-                ps.push((o, st));
+        self.record_style_edit(offset, 0, || {
+            let mut o = self.line_at(offset).0;
+            loop {
+                let mut st = self.paragraph_style(o);
+                f(&mut st);
+                {
+                    let mut ps = self.paragraphs.borrow_mut();
+                    ps.retain(|p| p.0 != o);
+                    ps.push((o, st));
+                }
+                let e = self.line_at(o).1;
+                if e >= offset + len || e >= self.len() {
+                    break;
+                }
+                o = e + 1;
             }
-            let e = self.line_at(o).1;
-            if e >= offset + len || e >= self.len() {
-                break;
-            }
-            o = e + 1;
-        }
+        });
         self.fire(DocumentEvent { offset, removed: 0, inserted: 0 });
     }
     /// Attributes of the paragraph that starts at the offset.
@@ -473,35 +564,67 @@ impl Document {
         f();
         self.undo.borrow_mut().active = old;
     }
+    /// Runs a function that changes the document several times; the changes are undone together.
+    pub fn as_one_edit<R>(&self, f: impl FnOnce() -> R) -> R {
+        let old = {
+            let mut u = self.undo.borrow_mut();
+            let old = u.group;
+            if old == 0 {
+                u.last_group += 1;
+                u.group = u.last_group;
+            }
+            old
+        };
+        let r = f();
+        self.undo.borrow_mut().group = old;
+        r
+    }
     pub fn can_undo(&self) -> bool {
         !self.undo.borrow().done.is_empty()
     }
     pub fn can_redo(&self) -> bool {
         !self.undo.borrow().undone.is_empty()
     }
-    /// Reverts the last edit; returns the new caret position.
+    /// Reverts the last edit; returns the new caret position. This is the end of the changed
+    /// text, or `None` if there is nothing to undo or only styles were changed.
     pub fn undo(&self) -> Option<usize> {
-        let e = self.undo.borrow_mut().done.pop()?;
-        self.undo.borrow_mut().active = true;
-        self.apply(e.offset, e.inserted.len(), &e.removed, Some(e.removed_runs.clone()));
-        self.fire(DocumentEvent { offset: e.offset, removed: e.inserted.len(), inserted: e.removed.len() });
-        let pos = e.offset + e.removed.len();
-        let mut u = self.undo.borrow_mut();
-        u.active = false;
-        u.undone.push(e);
-        Some(pos)
+        self.undo_or_redo(true)
     }
-    /// Repeats the last undone edit; returns the new caret position.
+    /// Repeats the last undone edit; returns the new caret position like [`undo`](Self::undo).
     pub fn redo(&self) -> Option<usize> {
-        let e = self.undo.borrow_mut().undone.pop()?;
-        self.undo.borrow_mut().active = true;
-        self.apply(e.offset, e.removed.len(), &e.inserted, Some(e.inserted_runs.clone()));
-        self.fire(DocumentEvent { offset: e.offset, removed: e.removed.len(), inserted: e.inserted.len() });
-        let pos = e.offset + e.inserted.len();
-        let mut u = self.undo.borrow_mut();
-        u.active = false;
-        u.done.push(e);
-        Some(pos)
+        self.undo_or_redo(false)
+    }
+    fn undo_or_redo(&self, undo: bool) -> Option<usize> {
+        let mut position = None;
+        let mut group = None;
+        loop {
+            let e = {
+                let mut u = self.undo.borrow_mut();
+                let list = if undo { &mut u.done } else { &mut u.undone };
+                if group.is_some_and(|g| g == 0 || list.last().is_none_or(|e| e.group != g)) {
+                    return position;
+                }
+                list.pop()?
+            };
+            group = Some(e.group);
+            self.undo.borrow_mut().active = true;
+            let (from, to, runs, paragraphs) = if undo { (&e.inserted, &e.removed, &e.removed_runs, &e.old_paragraphs) } else { (&e.removed, &e.inserted, &e.inserted_runs, &e.new_paragraphs) };
+            if e.style_only {
+                let len = runs.iter().map(|r| r.0).sum::<usize>();
+                let mut r = self.runs.borrow_mut();
+                let (a, b) = (split_runs(&mut r, e.offset), split_runs(&mut r, e.offset + len));
+                r.splice(a..b, runs.iter().cloned());
+                merge_runs(&mut r);
+            } else {
+                self.apply(e.offset, from.len(), to, Some(runs.clone()));
+                position = Some(e.offset + to.len());
+            }
+            *self.paragraphs.borrow_mut() = paragraphs.clone();
+            self.fire(DocumentEvent { offset: e.offset, removed: from.len(), inserted: to.len() });
+            let mut u = self.undo.borrow_mut();
+            u.active = false;
+            if undo { u.undone.push(e) } else { u.done.push(e) }
+        }
     }
 }
 
@@ -545,6 +668,56 @@ mod tests {
         d.remove(4, 4);
         let r = d.style_runs(0, d.len());
         assert_eq!((r[0].1, r[1].1), (4, 7));
+    }
+
+    #[test]
+    fn undo_styles() {
+        let d = Document::styled();
+        d.append_styled("one\ntwo\nthree", CharStyle::default());
+        d.set_undo_enabled(true);
+        let before = d.dump();
+        d.set_character_style(1, 5, |s| s.bold = Some(true));
+        let bold = d.dump();
+        d.as_one_edit(|| {
+            d.set_paragraph_style(5, 6, |p| p.kind = ParagraphKind::Heading(1));
+            d.insert(5, "\n");
+            d.remove(0, 1);
+        });
+        let all = d.dump();
+        assert_eq!((d.paragraph_style(3).kind, d.paragraph_style(5).kind), (ParagraphKind::Heading(1), ParagraphKind::Heading(1)));
+        assert_eq!(d.undo(), Some(5));
+        assert_eq!(d.dump(), bold);
+        assert_eq!(d.undo(), None);
+        assert_eq!(d.dump(), before);
+        assert!(!d.can_undo() && d.undo().is_none());
+        d.redo();
+        assert_eq!(d.dump(), bold);
+        assert_eq!(d.redo(), Some(0));
+        assert_eq!((d.dump(), d.can_redo()), (all, false));
+    }
+
+    #[test]
+    fn paragraph_styles_follow_text() {
+        let d = Document::styled();
+        d.append_styled("a\nb\nc", CharStyle::default());
+        d.set_paragraph_style(0, 1, |p| p.align = Align::Center);
+        d.set_paragraph_style(2, 1, |p| p.align = Align::Right);
+        let aligns = || {
+            let mut starts = vec![0];
+            starts.extend(d.text().chars().enumerate().filter(|(_, c)| *c == '\n').map(|(i, _)| i + 1));
+            starts.into_iter().map(|o| d.paragraph_style(o).align).collect::<Vec<_>>()
+        };
+        use Align::*;
+        assert_eq!(aligns(), [Center, Right, Left]);
+        // split
+        d.insert(1, "x\ny");
+        assert_eq!(aligns(), [Center, Center, Right, Left]);
+        // join
+        d.remove(4, 1);
+        assert_eq!((d.text().as_str(), aligns()), ("ax\nyb\nc", vec![Center, Center, Left]));
+        // whole paragraphs
+        d.remove(0, 6);
+        assert_eq!((d.text().as_str(), aligns()), ("c", vec![Left]));
     }
 
     #[test]

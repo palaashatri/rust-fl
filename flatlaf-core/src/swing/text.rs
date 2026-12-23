@@ -7,7 +7,7 @@ use std::rc::Rc;
 use super::clipboard;
 use super::constants::*;
 use super::html::HtmlView;
-use super::document::{Align, CharStyle, Document, DocumentEvent, ParagraphStyle};
+use super::document::{Align, CharStyle, Document, DocumentEvent, ListMarker, ParagraphKind, ParagraphStyle};
 use crate::defaults::ui_manager;
 use crate::defaults::value::Value;
 use crate::graphics::text::{is_complex_char, Bidi};
@@ -21,6 +21,7 @@ use crate::ui::flat_ui_utils as fuu;
 use crate::ui::timer::Timer;
 use crate::util::font::Font;
 use crate::util::geom::{Dimension, Insets, Point, Rectangle};
+use crate::util::ui_scale::{scale, scale_f};
 
 style_fields! {
     /// Properties of text components.
@@ -418,11 +419,16 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
     loop {
         let end = doc.line_at(start).1;
         let ps: ParagraphStyle = doc.paragraph_style(start);
+        let special = (ps.kind != ParagraphKind::Normal).then(|| {
+            let font = ps.kind.font(&key.font);
+            (FontMetrics::new(&font), font)
+        });
+        let (base_fm, base_font) = special.as_ref().map_or((&base_fm, &key.font), |(m, f)| (m, f));
         let pieces: Vec<Piece> = doc
             .style_runs(start, end)
             .into_iter()
             .map(|(a, b, st)| {
-                let font = st.font(&key.font);
+                let font = st.font(base_font);
                 let size = match (&st.icon, st.component) {
                     (Some(i), _) => Some(Dimension::new(i.icon_width(), i.icon_height())),
                     (_, Some(c)) => Some(c.preferred_size()),
@@ -1012,6 +1018,9 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
                 }
             }
         }
+        if doc.is_styled() && (r.start == 0 || doc.char_at(r.start - 1) == Some('\n')) {
+            paint_paragraph_decoration(g, &doc, r, Rectangle::new(o.x, ry, er.width, r.height), fg);
+        }
         // text
         for sp in &r.spans {
             paint_span(g, c, &doc, r, sp, o, ry, echo, (ss, se), fg, sel_fg);
@@ -1024,6 +1033,44 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
     }
     g.restore();
     paint_caret(g, c, &s, &p);
+}
+
+/// Paints the marker of a list item, or a rule.
+fn paint_paragraph_decoration(g: &mut Graphics2D, doc: &Document, r: &Row, bounds: Rectangle, fg: Option<crate::util::color::Color>) {
+    let ps = doc.paragraph_style(r.start);
+    if ps.kind == ParagraphKind::Rule && r.start == r.end {
+        g.set_color(crate::defaults::ui_manager::get_color("Separator.foreground").or(fg).unwrap_or(crate::Color::GRAY));
+        let left = ps.left_indent as i32;
+        g.fill_rect(bounds.x + left, bounds.y + bounds.height / 2, bounds.width - left - ps.right_indent as i32, scale(1));
+    }
+    let (Some(marker), Some(fg)) = (ps.marker, fg) else { return };
+    g.set_color(fg);
+    let x = bounds.x as f32 + ps.left_indent;
+    let font = r.spans.first().map(|s| s.font.clone()).unwrap_or_else(|| g.font().clone());
+    let fm = FontMetrics::new(&font);
+    let baseline = bounds.y + r.ascent;
+    match marker {
+        ListMarker::Bullet => {
+            let d = (fm.ascent_f() * 0.4).round();
+            g.fill(&crate::graphics::Shape::ellipse(x - d - scale_f(6.0), baseline as f32 - fm.ascent_f() * 0.35 - d / 2.0, d, d));
+        }
+        ListMarker::Number => {
+            // items before this one
+            let mut n = 1;
+            let mut start = r.start;
+            while start > 0 {
+                start = doc.line_at(start - 1).0;
+                let p = doc.paragraph_style(start);
+                if p.left_indent < ps.left_indent || p.left_indent == ps.left_indent && p.marker != Some(marker) {
+                    break;
+                }
+                n += i32::from(p.left_indent == ps.left_indent);
+            }
+            let s = format!("{n}.");
+            g.set_font(&font);
+            g.draw_string(&s, x - fm.string_width(&s) as f32 - scale_f(5.0), baseline as f32);
+        }
+    }
 }
 
 /// Paints a line below a part of the text.
