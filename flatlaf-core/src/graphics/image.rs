@@ -11,6 +11,12 @@ pub struct Image {
     pixmap: Rc<Pixmap>,
 }
 
+impl PartialEq for Image {
+    fn eq(&self, o: &Image) -> bool {
+        Rc::ptr_eq(&self.pixmap, &o.pixmap) || self.pixmap == o.pixmap
+    }
+}
+
 impl std::fmt::Debug for Image {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Image({}x{})", self.width(), self.height())
@@ -70,6 +76,24 @@ impl Image {
     pub fn pixel(&self, x: u32, y: u32) -> Option<Color> {
         let p = self.pixmap.pixel(x, y)?.demultiply();
         Some(Color::rgba(p.red(), p.green(), p.blue(), p.alpha()))
+    }
+
+    /// All pixels as non-premultiplied ARGB values, row by row.
+    pub fn to_argb(&self) -> Vec<u32> {
+        let argb = |p: &tiny_skia::PremultipliedColorU8| {
+            let c = p.demultiply();
+            u32::from_be_bytes([c.alpha(), c.red(), c.green(), c.blue()])
+        };
+        self.pixmap.pixels().iter().map(argb).collect()
+    }
+    /// Creates an image from non-premultiplied ARGB values.
+    pub fn from_argb(width: u32, height: u32, argb: &[u32]) -> Option<Image> {
+        let mut p = Pixmap::new(width, height).filter(|_| argb.len() == width as usize * height as usize)?;
+        for (px, c) in p.pixels_mut().iter_mut().zip(argb) {
+            let [a, r, g, b] = c.to_be_bytes();
+            *px = tiny_skia::ColorU8::from_rgba(r, g, b, a).premultiply();
+        }
+        Some(Image::from_pixmap(p))
     }
 
     /// Applies a per-pixel filter on non-premultiplied ARGB values.

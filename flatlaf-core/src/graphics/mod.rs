@@ -9,7 +9,7 @@ pub mod shape;
 pub mod text;
 
 pub use image::{AnimatedImage, Frame, Image};
-pub use shape::{Path2D, Shape};
+pub use shape::{Path2D, Segment, Shape};
 pub use text::{default_text_hints, device_scale, set_default_text_hints, set_device_scale, text_outline, FontMetrics, TextAntialiasing, TextHints};
 
 use std::cell::RefCell;
@@ -18,7 +18,7 @@ use std::rc::Rc;
 use crate::util::color::Color;
 use crate::util::font::Font;
 use crate::util::geom::{RectF, Rectangle};
-pub use tiny_skia::Transform;
+pub use tiny_skia::{ColorU8, Transform};
 use tiny_skia::{FillRule, Mask, Pixmap};
 
 /// Paint used for filling and stroking.
@@ -30,6 +30,10 @@ pub enum Paint {
     Gradient { x1: f32, y1: f32, color1: Color, x2: f32, y2: f32, color2: Color },
     /// Multiple stop gradient (like `java.awt.LinearGradientPaint`).
     LinearGradient { x1: f32, y1: f32, x2: f32, y2: f32, fractions: Vec<f32>, colors: Vec<Color> },
+    /// Circular gradient (like `java.awt.RadialGradientPaint`).
+    RadialGradient { x: f32, y: f32, radius: f32, fractions: Vec<f32>, colors: Vec<Color> },
+    /// Repeated image (like `java.awt.TexturePaint`). One tile starts at `(x,y)`.
+    Texture { image: Image, x: f32, y: f32, width: f32, height: f32 },
 }
 
 impl Paint {
@@ -249,7 +253,8 @@ impl<'a> Graphics2D<'a> {
         match &self.state.paint {
             Paint::Color(c) => *c,
             Paint::Gradient { color1, .. } => *color1,
-            Paint::LinearGradient { colors, .. } => colors.first().copied().unwrap_or(Color::BLACK),
+            Paint::LinearGradient { colors, .. } | Paint::RadialGradient { colors, .. } => colors.first().copied().unwrap_or(Color::BLACK),
+            Paint::Texture { image, .. } => image.pixel(0, 0).unwrap_or(Color::BLACK),
         }
     }
     pub fn set_paint(&mut self, p: Paint) {
@@ -474,9 +479,10 @@ impl<'a> Graphics2D<'a> {
 
     //---- painting ----
 
-    fn skia_paint(&self) -> tiny_skia::Paint<'static> {
+    /// Converts the paint, which must not be borrowed from `self` because the image is changed while painting.
+    fn skia_paint<'p>(&self, paint: &'p Paint) -> tiny_skia::Paint<'p> {
         let alpha = self.state.alpha;
-        let shader = match &self.state.paint {
+        let shader = match paint {
             Paint::Color(c) => tiny_skia::Shader::SolidColor(apply_alpha(*c, alpha).to_skia()),
             Paint::Gradient { x1, y1, color1, x2, y2, color2 } => {
                 let stops = vec![
@@ -507,6 +513,16 @@ impl<'a> Graphics2D<'a> {
                 )
                 .unwrap_or(tiny_skia::Shader::SolidColor(apply_alpha(colors.first().copied().unwrap_or(Color::BLACK), alpha).to_skia()))
             }
+            Paint::RadialGradient { x, y, radius, fractions, colors } => {
+                let stops = fractions.iter().zip(colors.iter()).map(|(f, c)| tiny_skia::GradientStop::new(*f, apply_alpha(*c, alpha).to_skia())).collect();
+                let center = tiny_skia::Point::from_xy(*x, *y);
+                tiny_skia::RadialGradient::new(center, 0.0, center, *radius, stops, tiny_skia::SpreadMode::Pad, Transform::identity())
+                    .unwrap_or(tiny_skia::Shader::SolidColor(apply_alpha(colors.last().copied().unwrap_or(Color::BLACK), alpha).to_skia()))
+            }
+            Paint::Texture { image, x, y, width, height } => {
+                let t = Transform::from_translate(*x, *y).pre_scale(width / image.width() as f32, height / image.height() as f32);
+                tiny_skia::Pattern::new(image.pixmap().as_ref(), tiny_skia::SpreadMode::Repeat, tiny_skia::FilterQuality::Nearest, alpha, t)
+            }
         };
         tiny_skia::Paint { shader, anti_alias: self.state.antialias, ..Default::default() }
     }
@@ -514,7 +530,8 @@ impl<'a> Graphics2D<'a> {
     /// Fills a shape.
     pub fn fill(&mut self, shape: &Shape) {
         let Some(path) = shape.to_skia_path() else { return };
-        let mut paint = self.skia_paint();
+        let source = self.state.paint.clone();
+        let mut paint = self.skia_paint(&source);
         // non-antialiased rectangles with integer coordinates are always crisp
         if shape.is_rect() && !self.state.antialias {
             paint.anti_alias = false;
@@ -541,7 +558,8 @@ impl<'a> Graphics2D<'a> {
 
     /// Strokes a shape with the current stroke.
     pub fn draw(&mut self, shape: &Shape) {
-        let paint = self.skia_paint();
+        let source = self.state.paint.clone();
+        let paint = self.skia_paint(&source);
         let stroke = self.state.stroke.to_skia();
         let mut t = self.state.transform;
         let path = if !self.state.antialias {

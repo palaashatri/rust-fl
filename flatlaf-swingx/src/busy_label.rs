@@ -8,7 +8,7 @@ use std::rc::{Rc, Weak};
 use flatlaf::component_type;
 use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
-use flatlaf::graphics::{Graphics2D, Shape};
+use flatlaf::graphics::Graphics2D;
 use flatlaf::icons::Icon;
 use flatlaf::style_fields;
 use flatlaf::ui::flat::label::FlatLabelUI;
@@ -19,6 +19,7 @@ use flatlaf::ui::ComponentUI;
 use flatlaf::util::ui_scale::{scale, scale_f};
 use flatlaf::{ui_manager, Color, Component, Dimension, Value};
 
+use crate::painter::BusyPainter;
 use crate::util::UiProps;
 
 style_fields! {
@@ -148,11 +149,6 @@ impl JXBusyLabel {
     }
 }
 
-fn interpolate(a: Color, b: Color, t: f32) -> Color {
-    let f = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) as i32;
-    Color::from_ints(f(a.red(), b.red()), f(a.green(), b.green()), f(a.blue(), b.blue()), f(a.alpha(), b.alpha()))
-}
-
 struct BusyIcon(Weak<Data>);
 
 impl fmt::Debug for BusyIcon {
@@ -171,24 +167,20 @@ impl Icon for BusyIcon {
     fn paint_icon(&self, _c: Option<Component>, g: &mut Graphics2D, x: i32, y: i32) {
         let Some(d) = self.0.upgrade() else { return };
         let (Some(base), Some(highlight)) = (d.colors.fields.base.color(), d.colors.fields.highlight.color()) else { return };
-        let size = d.size.width.min(d.size.height) as f32;
-        let (length, thickness) = ((size * 0.3).round(), 4.0);
-        let points = d.points.get();
-        let (frame, trail) = (d.frame.get(), d.trail_length.get());
+        let painter = BusyPainter {
+            points: d.points.get(),
+            trail_length: d.trail_length.get(),
+            frame: d.frame.get(),
+            base_color: base,
+            highlight_color: highlight,
+            direction: d.direction.get(),
+            ..BusyPainter::new(d.size.width.min(d.size.height))
+        };
         g.save();
         let old = fuu::set_rendering_hints(g);
         g.translate(x as f32, y as f32);
         g.scale(scale_f(1.0), scale_f(1.0));
-        for i in 0..points {
-            // distance to highlighted point
-            let t = if d.direction.get() == Direction::Right { frame - i } else { i - frame }.rem_euclid(points);
-            g.set_color(if frame >= 0 && t < trail { interpolate(highlight, base, t as f32 / trail as f32) } else { base });
-            g.save();
-            g.translate(size / 2.0, size / 2.0);
-            g.rotate(i as f32 * std::f32::consts::TAU / points as f32);
-            g.fill(&Shape::round_rect(size / 2.0 - length, -thickness / 2.0, length, thickness, thickness, thickness));
-            g.restore();
-        }
+        painter.paint_points(g);
         fuu::reset_rendering_hints(g, old);
         g.restore();
     }
