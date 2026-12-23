@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use flatlaf::component_type;
 use flatlaf::graphics::Graphics2D;
+use flatlaf::icons::Icon;
 use flatlaf::swing::constants::{HORIZONTAL, VERTICAL};
 use flatlaf::ui::component::{Cursor, Kind, ListenerKind};
 use flatlaf::ui::event::{Event, MouseEventKind};
@@ -41,6 +42,8 @@ pub(crate) struct Data {
     continuous: Cell<bool>,
     gripper: Cell<bool>,
     one_touch: Cell<bool>,
+    /// icons of the buttons to collapse the first and the second pane
+    one_touch_icons: RefCell<[Option<Rc<dyn Icon>>; 2]>,
     resizable: Cell<bool>,
     proportional: Cell<bool>,
     even: Cell<bool>,
@@ -86,6 +89,7 @@ impl JideSplitPane {
                 continuous: Cell::new(false),
                 gripper: Cell::new(false),
                 one_touch: Cell::new(false),
+                one_touch_icons: RefCell::default(),
                 resizable: Cell::new(true),
                 proportional: Cell::new(false),
                 even: Cell::new(true),
@@ -289,6 +293,15 @@ impl JideSplitPane {
     }
     pub fn set_one_touch_expandable(&self, v: bool) {
         self.data.one_touch.set(v);
+        self.recreate_dividers();
+    }
+    /// Icons of the buttons in the dividers that collapse the first (left or top) and the second pane.
+    pub fn one_touch_icons(&self) -> [Option<Rc<dyn Icon>>; 2] {
+        self.data.one_touch_icons.borrow().clone()
+    }
+    /// Replaces the arrows of the buttons in the dividers; `None` for an arrow.
+    pub fn set_one_touch_icons(&self, first: Option<Rc<dyn Icon>>, second: Option<Rc<dyn Icon>>) {
+        *self.data.one_touch_icons.borrow_mut() = [first, second];
         self.recreate_dividers();
     }
     /// Whether the user can move the dividers.
@@ -528,6 +541,9 @@ impl JideSplitPane {
                     }
                 }));
             });
+            if let Some(icon) = self.data.one_touch_icons.borrow()[n].clone() {
+                b.set_painter(move |g, b| icon.paint_icon(Some(b), g, (b.width() - icon.icon_width()) / 2, (b.height() - icon.icon_height()) / 2));
+            }
             b.set_cursor(Cursor::Default);
             let (len, start) = (scale(10), scale(if n == 0 { 10 } else { 25 }));
             let size = scale(self.divider_size());

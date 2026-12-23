@@ -13,7 +13,8 @@ use flatlaf::ui::border::EmptyBorder;
 use flatlaf::ui::component::Cursor;
 use flatlaf::ui::flat_ui_utils::{EAST, NORTH, SOUTH, WEST};
 use flatlaf::ui::LayoutManager;
-use flatlaf::{Component, Dimension, Insets, Point, Value};
+use flatlaf::graphics::Image;
+use flatlaf::{Color, Component, Dimension, Insets, Point, Value};
 use flatlaf_jide_oss::*;
 
 fn block(w: i32, h: i32, mw: i32, mh: i32) -> Component {
@@ -182,6 +183,19 @@ fn split_pane_dividers() {
     assert_eq!((p.divider_locations(), p.divider_state(0)), (vec![200, 208], DividerState::SecondCollapsed));
     click(p.divider_at(0).unwrap().child(0).unwrap());
     assert_eq!(p.divider_locations(), [100, 208]);
+
+    // icon instead of the first arrow
+    let red = flatlaf::icons::FlatIcon::new("red", 4, 4, Some(Color::RED), |_, g| g.fill_rect(0, 0, 4, 4));
+    let buttons = || [0, 1].map(|n| {
+        let b = p.divider_at(0).unwrap().child(n).unwrap();
+        let i = Image::paint(b.width() as u32, b.height() as u32, |g| b.paint(g)).unwrap();
+        i.to_argb().iter().filter(|c| **c == 0xffff0000).count()
+    });
+    p.set_one_touch_icons(Some(Rc::new(red)), None);
+    assert_eq!(buttons(), [16, 0]);
+    p.set_one_touch_icons(None, None);
+    assert_eq!(buttons(), [0, 0]);
+    p.component().validate();
 
     // released at 60 + 4 (the mouse was pressed at 4); limited by the minimum sizes
     let y = p.location_in_root().y;

@@ -5,8 +5,8 @@ Both were written from the public API and by comparing the behavior of the Java 
 libraries have other licenses than FlatLaf.
 
 Most classes have the same name in Rust, or their name is in the documentation of the Rust item, so searching for the
-Java name in the documentation finds them. Not every method of every class exists. This page lists all other public classes: those that are something else in Rust
-and those that do not exist, with the reason.
+Java name in the documentation finds them. This page lists all other public classes: those that are something else in Rust
+and those that do not exist, with the reason. The section "Methods" tells which methods do not exist.
 
 ## Rules for both libraries
 
@@ -125,8 +125,18 @@ Not ported:
 | `utils.Base64`, `LoggerUtils`, `converter.XmlUtils`, `utils.BigDecimalMathUtils` | there are crates for this |
 | `utils.FontFilesResource`, `PersistenceUtilsCallback`, `ProductNames`, `ResourceProvider`, `grouper.GroupResources`, `converter.Resource` | resources and names of JIDE products |
 
+## Methods
+
+Methods often have another name, or are replaced by closures, public fields or functions of `Component`. These kinds of methods do not exist:
+
+- Protected methods and factory methods to be overridden in subclasses (`create…`), and methods to install and remove Java listeners.
+- Options that have no effect with FlatLaf in Java, e.g. the color provider and the options for automatic focus of `JideTabbedPane`.
+- Constructors and options for Java windows and graphics devices, e.g. `GraphicsConfiguration` and heavyweight popups.
+- Image formats other than PNG for writing images.
+- `Searchable.reverseFindFromCursor`: same as `find_from_cursor`. `MultiplePageDialog.setInitialPageTitle`: use `set_current_page` before `show`.
+
 ## Known differences
 
-- `RSyntaxTextArea`, which the FlatLaf theme editor uses, is not part of these libraries and is not ported completely.
+- `RSyntaxTextArea`, which the FlatLaf theme editor uses, is a separate library and not part of FlatLaf, SwingX or JIDE. Only what the theme editor uses is ported.
 - Bugs of the Java libraries were not reproduced, e.g. `MultiplePageDialog` keeps a page open if it must not be closed.
 - `FolderChooser`, `SidePane`, `Contour` and `JideOptionPane` have an own design, because FlatLaf has no delegates for them.
