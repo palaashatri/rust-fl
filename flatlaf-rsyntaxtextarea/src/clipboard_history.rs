@@ -5,7 +5,6 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use flatlaf::laf::provide_error_feedback;
-use flatlaf::swing::layout::BorderLayout;
 use flatlaf::swing::text;
 use flatlaf::ui::popup;
 use flatlaf::ui::timer::invoke_later;

@@ -2,6 +2,8 @@
 
 pub mod actions;
 pub mod clipboard_history;
+pub mod error_strip;
+pub mod file_type;
 pub mod fold;
 pub mod gutter;
 mod html_pane;
@@ -13,21 +15,26 @@ mod modes;
 mod occurrences;
 mod painting;
 pub mod parser;
+pub mod printing;
 pub mod rtf;
 pub mod scheme;
 pub mod search;
 pub mod syntax;
 pub mod templates;
 pub mod text_area;
+pub mod text_editor_pane;
 pub mod theme;
 mod tips;
 pub mod token;
 pub mod token_maker;
+pub mod unicode;
 mod xml;
 
+pub use error_strip::ErrorStrip;
 pub use gutter::{Gutter, TextScrollPane};
 pub use lexer::{set_e4x_supported, set_javascript_version};
 pub use occurrences::requires_closing_tag;
 pub use scheme::{Style, SyntaxScheme};
 pub use text_area::RSyntaxTextArea;
+pub use text_editor_pane::TextEditorPane;
 pub use theme::Theme;

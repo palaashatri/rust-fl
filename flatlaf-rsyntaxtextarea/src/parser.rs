@@ -24,6 +24,7 @@ pub enum Level {
 pub struct ParserNotice {
     pub level: Level,
     pub message: String,
+    /// Index of the line; the first one is 0.
     pub line: usize,
     /// Offset and length if known.
     pub range: Option<(usize, usize)>,
@@ -33,12 +34,14 @@ pub struct ParserNotice {
     pub color: Option<Color>,
     /// `None` to show the message in the tooltip.
     pub tool_tip_text: Option<String>,
+    /// Whether this is a note of the author, e.g. "TODO", and not a problem.
+    pub is_task: bool,
 }
 
 impl ParserNotice {
     /// An error in a line.
     pub fn new(message: &str, line: usize) -> ParserNotice {
-        ParserNotice { level: Level::Error, message: message.into(), line, range: None, show_in_editor: true, color: None, tool_tip_text: None }
+        ParserNotice { level: Level::Error, message: message.into(), line, range: None, show_in_editor: true, color: None, tool_tip_text: None, is_task: false }
     }
     /// An error in a part of a line.
     pub fn with_range(message: &str, line: usize, offset: usize, len: usize) -> ParserNotice {
@@ -245,8 +248,8 @@ impl Parser for TaskTagParser {
                         level: Level::Info,
                         show_in_editor: false,
                         color: Some(Color::rgb(48, 150, 252)),
-                        // counts from 1, like the Java version
-                        ..ParserNotice::with_range(task, line.line + 1, offset, task.chars().count())
+                        is_task: true,
+                        ..ParserNotice::with_range(task, line.line, offset, task.chars().count())
                     });
                     break;
                 }

@@ -46,7 +46,8 @@ const LOCATION_PROVIDER: &str = "__flatlaf.toolTipLocationProvider";
 struct TextProvider(Box<dyn Fn(Component, Point) -> Option<String>>);
 struct LocationProvider(Box<dyn Fn(Component, Point) -> Option<Point>>);
 
-fn provided_text(c: Component, p: Point) -> Option<String> {
+/// Text of the function that was set with [`Component::set_tooltip_provider`].
+pub fn provided_text(c: Component, p: Point) -> Option<String> {
     let v = c.client_property(TEXT_PROVIDER);
     v.as_object::<TextProvider>().and_then(|f| f.0(c, p))
 }

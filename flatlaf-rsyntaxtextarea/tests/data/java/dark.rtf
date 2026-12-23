@@ -1,0 +1,25 @@
+{\rtf1\ansi\ansicpg1252\deff0\deflang1033\viewkind4\uc\pard\f0\fs20{\fonttbl{\f0\fnil\fcharset0 Courier;}{\f1\fnil\fcharset0 Courier;}}
+{\colortbl ;\red108\green120\blue140;\red174\green159\blue191;\red147\green199\blue99;\red169\green183\blue198;\red232\green226\blue183;\red103\green140\blue177;\red255\green205\blue34;\red102\green116\blue123;\red224\green226\blue228;\red236\green118\blue0;\red41\green49\blue52;}
+\cb11 \f1\fs20\cf1 /**\line
+ * A comment with \cf2 <b>\cf1 markup\cf2 </b>\cf1  and a \ul http://www.example.com\ul0  link.\line
+ * \cf2 @author\cf1  foo\line
+ */\line
+\b\cf3 public\b0  \b class\b0  \cf4 Demo \cf5 \{\line
+\line
+\tab \b\cf3 private\b0  \b\cf6 int\b0  \cf4 count \cf5 = \cf7 42\cf4 ; \cf8 // TODO: rename\line
+\line
+\tab /* A block\line
+\tab  * comment. */\line
+\tab \cf5 @Override\line
+\tab \b\cf3 public\b0  \cf9 String \cf4 foo\cf5 (\cf9 String \cf4 s, \b\cf6 int\b0  \cf4 n\cf5 ) \{\line
+\tab\tab \b\cf3 if\b0  \cf5 (\cf4 count \cf5 > \cf4 n \cf5 && \cf4 s \cf5 != \b\cf3 null\b0\cf5 ) \{\line
+\tab\tab\tab \b\cf3 return\b0  \cf10 "text" \cf5 + \cf10 'c' \cf5 + \cf4 count \cf5 + \cf7 0x1F\cf4 ;\line
+\tab\tab \cf5 \}\line
+\tab\tab \b\cf6 int\b0  \cf4 sum \cf5 = \cf7 0\cf4 ;\line
+\tab\tab \b\cf3 for\b0  \cf5 (\b\cf6 int\b0  \cf4 i \cf5 = \cf7 0\cf4 ; i \cf5 < \cf4 count; i\cf5 ++) \{\line
+\tab\tab\tab \cf4 sum \cf5 += \cf4 count;\line
+\tab\tab \cf5 \}\line
+\tab\tab \b\cf3 return\b0  \cf10 "sum: " \cf5 + \cf4 sum \cf5 + \cf10 "\\t"\cf4 ;\line
+\tab \cf5 \}\line
+\}\line
+\line}

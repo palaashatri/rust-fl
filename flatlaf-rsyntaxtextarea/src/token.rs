@@ -62,7 +62,7 @@ pub const COUNT: usize = 39;
 
 /// Whether tokens of a type are comments.
 pub fn is_comment(t: TokenType) -> bool {
-    (COMMENT_EOL..=COMMENT_MARKUP).contains(&t)
+    (COMMENT_EOL..=COMMENT_MARKUP).contains(&t) || t == MARKUP_COMMENT
 }
 pub fn is_comment_or_whitespace(t: TokenType) -> bool {
     is_comment(t) || t == WHITESPACE

@@ -1009,9 +1009,6 @@ impl RSyntaxTextArea {
 
     //---- hyperlinks ----
 
-    pub(crate) fn links(&self) -> &Links {
-        &self.data.links
-    }
     pub fn add_hyperlink_listener(&self, l: HyperlinkListener) {
         self.data.hyperlink_listeners.borrow_mut().push(l);
     }

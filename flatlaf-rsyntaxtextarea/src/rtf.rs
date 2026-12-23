@@ -62,7 +62,8 @@ impl RtfGenerator {
             self.font = index;
             self.control(format_args!("f{index}"));
         }
-        let size = font.map_or(DEFAULT_FONT_SIZE, |f| (f.size2d() * 2.0) as i32);
+        // half points; the size of the font is in pixels, assuming 96 dpi
+        let size = font.map_or(DEFAULT_FONT_SIZE, |f| (f.size2d() * 2.0 * 72.0 / 96.0 + 0.5) as i32);
         if size != self.font_size {
             self.font_size = size;
             self.control(format_args!("fs{size}"));

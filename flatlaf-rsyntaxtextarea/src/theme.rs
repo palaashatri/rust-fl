@@ -291,7 +291,8 @@ impl Theme {
                 }
             }
             "selection" => {
-                self.use_selection_foreground = flag("useFG");
+                // the default is in the DTD
+                self.use_selection_foreground = !e.has_attribute("useFG") || flag("useFG");
                 self.selection_foreground = color_or("fg", &|| first(&["TextArea.selectionForeground", "textHighlightText"], Color::WHITE));
                 self.selection_background = color_or("bg", &|| first(&["TextArea.selectionBackground", "textHighlight"], Color::rgb(0, 120, 215)));
                 self.selection_rounded_edges = flag("roundedEdges");
