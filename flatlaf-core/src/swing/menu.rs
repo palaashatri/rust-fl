@@ -228,6 +228,9 @@ fn is_popup_menu(c: Component) -> bool {
     c.kind() == Kind::PopupMenu && c.invoker().is_none_or(|i| i.kind() != Kind::Menu)
 }
 
+/// Client property of popup menus: maximum height in pixels. Higher menus get buttons for scrolling.
+pub const MAXIMUM_POPUP_HEIGHT: &str = "flatlaf.menu.maximumPopupHeight";
+
 //---- FlatPopupMenuUI.getPopup() ----
 
 fn create_popup(menu: Component, mut x: i32, mut y: i32) -> Popup {
@@ -236,12 +239,16 @@ fn create_popup(menu: Component, mut x: i32, mut y: i32) -> Popup {
     if let Some(o) = owner {
         // make sure that popup is inside of the screen
         let b = popup::screen_bounds(o);
+        let max_height = match menu.client_property_int(MAXIMUM_POPUP_HEIGHT, 0) {
+            h if h > 0 && h < b.height => h,
+            _ => b.height,
+        };
         x = x.min(b.x + b.width - size.width).max(b.x);
-        y = y.min(b.y + b.height - size.height).max(b.y);
+        y = y.min(b.y + b.height - size.height.min(max_height)).max(b.y);
         // use scroller if popup is too high
         let has_scroll_pane = menu.child(0).is_some_and(|c| c.kind() == Kind::ScrollPane);
-        if !has_scroll_pane && size.height > b.height {
-            let sc = Scroller::new(menu, Dimension::new(size.width, b.height));
+        if !has_scroll_pane && size.height > max_height {
+            let sc = Scroller::new(menu, Dimension::new(size.width, max_height));
             let p = popup::show(owner, sc.panel, x, y);
             sc.update_arrow_buttons();
             if let Some(s) = menu.popup_state() {
@@ -481,15 +488,27 @@ fn set_menu_popup_visible(m: Component, visible: bool) {
     }
     if visible {
         p.set_left_to_right(m.is_left_to_right());
-        let o = popup_menu_origin(m, p);
+        let f = m.client_property(POPUP_MENU_ORIGIN);
+        let o = f.as_object::<PopupMenuOrigin>().map_or_else(|| popup_menu_origin(m, p), |f| f(m, p));
         p.show_popup(m, o.x, o.y);
     } else {
         p.hide_popup();
     }
 }
 
+/// Computes the location of the popup of a menu, relative to the menu.
+pub type PopupMenuOrigin = Box<dyn Fn(Component, Component) -> Point>;
+const POPUP_MENU_ORIGIN: &str = "__flatlaf.popupMenuOrigin";
+
+/// Sets a function that computes the location of the popup of a menu. It is invoked with menu and
+/// popup before the popup is shown.
+pub fn set_popup_menu_origin(menu: Component, f: impl Fn(Component, Component) -> Point + 'static) {
+    let f: PopupMenuOrigin = Box::new(f);
+    menu.put_client_property(POPUP_MENU_ORIGIN, Value::Object(Rc::new(f)));
+}
+
 /// `JMenu.getPopupMenuOrigin()`
-fn popup_menu_origin(m: Component, popup: Component) -> Point {
+pub fn popup_menu_origin(m: Component, popup: Component) -> Point {
     let s = m.size();
     let ps = popup.preferred_size();
     let pos = m.location_in_root();

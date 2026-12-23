@@ -3,6 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use crate::icons::Icon;
 use crate::ui::component::Component;
@@ -166,6 +167,9 @@ struct Undo {
     /// number of the current group; zero if edits are not grouped
     group: u64,
     last_group: u64,
+    /// edits within this time are undone together
+    merge_delay: Option<Duration>,
+    last_edit: Option<Instant>,
     done: Vec<Edit>,
     undone: Vec<Edit>,
 }
@@ -378,9 +382,20 @@ impl Document {
                     l.inserted_runs.extend(edit.inserted_runs);
                     l.new_paragraphs = edit.new_paragraphs;
                 } else {
-                    let group = u.group;
+                    let mut group = u.group;
+                    if group == 0 && u.merge_delay.zip(u.last_edit).is_some_and(|(d, t)| t.elapsed() < d) {
+                        let next = u.last_group + 1;
+                        if let Some(l) = u.done.last_mut() {
+                            if l.group == 0 {
+                                l.group = next;
+                            }
+                            group = l.group;
+                        }
+                        u.last_group = next;
+                    }
                     u.done.push(Edit { group, ..edit });
                 }
+                u.last_edit = Some(Instant::now());
             }
         }
         self.fire(DocumentEvent { offset, removed, inserted: ins.len() });
@@ -552,8 +567,17 @@ impl Document {
         self.undo.borrow_mut().enabled = enabled;
         self.discard_all_edits();
     }
+    /// Edits are undone together if the time between them is shorter than the given time.
+    pub fn set_undo_merge_delay(&self, delay: Option<Duration>) {
+        self.undo.borrow_mut().merge_delay = delay;
+    }
+    /// The next edit is not undone together with the previous edit.
+    pub fn end_undo_merge(&self) {
+        self.undo.borrow_mut().last_edit = None;
+    }
     pub fn discard_all_edits(&self) {
         let mut u = self.undo.borrow_mut();
+        u.last_edit = None;
         u.done.clear();
         u.undone.clear();
     }
@@ -623,6 +647,7 @@ impl Document {
             self.fire(DocumentEvent { offset: e.offset, removed: from.len(), inserted: to.len() });
             let mut u = self.undo.borrow_mut();
             u.active = false;
+            u.last_edit = None;
             if undo { u.undone.push(e) } else { u.done.push(e) }
         }
     }
