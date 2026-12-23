@@ -138,10 +138,11 @@ impl ComponentUI for FlatScrollPaneUI {
         b.paint_border(c, g, v.x - i.left, v.y - i.top, v.width + i.width(), v.height + i.height());
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
-        Some(scroll::preferred_size(c))
+        // custom layout managers replace the default layout
+        Some(c.layout().map_or_else(|| scroll::preferred_size(c), |l| l.preferred_layout_size(c)))
     }
     fn minimum_size(&self, c: Component) -> Option<Dimension> {
-        Some(scroll::minimum_size(c))
+        Some(c.layout().map_or_else(|| scroll::minimum_size(c), |l| l.minimum_layout_size(c)))
     }
     fn maximum_size(&self, _c: Component) -> Option<Dimension> {
         Some(Dimension::new(i16::MAX as i32, i16::MAX as i32))
@@ -177,8 +178,13 @@ impl ComponentUI for FlatScrollPaneUI {
         -1
     }
     fn layout(&self, c: Component) -> bool {
-        scroll::layout(c);
-        adjust_layout(c);
+        match c.layout() {
+            Some(l) => l.layout_container(c),
+            None => {
+                scroll::layout(c);
+                adjust_layout(c);
+            }
+        }
         for k in [VIEWPORT, ROW_HEADER, COLUMN_HEADER] {
             if let Some(v) = c.scroll_part(k) {
                 scroll::layout_viewport(v);
