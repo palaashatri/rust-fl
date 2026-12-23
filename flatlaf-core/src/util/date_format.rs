@@ -82,50 +82,47 @@ pub fn format_date(pattern: &str, d: NaiveDate) -> String {
 /// Formats a date and time with a pattern. In addition to the letters of [`format_date`], it may
 /// contain `H`, `k`, `h`, `K`, `m`, `s`, `S`, `a` and `F` (day of week in month) and `W` (week of month).
 pub fn format_date_time(pattern: &str, d: NaiveDateTime) -> String {
-    let mut s = String::new();
-    for (c, n, text) in tokens(pattern) {
-        let h12 = d.hour12().1;
-        let number = match c {
-            '\0' => {
-                s.push_str(&text);
-                continue;
-            }
-            'y' if n == 2 => d.year().rem_euclid(100),
-            'y' => d.year(),
-            'M' | 'L' if n == 3 => {
-                s.push_str(&MONTHS[d.month0() as usize][..3]);
-                continue;
-            }
-            'M' | 'L' if n > 3 => {
-                s.push_str(MONTHS[d.month0() as usize]);
-                continue;
-            }
-            'E' => {
-                s.push_str(if n < 4 { short_weekday(d.weekday()) } else { WEEKDAYS[d.weekday().num_days_from_monday() as usize] });
-                continue;
-            }
-            'a' => {
-                s.push_str(if d.hour() < 12 { "AM" } else { "PM" });
-                continue;
-            }
-            'M' | 'L' => d.month() as i32,
-            'd' => d.day() as i32,
-            'D' => d.ordinal() as i32,
-            'F' => d.day0() as i32 / 7 + 1,
-            'w' => week_of_year(d.date(), Weekday::Sun, 1) as i32,
-            'W' => week_of_month(d.date(), Weekday::Sun) as i32,
-            'H' => d.hour() as i32,
-            'k' => (d.hour() as i32 + 23) % 24 + 1,
-            'h' => h12 as i32,
-            'K' => (h12 % 12) as i32,
-            'm' => d.minute() as i32,
-            's' => d.second() as i32,
-            'S' => (d.nanosecond() / 1_000_000 % 1000) as i32,
-            _ => continue,
-        };
-        s.push_str(&format!("{number:0n$}"));
-    }
-    s
+    tokens(pattern).into_iter().map(|(c, n, text)| format_token(c, n, &text, d)).collect()
+}
+
+/// Pattern letters and ranges (in characters) of the fields in a formatted date.
+pub fn date_fields(pattern: &str, d: NaiveDateTime) -> Vec<(char, std::ops::Range<usize>)> {
+    let mut pos = 0;
+    let fields = tokens(pattern).into_iter().map(|(c, n, text)| {
+        let start = pos;
+        pos += format_token(c, n, &text, d).chars().count();
+        (c, start..pos)
+    });
+    fields.filter(|f| f.0 != '\0').collect()
+}
+
+fn format_token(c: char, n: usize, text: &str, d: NaiveDateTime) -> String {
+    let h12 = d.hour12().1;
+    let number = match c {
+        '\0' => return text.to_string(),
+        'y' if n == 2 => d.year().rem_euclid(100),
+        'y' => d.year(),
+        'M' | 'L' if n == 3 => return MONTHS[d.month0() as usize][..3].to_string(),
+        'M' | 'L' if n > 3 => return MONTHS[d.month0() as usize].to_string(),
+        'E' if n < 4 => return short_weekday(d.weekday()).to_string(),
+        'E' => return WEEKDAYS[d.weekday().num_days_from_monday() as usize].to_string(),
+        'a' => return if d.hour() < 12 { "AM" } else { "PM" }.to_string(),
+        'M' | 'L' => d.month() as i32,
+        'd' => d.day() as i32,
+        'D' => d.ordinal() as i32,
+        'F' => d.day0() as i32 / 7 + 1,
+        'w' => week_of_year(d.date(), Weekday::Sun, 1) as i32,
+        'W' => week_of_month(d.date(), Weekday::Sun) as i32,
+        'H' => d.hour() as i32,
+        'k' => (d.hour() as i32 + 23) % 24 + 1,
+        'h' => h12 as i32,
+        'K' => (h12 % 12) as i32,
+        'm' => d.minute() as i32,
+        's' => d.second() as i32,
+        'S' => (d.nanosecond() / 1_000_000 % 1000) as i32,
+        _ => return String::new(),
+    };
+    format!("{number:0n$}")
 }
 
 /// Parses a date. The year defaults to 1970, month and day default to 1.
@@ -135,6 +132,13 @@ pub fn parse_date(pattern: &str, s: &str) -> Option<NaiveDate> {
 
 /// Parses a date and time. Text after it is ignored.
 pub fn parse_date_time(pattern: &str, s: &str) -> Option<NaiveDateTime> {
+    parse(pattern, s, true)
+}
+/// Parses a date and time; returns `None` if a field is too large, e.g. for February 30.
+pub fn parse_date_time_strict(pattern: &str, s: &str) -> Option<NaiveDateTime> {
+    parse(pattern, s, false)
+}
+fn parse(pattern: &str, s: &str, lenient: bool) -> Option<NaiveDateTime> {
     let mut rest = s.trim();
     let (mut year, mut month, mut day) = (1970, 1, 1);
     let (mut hour, mut minute, mut second, mut millis, mut pm) = (0, 0, 0, 0, None);
@@ -187,6 +191,15 @@ pub fn parse_date_time(pattern: &str, s: &str) -> Option<NaiveDateTime> {
             'H' => hour = number(&mut rest)?.0,
             'k' | 'h' | 'K' => {
                 hour = number(&mut rest)?.0;
+                if !lenient && !match c {
+                    'k' => 1..=24,
+                    'h' => 1..=12,
+                    _ => 0..=11,
+                }
+                .contains(&hour)
+                {
+                    return None;
+                }
                 if hour == if *c == 'k' { 24 } else { 12 } {
                     hour = 0;
                 }
@@ -200,6 +213,10 @@ pub fn parse_date_time(pattern: &str, s: &str) -> Option<NaiveDateTime> {
     }
     if pm == Some(true) {
         hour += 12;
+    }
+    if !lenient {
+        let time = NaiveTime::from_hms_opt(hour as u32, minute as u32, second as u32)?;
+        return Some(NaiveDate::from_ymd_opt(year, u32::try_from(month).ok()?, u32::try_from(day).ok()?)?.and_time(time) + Duration::milliseconds(millis as i64));
     }
     // lenient like SimpleDateFormat: e.g. day 32 is in the next month
     let first = NaiveDate::from_ymd_opt(year, 1, 1)?;

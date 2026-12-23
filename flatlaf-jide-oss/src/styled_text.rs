@@ -1,9 +1,12 @@
 //! Creates [`StyledLabel`]s from texts with annotations (`StyledLabelBuilder`), and tool tips with styled text.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use flatlaf::swing::layout::BorderLayout;
-use flatlaf::{ui_manager, Color, Component, Font};
+use flatlaf::swing::list::{self, CellState, ListCellRenderer};
+use flatlaf::swing::tree::{self, TreeCellRenderer, TreeCellState};
+use flatlaf::{ui_manager, Color, Component, Font, Value};
 
 use crate::{StyleRange, StyledLabel};
 
@@ -285,4 +288,36 @@ pub fn styled_tool_tip(text: &str) -> Component {
     tip.set_border(ui_manager::get_border("ToolTip.border"));
     tip.add(l.component());
     tip
+}
+
+/// Creates a renderer for the cells of a list or combo box that shows styled texts (`StyledListCellRenderer`).
+/// The function changes text, styles and icon of the label, which already has the text and the colors of the cell.
+pub fn styled_list_renderer(customize: impl Fn(&StyledLabel, Component, &Value, CellState) + 'static) -> ListCellRenderer {
+    let label = StyledLabel::new("");
+    Rc::new(move |list, value, st| {
+        label.clear_style_ranges();
+        list::configure_default_renderer(label.component(), list, value, st);
+        customize(&label, list, value, st);
+        label.component()
+    })
+}
+/// Creates a renderer for the nodes of a tree that shows styled texts (`StyledTreeCellRenderer`).
+/// The function changes text, styles and icon of the label, which already has the text, icon and colors of the node.
+pub fn styled_tree_renderer(customize: impl Fn(&StyledLabel, Component, &Value, TreeCellState) + 'static) -> TreeCellRenderer {
+    let label = StyledLabel::new("");
+    Rc::new(move |t, value, st| {
+        let r = tree::configure_default_renderer(t, value, st);
+        label.clear_style_ranges();
+        label.set_text(&r.text());
+        label.set_icon(r.icon());
+        label.set_font(r.font());
+        label.set_foreground(r.foreground());
+        label.set_background(r.background());
+        label.set_opaque(r.is_opaque());
+        label.set_border(r.border());
+        label.set_enabled(r.is_enabled());
+        label.set_left_to_right(r.is_left_to_right());
+        customize(&label, t, value, st);
+        label.component()
+    })
 }

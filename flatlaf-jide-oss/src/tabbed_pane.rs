@@ -44,6 +44,18 @@ pub type CloseAction = Rc<dyn Fn(&JideTabbedPane, usize)>;
 
 /// Invoked after a tab title was edited.
 type TitleListener = Rc<dyn Fn(&JideTabbedPane, usize)>;
+type EditingListener = Rc<dyn Fn(&JideTabbedPane, usize, TabEditingEvent)>;
+type StartValidator = Rc<dyn Fn(&JideTabbedPane, usize) -> bool>;
+type TitleValidator = Rc<dyn Fn(&JideTabbedPane, usize, &str) -> bool>;
+
+/// Sent when the user edits the title of a tab.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabEditingEvent {
+    Started,
+    /// The title was applied.
+    Stopped,
+    Canceled,
+}
 
 #[derive(Default)]
 pub(crate) struct Data {
@@ -63,6 +75,9 @@ pub(crate) struct Data {
     show_gripper: Cell<bool>,
     editing_allowed: Cell<bool>,
     title_listener: RefCell<Option<TitleListener>>,
+    editing_listeners: RefCell<Vec<EditingListener>>,
+    start_validator: RefCell<Option<StartValidator>>,
+    title_validator: RefCell<Option<TitleValidator>>,
     select_on_wheel: Cell<bool>,
     tab_insets: Cell<Option<Insets>>,
     tab_area_insets: Cell<Option<Insets>>,
@@ -252,6 +267,27 @@ impl JideTabbedPane {
     /// Sets the function that is invoked after the user has changed the title of a tab.
     pub fn on_tab_title_edited(&self, f: impl Fn(&JideTabbedPane, usize) + 'static) {
         *self.data.title_listener.borrow_mut() = Some(Rc::new(f));
+    }
+    /// Adds a listener that is invoked if editing of a tab title was started, stopped or canceled.
+    pub fn add_tab_editing_listener(&self, f: impl Fn(&JideTabbedPane, usize, TabEditingEvent) + 'static) {
+        self.data.editing_listeners.borrow_mut().push(Rc::new(f));
+    }
+    /// Sets a function that returns whether the title of a tab may be edited.
+    pub fn set_tab_editing_start_validator(&self, f: impl Fn(&JideTabbedPane, usize) -> bool + 'static) {
+        *self.data.start_validator.borrow_mut() = Some(Rc::new(f));
+    }
+    /// Sets a function that returns whether an edited title is valid. The function may tell the user why it is not valid.
+    /// Pressing Enter does not stop editing if the title is not valid. If the text field loses the focus, then the old title is kept.
+    pub fn set_tab_title_validator(&self, f: impl Fn(&JideTabbedPane, usize, &str) -> bool + 'static) {
+        *self.data.title_validator.borrow_mut() = Some(Rc::new(f));
+    }
+    fn fire_editing(&self, index: usize, e: TabEditingEvent) {
+        let listeners = self.data.editing_listeners.borrow().clone();
+        listeners.iter().for_each(|l| l(self, index, e));
+    }
+    fn is_title_valid(&self, index: usize, title: &str) -> bool {
+        let v = self.data.title_validator.borrow().clone();
+        v.is_none_or(|v| v(self, index, title))
     }
     /// Scrolls the tab area so that a tab is visible.
     pub fn scroll_tab_to_visible(&self, index: usize) {
@@ -1187,6 +1223,10 @@ impl FlatJideTabbedPaneUI {
         if !t.is_enabled() || !tab.enabled || tab.tab_component.is_some() {
             return;
         }
+        let v = t.data.start_validator.borrow().clone();
+        if v.is_some_and(|v| !v(t, index)) {
+            return;
+        }
         self.ensure_visible(t, index);
         let c = t.component;
         let f = Component::text_field(tab.title.as_deref().unwrap_or(""), 0);
@@ -1201,7 +1241,11 @@ impl FlatJideTabbedPaneUI {
                 }
             });
         };
-        f.on_action(move |_| stop(true));
+        f.on_action(move |f| {
+            if JideTabbedPane::of(c).is_some_and(|t| t.is_title_valid(index, &f.text())) {
+                stop(true);
+            }
+        });
         add_event_handler(f, Rc::new(move |_, e| match e {
             Event::Key(k) if k.kind == KeyEventKind::Pressed && k.key == "ESCAPE" => {
                 stop(false);
@@ -1219,6 +1263,7 @@ impl FlatJideTabbedPaneUI {
         t.validate();
         f.request_focus();
         f.select_all();
+        t.fire_editing(index, TabEditingEvent::Started);
     }
     fn stop_editing(&self, t: &JideTabbedPane, apply: bool) {
         let Some((f, index)) = self.editor.take() else { return };
@@ -1228,13 +1273,20 @@ impl FlatJideTabbedPaneUI {
         }
         f.dispose();
         t.changed();
-        if apply && index < t.tab_count() && t.tab(index).and_then(|tab| tab.title).as_deref() != Some(&text) {
+        let old = t.tab(index).and_then(|tab| tab.title);
+        let changed = index < t.tab_count() && old.as_deref() != Some(&text);
+        if !apply || changed && !t.is_title_valid(index, &text) {
+            t.fire_editing(index, TabEditingEvent::Canceled);
+            return;
+        }
+        if changed {
             t.set_tab_title_at(index, Some(&text));
             let l = t.data.title_listener.borrow().clone();
             if let Some(l) = l {
                 l(t, index);
             }
         }
+        t.fire_editing(index, TabEditingEvent::Stopped);
     }
 
     fn set_hover(&self, t: &JideTabbedPane, hover: Option<Hit>) {

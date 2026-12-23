@@ -53,6 +53,18 @@ pub trait Formatter {
     fn accepts(&self, _text: &str) -> bool {
         true
     }
+    /// Whether the user may change the text to this text.
+    fn accepts_change(&self, _text: &str) -> bool {
+        true
+    }
+    /// Whether typed characters replace existing characters (`DefaultFormatter.setOverwriteMode()`).
+    fn is_overwrite_mode(&self) -> bool {
+        false
+    }
+    /// Whether the value is set after each edit if the text is valid (`DefaultFormatter.setCommitsOnValidEdit()`).
+    fn commits_on_valid_edit(&self) -> bool {
+        false
+    }
 }
 
 /// Formatter that accepts any text.
@@ -1533,7 +1545,16 @@ impl Component {
         let Some(s) = state(self) else { return };
         *s.formatter.borrow_mut() = f.clone();
         if let Some(d) = self.document() {
-            d.set_filter(f.map(|f| -> super::document::DocumentFilter { Rc::new(move |_, _, _, t| f.accepts(t).then(|| t.to_string())) }));
+            d.set_filter(f.map(|f| -> super::document::DocumentFilter { 
+                Rc::new(move |d, offset, removed, t| {
+                    let ok = f.accepts(t) && {
+                        let old = d.text();
+                        let new: String = old.chars().take(offset).chain(t.chars()).chain(old.chars().skip(offset + removed)).collect();
+                        f.accepts_change(&new)
+                    };
+                    ok.then(|| t.to_string())
+                })
+            }));
         }
     }
     pub fn field_value(self) -> Value {
@@ -1855,7 +1876,42 @@ pub fn handle_event(c: Component, e: &Event) -> bool {
     }
 }
 
+/// Selects the character that is replaced by a typed character in overwrite mode.
+/// Returns `true` if the caret was moved over the typed character, which is already in the text.
+fn overwrite(c: Component, ch: char) -> bool {
+    let f = state(c).and_then(|s| s.formatter.borrow().clone());
+    if f.is_none_or(|f| !f.is_overwrite_mode()) || c.selection_start() < c.selection_end() {
+        return false;
+    }
+    let text: Vec<char> = c.document_text().unwrap_or_default().chars().collect();
+    let mut pos = c.caret_position();
+    if text.get(pos) == Some(&ch) {
+        move_caret(c, pos + 1, false);
+        return true;
+    }
+    // skip separators
+    while ch.is_alphanumeric() && text.get(pos).is_some_and(|c| !c.is_alphanumeric()) {
+        pos += 1;
+    }
+    if pos < text.len() {
+        c.select(pos, pos + 1);
+    }
+    false
+}
+
 fn handle_key(c: Component, k: &KeyEvent) -> bool {
+    let consumed = process_key(c, k);
+    if consumed && c.is_alive() && c.kind() == Kind::FormattedTextField {
+        let s = state(c).filter(|s| s.edited.get() && s.formatter.borrow().as_ref().is_some_and(|f| f.commits_on_valid_edit()));
+        if s.is_some() && c.is_edit_valid() {
+            let caret = c.caret_position();
+            c.commit_edit();
+            move_caret(c, caret.min(c.document().map_or(0, |d| d.len())), false);
+        }
+    }
+    consumed
+}
+fn process_key(c: Component, k: &KeyEvent) -> bool {
     match k.kind {
         KeyEventKind::Pressed => {
             let map = format!("{}.focusInputMap", c.kind().defaults_prefix());
@@ -1875,7 +1931,9 @@ fn handle_key(c: Component, k: &KeyEvent) -> bool {
             if !c.is_editable() || !c.is_enabled() {
                 return false;
             }
-            c.replace_selection(&ch.to_string());
+            if !overwrite(c, ch) {
+                c.replace_selection(&ch.to_string());
+            }
             true
         }
         KeyEventKind::Released => false,

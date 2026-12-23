@@ -1,7 +1,7 @@
 //! Buttons that also have a menu (port of `FlatJideSplitButtonUI`).
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -452,5 +452,113 @@ impl ComponentUI for FlatJideSplitButtonUI {
     }
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+/// Button of a [`SplitButtonGroup`].
+#[derive(Clone)]
+enum GroupButton {
+    Split(JideSplitButton),
+    /// toggle button, radio button etc.
+    Other(Component),
+}
+
+impl GroupButton {
+    fn component(&self) -> Component {
+        match self {
+            GroupButton::Split(b) => b.component,
+            GroupButton::Other(c) => *c,
+        }
+    }
+    fn is_selected(&self) -> bool {
+        match self {
+            GroupButton::Split(b) => b.is_button_selected(),
+            GroupButton::Other(c) => c.is_selected(),
+        }
+    }
+    fn set_selected(&self, v: bool) {
+        match self {
+            GroupButton::Split(b) => b.set_button_selected(v),
+            GroupButton::Other(c) => c.set_selected(v),
+        }
+    }
+}
+
+#[derive(Default)]
+struct GroupData {
+    buttons: RefCell<Vec<GroupButton>>,
+    selection: Cell<Option<Component>>,
+    updating: Cell<bool>,
+}
+
+/// Selects only one of several split buttons and toggle buttons (`SplitButtonGroup`).
+/// Use [`JideSplitButton::toggle`] for creating the split buttons.
+#[derive(Clone, Default)]
+pub struct SplitButtonGroup {
+    data: Rc<GroupData>,
+}
+
+impl SplitButtonGroup {
+    pub fn new() -> SplitButtonGroup {
+        SplitButtonGroup::default()
+    }
+    pub fn add(&self, b: &JideSplitButton) {
+        self.add_button(GroupButton::Split(b.clone()));
+    }
+    /// Adds another button that can be selected, e.g. a toggle button.
+    pub fn add_toggle_button(&self, b: Component) {
+        self.add_button(GroupButton::Other(b));
+    }
+    fn add_button(&self, b: GroupButton) {
+        let c = b.component();
+        if b.is_selected() {
+            if self.selection().is_none() {
+                self.data.selection.set(Some(c));
+            } else {
+                b.set_selected(false);
+            }
+        }
+        self.data.buttons.borrow_mut().push(b);
+        let d = Rc::downgrade(&self.data);
+        c.on_change(move |c| {
+            if let Some(data) = d.upgrade() {
+                SplitButtonGroup { data }.changed(c);
+            }
+        });
+    }
+    pub fn remove(&self, b: impl Into<Component>) {
+        let c = b.into();
+        self.data.buttons.borrow_mut().retain(|b| b.component() != c);
+        if self.data.selection.get() == Some(c) {
+            self.data.selection.set(None);
+        }
+    }
+    /// The selected button.
+    pub fn selection(&self) -> Option<Component> {
+        self.data.selection.get().filter(|c| c.is_alive())
+    }
+    pub fn clear_selection(&self) {
+        self.data.selection.set(None);
+        self.update();
+    }
+    fn changed(&self, c: Component) {
+        if self.data.updating.get() {
+            return;
+        }
+        let b = self.data.buttons.borrow().iter().find(|b| b.component() == c).cloned();
+        let Some(b) = b else { return };
+        // clicking on the selected button does not deselect it
+        if b.is_selected() != (self.selection() == Some(c)) {
+            self.data.selection.set(Some(c));
+            self.update();
+        }
+    }
+    fn update(&self) {
+        self.data.updating.set(true);
+        let (buttons, selection) = (self.data.buttons.borrow().clone(), self.selection());
+        for b in buttons.iter().filter(|b| b.component().is_alive()) {
+            b.set_selected(selection == Some(b.component()));
+        }
+        self.data.updating.set(false);
     }
 }
