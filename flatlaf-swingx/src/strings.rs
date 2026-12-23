@@ -17,6 +17,7 @@ const TEXTS: &[(&str, &str)] = &[
     ("Search.startsWith", "starts with"),
     ("Search.endsWith", "ends with"),
     ("JXDialog.close", "Close"),
+    ("ColorSelectionButton.title", "Choose a color"),
 ];
 
 pub(crate) fn text(key: &str) -> String {

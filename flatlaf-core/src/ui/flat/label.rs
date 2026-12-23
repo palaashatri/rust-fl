@@ -73,7 +73,7 @@ impl FlatLabelUI {
 }
 
 /// The icon for the enabled state of the label.
-fn state_icon(c: Component) -> Option<Rc<dyn Icon>> {
+pub fn state_icon(c: Component) -> Option<Rc<dyn Icon>> {
     if c.is_enabled() {
         return c.icon();
     }

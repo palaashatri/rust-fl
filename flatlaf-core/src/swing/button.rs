@@ -275,6 +275,13 @@ impl ButtonGroup {
         }
         b.put_client_property(BUTTON_GROUP, Value::Object(Rc::new(self.clone())));
     }
+    pub fn remove(&self, b: Component) {
+        self.buttons.borrow_mut().retain(|x| *x != b);
+        if self.selection() == Some(b) {
+            self.selection.take();
+        }
+        b.put_client_property(BUTTON_GROUP, Value::Null);
+    }
     pub fn buttons(&self) -> Vec<Component> {
         self.buttons.borrow().iter().copied().filter(|b| b.is_alive()).collect()
     }

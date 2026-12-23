@@ -13,6 +13,8 @@ use flatlaf::{ui_manager, Color, Component, Value};
 use regex::Regex;
 
 use crate::paint_utils;
+use crate::paintable::{background_painter, set_background_painter};
+use crate::painter::Painter;
 use crate::renderer::StringValue;
 
 /// Describes the cell that is painted (`ComponentAdapter`).
@@ -238,6 +240,10 @@ impl Highlighter {
             });
         })
     }
+    /// Paints a painter below the content of the cell (`PainterHighlighter`).
+    pub fn painter(predicate: HighlightPredicate, painter: Rc<dyn Painter>) -> Highlighter {
+        Highlighter::new(predicate, move |r, _| set_background_painter(r, Some(painter.clone())))
+    }
     /// Applies highlighters one after the other (`CompoundHighlighter`).
     pub fn compound(predicate: HighlightPredicate, highlighters: Vec<Highlighter>) -> Highlighter {
         Highlighter::new(predicate, move |r, a| highlighters.iter().for_each(|h| h.highlight(r, a)))
@@ -352,6 +358,7 @@ struct Look {
     left_to_right: bool,
     tool_tip: Option<String>,
     alignment: Option<i32>,
+    painter: Option<Rc<dyn Painter>>,
 }
 
 impl Look {
@@ -366,6 +373,7 @@ impl Look {
             left_to_right: r.is_left_to_right(),
             tool_tip: r.tooltip_text(),
             alignment: has_alignment(r).then(|| r.prop_int(ALIGNMENT)),
+            painter: background_painter(r),
         }
     }
 }
@@ -421,6 +429,13 @@ impl Highlighters {
         }
         if let Some(a) = before.alignment.filter(|a| Some(*a) != after.alignment && now.alignment == after.alignment) {
             r.set_prop(ALIGNMENT, a);
+        }
+        let same = |a: &Option<Rc<dyn Painter>>, b: &Option<Rc<dyn Painter>>| match (a, b) {
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if !same(&before.painter, &after.painter) && same(&now.painter, &after.painter) {
+            set_background_painter(r, before.painter);
         }
     }
     pub fn apply(&self, r: Component, a: &ComponentAdapter) {

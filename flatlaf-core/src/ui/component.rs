@@ -198,6 +198,9 @@ pub type PropertyListener = Rc<dyn Fn(Component, &str, &Value, &Value)>;
 /// Paints a component, see [`Component::set_painter`].
 pub type Painter = Rc<dyn Fn(&mut crate::graphics::Graphics2D, Component)>;
 
+/// Invoked instead of painting a component with its children, see [`Component::set_paint_filter`].
+pub type PaintFilter = Rc<dyn Fn(&mut crate::graphics::Graphics2D, Component, &dyn Fn(&mut crate::graphics::Graphics2D))>;
+
 /// Per-component state.
 pub struct ComponentData {
     pub kind: Kind,
@@ -217,6 +220,8 @@ pub struct ComponentData {
     pub ui: Option<Rc<dyn ComponentUI>>,
     /// Replacement for painting with the UI delegate.
     pub painter: Option<Painter>,
+    /// Surrounds painting of the component and its children.
+    pub paint_filter: Option<PaintFilter>,
     pub layout: Option<Rc<dyn LayoutManager>>,
     pub layout_constraints: Option<Value>,
     pub preferred_size: Option<Dimension>,
@@ -356,6 +361,7 @@ impl Component {
             client_properties: IndexMap::new(),
             ui: None,
             painter: None,
+            paint_filter: None,
             layout: None,
             layout_constraints: None,
             preferred_size: None,
@@ -1544,6 +1550,21 @@ impl Component {
     /// The function can invoke [`Component::paint_ui`] to paint with the UI delegate.
     pub fn set_painter(self, f: impl Fn(&mut crate::graphics::Graphics2D, Component) + 'static) {
         self.with_mut(|d| d.painter = Some(Rc::new(f)));
+        self.repaint();
+    }
+    /// The function set with [`Component::set_painter`].
+    pub fn painter(self) -> Option<Painter> {
+        self.with(|d| d.painter.clone())
+    }
+    /// Sets or removes the function that overrides painting of the component.
+    pub fn replace_painter(self, p: Option<Painter>) {
+        self.with_mut(|d| d.painter = p);
+        self.repaint();
+    }
+    /// Sets a function that is invoked for painting the component with border and children
+    /// (like overriding `JComponent.paint`). The last parameter does the usual painting.
+    pub fn set_paint_filter(self, f: Option<PaintFilter>) {
+        self.with_mut(|d| d.paint_filter = f);
         self.repaint();
     }
     /// Paints this component with the UI delegate only.

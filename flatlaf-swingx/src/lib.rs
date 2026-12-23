@@ -17,6 +17,7 @@ pub mod borders;
 mod busy_label;
 mod calendar;
 pub mod calendar_utils;
+mod collapsible;
 mod column;
 mod column_control;
 pub mod combobox;
@@ -37,12 +38,16 @@ mod layout;
 mod link;
 mod list;
 mod month_view;
+mod multi_split;
 pub mod paint_utils;
+mod paintable;
 pub mod painter;
+mod prompt;
 pub mod renderer;
 mod rollover;
 pub mod search;
 mod search_field;
+mod separator;
 mod status_bar;
 mod strings;
 mod table;
@@ -57,6 +62,7 @@ pub mod utilities;
 pub use busy_label::{Direction, FlatBusyLabelUI, FlatBusyLabelUIStyle, JXBusyLabel};
 pub use calendar::{format_date, parse_date, today};
 pub use chrono::{NaiveDate, Weekday};
+pub use collapsible::{CollapseDirection, JXCollapsiblePane};
 pub use column::{default_column_width, set_default_column_factory, ColumnFactory, TableColumnExt};
 pub use column_control::set_column_control_visible;
 pub use date_picker::{date_cell, date_cell_renderer, DatePickerCellEditor, FlatDatePickerUI, FlatDatePickerUIStyle, JXDatePicker};
@@ -71,7 +77,16 @@ pub use layout::{HorizontalLayout, StackLayout, VerticalLayout, WrapLayout};
 pub use link::{HyperlinkAction, LinkModel};
 pub use list::JXList;
 pub use month_view::{FlatMonthViewUI, FlatMonthViewUIStyle, JXMonthView, SelectionMode};
+pub use multi_split::{default_model, DividerPainter, JXMultiSplitPane, MinimumSizeMode, MultiSplitLayout, NodeKind, SplitNode};
+pub use paintable::{
+    background_painter, foreground_painter, is_paint_border_insets, set_background_painter, set_foreground_painter, set_paint_border_insets, JXButton, JXLabel, JXPanel, ScrollableSizeHint, TextAlignment,
+};
+pub use prompt::{
+    add_buddy, add_buddy_gap, buddies, buddy_button, is_buddy, outer_margin, prompt, remove_all_buddies, remove_buddy, set_buddies, set_outer_margin, set_prompt, update_prompt, BuddyPosition,
+    FocusBehavior, JXFormattedTextField, JXTextArea, JXTextField, Prompt,
+};
 pub use search_field::JXSearchField;
+pub use separator::{JXColorSelectionButton, JXRadioGroup, JXTitledSeparator};
 pub use status_bar::{Constraint, JXStatusBar};
 pub use table::JXTable;
 pub use task_pane::{task_pane_container, FlatTaskPaneUI, FlatTaskPaneUIStyle, JXTaskPane};

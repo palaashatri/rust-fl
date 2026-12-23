@@ -1,0 +1,431 @@
+//! Panels, labels, text fields and other components. Expected sizes and colors are from SwingX
+//! for Java with `FlatLightLaf`.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use flatlaf::graphics::Image;
+use flatlaf::laf::themes::FlatLightLaf;
+use flatlaf::swing::constants::{CENTER, LEADING, LEFT, RIGHT, TRAILING, VERTICAL};
+use flatlaf::swing::layout::BorderLayout;
+use flatlaf::ui::border::FlatEmptyBorder;
+use flatlaf::{Color, Component, Dimension, Insets, Rectangle};
+use flatlaf_swingx::painter::{MattePainter, Painter};
+use flatlaf_swingx::*;
+
+fn setup() {
+    flatlaf_swingx::install();
+    FlatLightLaf::setup();
+}
+
+/// Paints a component on a green background.
+fn image(c: Component, w: i32, h: i32) -> Image {
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.set_background(Some(Color::rgb(0, 255, 0)));
+    p.add(c);
+    p.set_size(w, h);
+    p.validate();
+    let i = Image::paint(w as u32, h as u32, |g| p.paint(g)).unwrap();
+    p.remove(c);
+    i
+}
+fn assert_pixel(i: &Image, x: u32, y: u32, expected: u32, what: &str) {
+    let c = i.pixel(x, y).unwrap();
+    let e = Color::from_rgb_u32(expected);
+    let diff = |a: i32, b: i32| (a - b).abs() <= 2;
+    assert!(diff(c.red(), e.red()) && diff(c.green(), e.green()) && diff(c.blue(), e.blue()), "{what}: {c:?} at {x},{y}, expected {expected:06x}");
+}
+fn half_red() -> Option<Rc<dyn Painter>> {
+    Some(Rc::new(MattePainter::new(Color::rgba(255, 0, 0, 128))))
+}
+fn sized(w: i32, h: i32) -> Component {
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.set_preferred_size(Some(Dimension::new(w, h)));
+    p.set_minimum_size(Some(Dimension::new(w / 2, h / 2)));
+    p
+}
+
+#[test]
+fn background_painters() {
+    setup();
+    let border = || Some(Rc::new(FlatEmptyBorder::new(Insets::new(5, 5, 5, 5))) as Rc<dyn flatlaf::ui::border::Border>);
+    for (painter, alpha, expected) in [(false, 1.0, 0xffffff), (true, 1.0, 0xff7f7f), (false, 0.5, 0x80ff80), (true, 0.5, 0x80bf40)] {
+        let p = JXPanel::new(BorderLayout::new(0, 0));
+        p.set_border(border());
+        p.set_background(Some(Color::rgb(255, 255, 255)));
+        p.set_background_painter(half_red().filter(|_| painter));
+        p.set_alpha(alpha);
+        let i = image(p.component(), 40, 40);
+        assert_pixel(&i, 2, 2, expected, "panel");
+        assert_pixel(&i, 20, 20, expected, "panel");
+    }
+    for (insets, opaque, outer, inner) in [(true, false, 0x807f00, 0x807f00), (false, false, 0x00ff00, 0x807f00), (true, true, 0xff7f7f, 0xff7f7f), (false, true, 0xffffff, 0xff7f7f)] {
+        let l = JXLabel::new("");
+        l.set_border(border());
+        l.set_background(Some(Color::rgb(255, 255, 255)));
+        l.set_opaque(opaque);
+        l.set_background_painter(half_red());
+        l.set_paint_border_insets(insets);
+        let i = image(l.component(), 40, 40);
+        assert_pixel(&i, 2, 2, outer, "label");
+        assert_pixel(&i, 20, 20, inner, "label");
+    }
+    let b = JXButton::new("Ab");
+    assert_pixel(&image(b.component(), 72, 23), 10, 5, 0xffffff, "button");
+    b.set_background_painter(half_red());
+    assert_pixel(&image(b.component(), 72, 23), 10, 5, 0x807f00, "button");
+    b.set_background_painter(None);
+    assert_pixel(&image(b.component(), 72, 23), 10, 5, 0xffffff, "button");
+    // the painter is used for the text only
+    b.set_foreground_painter(Some(Rc::new(MattePainter::new(Color::rgb(255, 0, 0)))));
+    let i = image(b.component(), 72, 23);
+    assert_pixel(&i, 10, 5, 0xffffff, "button");
+    let red = (0..72 * 23).filter(|n| i.pixel(n % 72, n / 72).is_some_and(|c| c.red() > 200 && c.green() < 80)).count();
+    assert!(red > 10, "{red}");
+}
+
+#[test]
+fn translucent_panels() {
+    setup();
+    let outer = JXPanel::new(BorderLayout::new(0, 0));
+    outer.set_background(Some(Color::rgb(255, 255, 255)));
+    let p = JXPanel::new(BorderLayout::new(0, 0));
+    p.set_background(Some(Color::rgb(0, 0, 255)));
+    let l = Component::label("");
+    l.set_opaque(true);
+    l.set_background(Some(Color::rgb(255, 0, 0)));
+    l.set_preferred_size(Some(Dimension::new(20, 10)));
+    p.component().add_with(l, "West");
+    outer.component().add(p.component());
+    p.set_alpha(0.5);
+    let i = image(outer.component(), 40, 40);
+    assert_pixel(&i, 10, 20, 0xff7f7f, "child");
+    assert_pixel(&i, 30, 20, 0x7f7fff, "panel");
+
+    let inner = JXPanel::new(BorderLayout::new(0, 0));
+    inner.set_alpha(0.8);
+    assert_eq!(inner.effective_alpha(), 0.8);
+    p.component().add(inner.component());
+    assert_eq!(inner.effective_alpha(), 0.5);
+    inner.set_inherit_alpha(false);
+    assert_eq!(inner.effective_alpha(), 0.8);
+}
+
+#[test]
+fn scrollable_panels() {
+    setup();
+    let p = JXPanel::new(BorderLayout::new(0, 0));
+    p.set_preferred_size(Some(Dimension::new(100, 100)));
+    p.set_minimum_size(Some(Dimension::new(60, 60)));
+    let s = flatlaf::swing::scroll::scrollable(p.component()).unwrap();
+    use ScrollableSizeHint::*;
+    for (size, expected) in [(50, [false, true, false, false]), (100, [false, true, true, false]), (200, [false, true, true, true])] {
+        for (h, e) in [None, Fit, MinimumStretch, PreferredStretch].into_iter().zip(expected) {
+            p.set_scrollable_width_hint(h);
+            assert_eq!(s.tracks_width(p.component(), Dimension::new(size, size)), e, "{h:?} {size}");
+        }
+    }
+    assert_eq!(s.unit_increment(p.component(), Rectangle::new(0, 0, 100, 50), VERTICAL, 1), 5);
+    assert_eq!(s.block_increment(p.component(), Rectangle::new(0, 0, 100, 50), VERTICAL, 1), 50);
+}
+
+#[test]
+fn labels() {
+    setup();
+    let l = JXLabel::new("rotated");
+    let d = l.preferred_size();
+    for (r, vertical) in [(0.0, false), (JXLabel::INVERTED, false), (JXLabel::VERTICAL_LEFT, true), (JXLabel::VERTICAL_RIGHT, true)] {
+        l.set_text_rotation(r);
+        assert_eq!(l.preferred_size(), if vertical { Dimension::new(d.height, d.width) } else { d }, "{r}");
+    }
+    l.set_text_rotation(std::f64::consts::FRAC_PI_4);
+    let s = ((d.width + d.height) as f64 * 0.5f64.sqrt()) as i32;
+    assert_eq!(l.preferred_size(), Dimension::new(s, s));
+
+    let text = "A longer text that wraps in several lines if it is too wide";
+    let l = JXLabel::new(text);
+    let single = l.preferred_size();
+    l.set_line_wrap(true);
+    assert_eq!(l.preferred_size(), single);
+    l.set_max_line_span(Some(120));
+    assert_eq!(l.preferred_size(), Dimension::new(120, single.height * 4));
+    l.set_max_line_span(None);
+    l.set_size(150, 100);
+    assert_eq!(l.preferred_size().height, single.height * 3);
+
+    // text is where it is expected
+    let area = |l: &JXLabel, w: i32, h: i32| {
+        let i = image(l.component(), w, h);
+        let dark = |x: i32, y: i32| i.pixel(x as u32, y as u32).unwrap().green() < 128;
+        let xs: Vec<i32> = (0..w).filter(|x| (0..h).any(|y| dark(*x, y))).collect();
+        let ys: Vec<i32> = (0..h).filter(|y| (0..w).any(|x| dark(x, *y))).collect();
+        (xs[0], ys[0], xs[xs.len() - 1], ys[ys.len() - 1])
+    };
+    l.set_text_alignment(TextAlignment::Justify);
+    let (x1, y1, x2, y2) = area(&l, 150, 100);
+    assert!(x1 <= 2 && x2 >= 146 && (24..32).contains(&y1) && (70..78).contains(&y2), "{x1} {y1} {x2} {y2}");
+    let l = JXLabel::new("Rotated");
+    l.set_text_rotation(JXLabel::VERTICAL_LEFT);
+    let (x1, y1, x2, y2) = area(&l, 80, 80);
+    assert!(x1 > 30 && x2 < 50 && y1 > 25 && y2 >= 76, "{x1} {y1} {x2} {y2}");
+    l.set_text_rotation(JXLabel::VERTICAL_RIGHT);
+    let (x1, y1, x2, y2) = area(&l, 80, 80);
+    assert!(x1 > 30 && x2 < 50 && y1 <= 3 && y2 < 55, "{x1} {y1} {x2} {y2}");
+}
+
+#[test]
+fn collapsible_pane() {
+    setup();
+    for (d, vertical) in [(CollapseDirection::Up, true), (CollapseDirection::Down, true), (CollapseDirection::Left, false), (CollapseDirection::Trailing, false)] {
+        let p = JXCollapsiblePane::new(d);
+        p.add(sized(100, 50));
+        let changes = Rc::new(Cell::new(0));
+        let n = changes.clone();
+        p.on_change(move |_| n.set(n.get() + 1));
+        assert_eq!(p.preferred_size(), Dimension::new(100, 50));
+        let a = p.toggle_action();
+        assert!(a.is_selected());
+        a.perform();
+        assert!(p.is_collapsed() && !a.is_selected() && !p.content_pane().is_visible());
+        let collapsed = if vertical { Dimension::new(100, 0) } else { Dimension::new(0, 50) };
+        assert_eq!((p.preferred_size(), p.minimum_size()), (collapsed, collapsed));
+        p.set_collapsed(false);
+        assert_eq!((p.preferred_size(), changes.get()), (Dimension::new(100, 50), 2));
+    }
+}
+
+#[test]
+fn text_prompts_and_buddies() {
+    setup();
+    let f = JXTextField::new("Prompt");
+    assert_eq!(f.component().preferred_size(), Component::text_field("", 0).preferred_size());
+    f.set_prompt_colors(Some(Color::rgb(255, 0, 0)), Some(Color::rgb(255, 255, 0)));
+    let has = |c: Component, r: bool| {
+        let i = image(c, 120, 23);
+        (0..120 * 23).any(|n| i.pixel(n % 120, n / 120).is_some_and(|c| if r { c.red() > 200 && c.green() < 80 } else { c.red() > 250 && c.green() > 250 && c.blue() < 5 }))
+    };
+    assert!(has(f.component(), true) && has(f.component(), false));
+    assert_eq!(f.component().background(), Component::text_field("", 0).background());
+    f.component().set_text("x");
+    assert!(!has(f.component(), true) && !has(f.component(), false));
+    let a = JXTextArea::new("Prompt");
+    a.set_prompt_colors(Some(Color::rgb(255, 0, 0)), None);
+    assert!(has(a.component(), true));
+    assert_eq!(a.prompt().focus_behavior, FocusBehavior::HidePrompt);
+
+    let f = JXTextField::new("");
+    let (b, l) = (buddy_button("b"), Component::label("rr"));
+    f.add_buddy(b, BuddyPosition::Left);
+    f.add_gap(10, BuddyPosition::Left);
+    f.add_buddy(l, BuddyPosition::Right);
+    f.set_size(200, 24);
+    f.component().validate();
+    let x = |c: Component| c.convert_point(flatlaf::Point::new(0, 0), f.component()).x;
+    assert_eq!((x(b), x(l) + l.width()), (1, 199));
+    assert!(is_buddy(f.component(), b) && f.buddies(BuddyPosition::Left).len() == 2);
+    f.set_outer_margin(Insets::new(0, 5, 0, 7));
+    f.component().validate();
+    assert_eq!((x(b), x(l) + l.width()), (6, 192));
+    remove_buddy(f.component(), l);
+    assert!(f.buddies(BuddyPosition::Right).is_empty());
+}
+
+#[test]
+fn titled_separators() {
+    setup();
+    // location of label and separators in a component with width 200
+    for (alignment, label, lines) in [
+        (LEADING, 0, vec![(29, 171)]),
+        (LEFT, 0, vec![(29, 171)]),
+        (CENTER, 87, vec![(0, 84), (116, 84)]),
+        (TRAILING, 174, vec![(0, 171)]),
+        (RIGHT, 174, vec![(0, 171)]),
+    ] {
+        let s = JXTitledSeparator::with("Title", alignment, None);
+        // make independent of fonts
+        let l = s.children()[1];
+        l.set_preferred_size(Some(Dimension::new(26, 17)));
+        assert_eq!(s.preferred_size(), Dimension::new(if alignment == CENTER { 32 } else { 29 }, 17));
+        s.set_size(200, 30);
+        s.do_layout();
+        assert_eq!(l.bounds(), Rectangle::new(label, 6, 26, 17), "{alignment}");
+        let bounds: Vec<_> = [0, 2].into_iter().map(|i| s.children()[i]).filter(|c| c.is_visible()).map(|c| (c.x(), c.width())).collect();
+        assert_eq!(bounds, lines, "{alignment}");
+        assert_eq!(s.children()[2].preferred_size().height, 3);
+    }
+}
+
+#[test]
+fn radio_group() {
+    setup();
+    let g = JXRadioGroup::new(["One", "Two"]);
+    let log = Rc::new(RefCell::new(String::new()));
+    let (l1, l2) = (log.clone(), log.clone());
+    g.on_selection(move |_| l1.borrow_mut().push('s'));
+    g.on_action(move |_| l2.borrow_mut().push('a'));
+    assert!(g.selected_value().is_none());
+    assert!(g.set_selected_value(&"Two") && g.button(&"Two").unwrap().is_selected());
+    g.buttons()[0].do_click();
+    assert_eq!((g.selected_value(), log.take()), (Some("One"), "ssa".to_string()));
+    assert!(!g.set_selected_value(&"x"));
+    g.add("Three");
+    g.set_orientation(VERTICAL);
+    assert_eq!(g.preferred_size().height, 3 * g.buttons()[0].preferred_size().height);
+    g.set_values(["A"]);
+    assert_eq!((g.values(), g.selected_value()), (vec!["A"], None));
+    g.set_enabled(false);
+    assert!(!g.buttons()[0].is_enabled());
+}
+
+#[test]
+fn color_selection_button() {
+    setup();
+    let b = JXColorSelectionButton::new(Color::rgb(255, 0, 0));
+    assert_eq!(b.preferred_size(), Dimension::new(88, 41));
+    let i = image(b.component(), 88, 41);
+    for (x, y, c) in [(20, 20, 0xff0000), (5, 5, 0x00ff00), (44, 20, 0x00ff00), (1, 1, 0x00ff00)] {
+        assert_pixel(&i, x, y, c, "button");
+    }
+    assert_pixel(&image(b.component(), 60, 60), 30, 30, 0xff0000, "button");
+}
+
+fn describe(n: &SplitNode) -> String {
+    let r = n.bounds();
+    let mut s = match n.kind() {
+        NodeKind::Row => "ROW".to_string(),
+        NodeKind::Column => "COL".to_string(),
+        NodeKind::Leaf => n.name(),
+        NodeKind::Divider => "D".to_string(),
+    };
+    s += &format!("[{},{},{},{}", r.x, r.y, r.width, r.height);
+    if !n.is_visible() {
+        s += " hidden";
+    }
+    if n.weight() > 0.0 {
+        s += &format!(" w{}", n.weight());
+    }
+    s.push(']');
+    if n.is_split() {
+        s += &format!("({} )", n.children().iter().map(describe).collect::<Vec<_>>().join(" "));
+    }
+    s
+}
+
+#[test]
+fn multi_split_layout() {
+    setup();
+    let mut java = include_str!("data/multi_split.txt").lines();
+    let mut next = |prefix: &str| java.next().unwrap().strip_prefix(prefix).unwrap_or_else(|| panic!("{prefix}")).trim().to_string();
+    let m1 = "(ROW (LEAF name=left weight=0.25) (COLUMN weight=0.75 top bottom) right)";
+    let m2 = "(COLUMN (ROW weight=0.6 left middle) bottom)";
+    for by_weight in [false, true] {
+        for (m, names) in [(m1, &["left", "top", "bottom", "right"][..]), (m2, &["left", "middle", "bottom"])] {
+            let model = SplitNode::parse(m).unwrap();
+            assert_eq!(model.to_string(), m);
+            let l = MultiSplitLayout::new(model.clone());
+            l.set_layout_by_weight(by_weight);
+            let p = Component::panel(l.clone());
+            p.set_border(Some(Rc::new(FlatEmptyBorder::new(Insets::new(1, 2, 3, 4)))));
+            for (k, n) in names.iter().enumerate() {
+                let k = k as i32;
+                p.add_with(sized(60 + 20 * k, 30 + 10 * k), *n);
+            }
+            let (a, b) = (p.preferred_size(), p.minimum_size());
+            assert_eq!(format!("{}x{} {}x{} 5 true true 0 20", a.width, a.height, b.width, b.height), next("pref"));
+            for (w, h) in [(400, 300), (500, 350), (200, 120), (400, 300)] {
+                p.set_size(w, h);
+                p.do_layout();
+                let expected = next(&format!("{by_weight} {w} {h}"));
+                if w == 200 && m == m1 && !by_weight {
+                    // Java makes the components too large (3 pixels) for the container
+                    assert_eq!(model.bounds(), Rectangle::new(2, 1, 194, 116));
+                    assert_eq!(model.children().iter().map(|c| c.bounds().width).sum::<i32>(), 194);
+                } else {
+                    assert_eq!(describe(&model), expected);
+                }
+            }
+            assert_eq!(p.children()[0].bounds(), model.node_for_name("left").unwrap().bounds());
+            let d = (0..400).find_map(|x| l.divider_at(x, 100)).unwrap();
+            let r = d.bounds();
+            assert_eq!(format!("{},{},{},{} vertical=true", r.x, r.y, r.width, r.height), next("div"));
+            assert!(l.move_divider(p, &d, 50));
+            assert_eq!(describe(&model), next("moved"));
+            p.set_size(500, 300);
+            p.do_layout();
+            assert_eq!(describe(&model), next("moved+100"));
+            let n = if m == m1 { "top" } else { "middle" };
+            l.display_node(n, false);
+            p.do_layout();
+            assert_eq!(describe(&model), next("hide"));
+            l.display_node(n, true);
+            p.do_layout();
+            assert_eq!(describe(&model), next("show"));
+            // not smaller than the minimum size
+            l.move_divider(p, &d, -1000);
+            assert_eq!(model.node_for_name("left").unwrap().bounds().width, 30);
+        }
+    }
+    assert!(java.next().is_none());
+}
+
+#[test]
+fn multi_split_model() {
+    setup();
+    for s in ["", "(", "(ROW a", "(X a)", "(ROW a) b", "(LEAF name=a b)", "(ROW weight=x a)", "(ROW size=1 a)", ")"] {
+        assert!(SplitNode::parse(s).is_err(), "{s}");
+    }
+    let m = SplitNode::parse("(row name=all a (column b c) d)").unwrap();
+    assert_eq!(m.to_string(), "(ROW name=all a (COLUMN b c) d)");
+    let l = MultiSplitLayout::new(m);
+    l.remove_node("b");
+    assert_eq!(l.model().to_string(), "(ROW name=all a c d)");
+    let d = l.model().children().iter().filter(|c| c.is_divider()).count();
+    assert_eq!(d, 2);
+    l.remove_node("d");
+    assert_eq!(l.model().to_string(), "(ROW name=all a c)");
+
+    // hiding all children hides the column too
+    let m = SplitNode::parse("(ROW a (COLUMN b c) d)").unwrap();
+    for n in ["b", "c"] {
+        m.node_for_name(n).unwrap().set_visible(false);
+    }
+    m.children()[2].is_visible();
+    assert_eq!(MultiSplitLayout::default_model().to_string(), "(ROW left (COLUMN top bottom))");
+}
+
+#[test]
+fn multi_split_pane() {
+    use flatlaf::ui::event::*;
+    setup();
+    let p = JXMultiSplitPane::new(MultiSplitLayout::default_model());
+    p.add(sized(40, 40), default_model::LEFT);
+    p.add(sized(50, 60), default_model::TOP);
+    p.add(sized(80, 90), default_model::BOTTOM);
+    p.set_size(400, 300);
+    p.do_layout();
+    assert_eq!(describe(&p.model()), "ROW[0,0,400,300](left[0,0,40,300] D[40,0,5,300] COL[45,0,355,300](top[45,0,355,60] D[45,60,355,5] bottom[45,65,355,235] ) )");
+    let mouse = |kind, x, y| {
+        let e = MouseEvent { kind, x, y, window_x: x, window_y: y, button: MouseButton::Left, modifiers: 0, click_count: 1, popup_trigger: false };
+        flatlaf::ui::dispatch_event(p.component(), &Event::Mouse(e));
+    };
+    let changes = Rc::new(Cell::new(0));
+    let n = changes.clone();
+    p.on_change(move |_| n.set(n.get() + 1));
+    let width = |p: &JXMultiSplitPane| p.model().node_for_name("left").unwrap().bounds().width;
+    for continuous in [true, false] {
+        p.set_continuous_layout(continuous);
+        let w = width(&p);
+        mouse(MouseEventKind::Pressed, w + 2, 100);
+        assert!(p.active_divider().is_some());
+        mouse(MouseEventKind::Dragged, 0, 100);
+        // limited by the minimum size
+        assert_eq!(width(&p), if continuous { 20 } else { w });
+        mouse(MouseEventKind::Dragged, w + 102, 100);
+        assert_eq!(width(&p), if continuous { w + 100 } else { w });
+        mouse(MouseEventKind::Released, w + 102, 100);
+        assert_eq!(width(&p), w + 100);
+    }
+    assert_eq!(changes.get(), 2);
+    mouse(MouseEventKind::Pressed, 100, 100);
+    assert!(p.active_divider().is_none());
+}

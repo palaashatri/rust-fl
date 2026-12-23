@@ -451,6 +451,13 @@ fn prepare_component(c: Component) {
     }
 }
 
+/// Area in which a text component shows its text (`BasicTextUI.getVisibleEditorRect()`); for
+/// text fields without leading and trailing icons and components.
+pub fn editor_rect(c: Component) -> Rectangle {
+    let rect = c.ui().and_then(|ui| ui.as_any().downcast_ref::<FlatTextFieldUI>().map(|ui| ui.visible_editor_rect(c)));
+    rect.unwrap_or_else(|| fuu::subtract_insets(c.local_bounds(), c.insets()))
+}
+
 impl ComponentUI for FlatTextFieldUI {
     fn install_ui(&self, c: Component) {
         install_text_defaults(c, self.prefix);

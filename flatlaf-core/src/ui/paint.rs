@@ -14,7 +14,10 @@ pub fn paint_component(c: Component, g: &mut Graphics2D) {
     if w <= 0 || h <= 0 {
         return;
     }
-    c.run_in_scope(|| paint_in_scope(c, g, w, h));
+    c.run_in_scope(|| match c.with(|d| d.paint_filter.clone()) {
+        Some(f) => f(g, c, &|g| paint_in_scope(c, g, w, h)),
+        None => paint_in_scope(c, g, w, h),
+    });
 }
 
 fn paint_in_scope(c: Component, g: &mut Graphics2D, w: i32, h: i32) {
