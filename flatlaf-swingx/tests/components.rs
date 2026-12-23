@@ -827,3 +827,182 @@ fn login_pane() {
     find(c, "Cancel").do_click();
     assert_eq!(result.get(), Some(LoginStatus::Cancelled));
 }
+
+#[test]
+fn number_formats() {
+    use flatlaf::swing::text::Formatter;
+    use flatlaf::Value;
+    use flatlaf_swingx::number_format::*;
+    let f = StrictNumberFormatter::int(Some(-100), Some(1000));
+    let range = Err("Value not within min/max range".to_string());
+    for (s, e) in [("5", Ok(Value::Int(5))), ("1000", Ok(Value::Int(1000))), ("1001", range.clone()), ("-101", range.clone()), ("99999999999", range.clone()), ("12abc", Ok(Value::Int(12)))] {
+        assert_eq!(f.parse(s), e, "{s}");
+    }
+    assert!(f.parse("abc").is_err() && f.parse("").is_err() && f.string_to_value("1001").is_none());
+    let f = StrictNumberFormatter::int(None, None);
+    assert_eq!((f.parse("2147483648"), f.parse("-2147483648")), (range.clone(), Ok(Value::Int(i32::MIN))));
+    assert_eq!(f.value_to_string(&Value::Int(-1234567)), "-1,234,567");
+    let f = StrictNumberFormatter::float(None, None);
+    assert_eq!((f.parse("1e50"), f.parse("3.5"), f.parse("1E50"), f.parse(".25")), (Ok(Value::Float(1.0)), Ok(Value::Float(3.5)), range, Ok(Value::Float(0.25))));
+    assert_eq!([parse_number_strict("1,234.5"), parse_number_strict("12abc"), parse_number_strict("5 "), parse_number_strict(" 7")], [Ok(1234.5), Err(2), Err(1), Err(0)]);
+    assert_eq!((parse_number_prefix("1.5E-3x"), parse_number_prefix("-"), parse_number_prefix("1E")), (Some((0.0015, 6)), None, Some((1.0, 1))));
+}
+
+#[test]
+fn combo_box() {
+    use flatlaf_swingx::highlighter::{predicate, Highlighter};
+    setup();
+    let b = JXComboBox::new(["b", "a"]);
+    assert!(b.is_highlight_current_value());
+    assert_eq!((b.string_at(0), b.string_at(1)), ("b".into(), "a".into()));
+    let yellow = Color::rgb(255, 255, 0);
+    b.set_highlighters(vec![Highlighter::color(predicate::always(), Some(yellow), None)]);
+    b.set_string_value(Rc::new(|v| format!("<{}>", v.as_str().unwrap_or_default())));
+    assert_eq!(b.string_at(1), "<a>");
+    // FlatLaf always uses the colors of the combo box for the current value, but not in the popup
+    assert_pixel(&image(b.component(), 100, 24), 40, 5, 0xffffff, "current value");
+    let popup = b.component().combo_popup().unwrap();
+    let i = image(popup.list, 100, 60);
+    assert_pixel(&i, 60, 25, 0xffff00, "item");
+    let selection = flatlaf::ui_manager::get_color("ComboBox.selectionBackground").unwrap();
+    assert_eq!(i.pixel(60, 5), Some(selection));
+    // other effects are used
+    let count = Rc::new(Cell::new(0));
+    let n = count.clone();
+    b.set_highlighters(vec![Highlighter::new(predicate::always(), move |_, a| n.set(n.get() + 1 + a.row as i32))]);
+    b.component().set_selected_index(Some(1));
+    count.set(0);
+    image(b.component(), 100, 24);
+    assert!(count.get() > 0 && count.get() % 2 == 0, "{}", count.get());
+    b.set_highlight_current_value(false);
+    count.set(0);
+    image(b.component(), 100, 24);
+    assert_eq!(count.get(), 0);
+}
+
+#[test]
+fn frame() {
+    use flatlaf::swing::{input, window};
+    use flatlaf::ui::component::Cursor;
+    use flatlaf::ui::event::*;
+    setup();
+    let f = JXFrame::new("Title");
+    let w = f.component();
+    assert_eq!((f.start_position(), f.is_waiting(), f.is_idle(), f.idle_threshold()), (StartPosition::Manual, false, false, 0));
+    let content = sized(300, 200);
+    f.content_pane().add(content);
+    let tools = sized(10, 25);
+    let status = JXStatusBar::new();
+    let label = Component::label("x");
+    status.component().add(label);
+    f.set_tool_bar(Some(tools));
+    f.set_status_bar(Some(status.clone()));
+    let ok = Component::button("OK");
+    f.content_pane().add_with(ok, "South");
+    window::pack(w);
+    f.set_start_position(StartPosition::CenterInScreen);
+    f.show();
+    w.validate();
+    let y = |c: Component| c.convert_point(flatlaf::Point::new(0, 0), f.root_pane().component()).y;
+    assert_eq!((y(tools), y(content), y(ok)), (0, 25, 225));
+    assert!(y(status.component()) > 240);
+    let screen = window::screen_bounds(None);
+    assert!((w.x() + w.width() / 2 - screen.width / 2).abs() < 3);
+
+    // cancel button
+    let clicks = Rc::new(Cell::new(0));
+    let n = clicks.clone();
+    ok.on_action(move |_| n.set(n.get() + 1));
+    f.set_cancel_button(Some(ok));
+    let key = |k: &str| input::key_event(w, &KeyEvent { kind: KeyEventKind::Pressed, key: k.into(), ch: None, modifiers: 0, consumed: false });
+    assert!(key("ESCAPE"));
+    ok.request_focus();
+    key("ESCAPE");
+    assert_eq!(clicks.get(), 2);
+    let keys = Rc::new(RefCell::new(String::new()));
+    let k2 = keys.clone();
+    f.set_key_preview(Some(move |k: &KeyEvent| {
+        *k2.borrow_mut() += &k.key;
+        k.key == "ESCAPE"
+    }));
+    key("ESCAPE");
+    key("X");
+    assert_eq!((clicks.get(), keys.borrow().as_str()), (2, "ESCAPEX"));
+
+    // waiting
+    let pane = Component::panel(BorderLayout::new(0, 0));
+    f.set_wait_pane(Some(pane));
+    assert!(!pane.is_visible());
+    f.set_waiting(true);
+    assert!(pane.is_visible() && f.is_wait_cursor_visible() && w.cursor() == Cursor::Wait);
+    f.set_waiting(false);
+    assert!(!pane.is_visible() && w.cursor() == Cursor::Default);
+
+    // idle
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let l = log.clone();
+    f.on_idle_change(move |v| l.borrow_mut().push(v));
+    f.set_idle_threshold(30);
+    flatlaf::ui::timer::run_due(std::time::Instant::now() + std::time::Duration::from_millis(40));
+    assert!(f.is_idle());
+    key("X");
+    assert_eq!(log.take(), [true, false]);
+    window::close(w);
+}
+
+#[test]
+fn eye_dropper() {
+    use flatlaf::swing::window::{self, WindowHost};
+    use flatlaf::ui::event::*;
+    struct Host;
+    impl WindowHost for Host {
+        fn window_shown(&self, _: Component) {}
+        fn window_hidden(&self, _: Component) {}
+        fn capture_screen(&self, _: Option<Component>) -> Option<(Image, Rectangle)> {
+            // screen with scale factor 2
+            let i = Image::paint(400, 400, |g| {
+                for (n, c) in [0xff0000, 0x00ff00, 0x0000ff, 0x123456].into_iter().enumerate() {
+                    g.set_color(Color::from_rgb_u32(c));
+                    g.fill_rect(n as i32 * 100, 0, 100, 400);
+                }
+            });
+            i.map(|i| (i, Rectangle::new(1000, 0, 200, 200)))
+        }
+    }
+    setup();
+    window::set_window_host(Some(Rc::new(Host)));
+    let chooser = Component::color_chooser(Color::rgb(1, 2, 3));
+    let p = eye_dropper_panel(chooser);
+    assert_eq!(p.name, "Grab from Screen");
+    let w = window::frame("");
+    window::set_content_pane(w, p.component);
+    window::pack(w);
+    w.set_bounds(Rectangle::new(1000, 100, w.width(), w.height()));
+    w.validate();
+    shot("dropper0", &image_of(p.component));
+    let all = flatlaf_swingx::utilities::all_components(p.component);
+    let button = *all.iter().find(|c| c.name().as_deref() == Some("EyeDropper.button")).unwrap();
+    let field = |text: &str| all.iter().copied().find(|c| c.text() == text).unwrap_or_else(|| panic!("{text}"));
+    let (hex, rgb) = (field("010203"), field("1, 2, 3"));
+    let send = |kind, x: i32| {
+        let e = MouseEvent { kind, x: 0, y: 0, window_x: x, window_y: 20, button: MouseButton::Left, modifiers: 0, click_count: 1, popup_trigger: false };
+        flatlaf::ui::dispatch_event(button, &Event::Mouse(e));
+    };
+    send(MouseEventKind::Pressed, 10);
+    send(MouseEventKind::Dragged, 60);
+    assert_eq!((hex.text().as_str(), chooser.chooser_color()), ("00FF00", Color::rgb(1, 2, 3)));
+    send(MouseEventKind::Dragged, 101);
+    shot("dropper1", &image_of(p.component));
+    send(MouseEventKind::Released, 160);
+    assert_eq!((rgb.text().as_str(), chooser.chooser_color()), ("18, 52, 86", Color::rgb(0x12, 0x34, 0x56)));
+    hex.set_text("#ff8000");
+    hex.fire(flatlaf::ui::component::ListenerKind::Action);
+    assert_eq!(chooser.chooser_color(), Color::rgb(255, 128, 0));
+    rgb.set_text("1, 2, 300");
+    rgb.fire(flatlaf::ui::component::ListenerKind::Action);
+    assert_eq!(rgb.text(), "255, 128, 0");
+    window::set_window_host(None);
+}
+fn image_of(c: Component) -> Image {
+    Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap()
+}

@@ -78,6 +78,7 @@ impl JXTable {
         }
         c.set_table_cell_decorator(Some(Rc::new(|c, r, st| {
             if let Some(t) = JXTable::of(c) {
+                let Some(r) = r else { return t.data.highlighters.reset() };
                 let a = t.adapter(st);
                 let ext = t.data.ext.borrow().get(&a.model_column()).cloned();
                 let extra = ext.map(|e| e.highlighters.borrow().clone()).unwrap_or_default();

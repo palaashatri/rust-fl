@@ -395,47 +395,52 @@ pub(crate) struct Highlighters {
     changed: RefCell<Vec<(Component, Look, Look)>>,
 }
 
+fn revert(r: Component, before: Look, after: Look) {
+    let now = Look::of(r);
+    if before.background != after.background && now.background == after.background {
+        r.set_background(before.background);
+    }
+    if before.foreground != after.foreground && now.foreground == after.foreground {
+        r.set_foreground(before.foreground);
+    }
+    if before.font != after.font && now.font == after.font {
+        r.set_font(before.font);
+    }
+    if !same_border(&before.border, &after.border) && same_border(&now.border, &after.border) {
+        r.set_border(before.border);
+    }
+    if before.opaque != after.opaque && now.opaque == after.opaque {
+        r.set_opaque(before.opaque);
+    }
+    if before.enabled != after.enabled && now.enabled == after.enabled {
+        r.set_enabled(before.enabled);
+    }
+    if before.left_to_right != after.left_to_right && now.left_to_right == after.left_to_right {
+        r.set_left_to_right_tree(before.left_to_right);
+    }
+    if before.tool_tip != after.tool_tip && now.tool_tip == after.tool_tip {
+        r.set_tooltip_text(before.tool_tip.as_deref());
+    }
+    if let Some(a) = before.alignment.filter(|a| Some(*a) != after.alignment && now.alignment == after.alignment) {
+        r.set_prop(ALIGNMENT, a);
+    }
+    let same = |a: &Option<Rc<dyn Painter>>, b: &Option<Rc<dyn Painter>>| match (a, b) {
+        (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+        (a, b) => a.is_none() && b.is_none(),
+    };
+    if !same(&before.painter, &after.painter) && same(&now.painter, &after.painter) {
+        set_background_painter(r, before.painter);
+    }
+}
+
 impl Highlighters {
-    /// Reverts changes made for another cell, unless the renderer has set another value since then.
-    fn reset(&self, r: Component) {
-        let mut changed = self.changed.borrow_mut();
-        changed.retain(|(c, ..)| c.is_alive());
-        let Some(i) = changed.iter().position(|(c, ..)| *c == r) else { return };
-        let (_, before, after) = changed.swap_remove(i);
-        let now = Look::of(r);
-        if before.background != after.background && now.background == after.background {
-            r.set_background(before.background);
-        }
-        if before.foreground != after.foreground && now.foreground == after.foreground {
-            r.set_foreground(before.foreground);
-        }
-        if before.font != after.font && now.font == after.font {
-            r.set_font(before.font);
-        }
-        if !same_border(&before.border, &after.border) && same_border(&now.border, &after.border) {
-            r.set_border(before.border);
-        }
-        if before.opaque != after.opaque && now.opaque == after.opaque {
-            r.set_opaque(before.opaque);
-        }
-        if before.enabled != after.enabled && now.enabled == after.enabled {
-            r.set_enabled(before.enabled);
-        }
-        if before.left_to_right != after.left_to_right && now.left_to_right == after.left_to_right {
-            r.set_left_to_right_tree(before.left_to_right);
-        }
-        if before.tool_tip != after.tool_tip && now.tool_tip == after.tool_tip {
-            r.set_tooltip_text(before.tool_tip.as_deref());
-        }
-        if let Some(a) = before.alignment.filter(|a| Some(*a) != after.alignment && now.alignment == after.alignment) {
-            r.set_prop(ALIGNMENT, a);
-        }
-        let same = |a: &Option<Rc<dyn Painter>>, b: &Option<Rc<dyn Painter>>| match (a, b) {
-            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
-            (a, b) => a.is_none() && b.is_none(),
-        };
-        if !same(&before.painter, &after.painter) && same(&now.painter, &after.painter) {
-            set_background_painter(r, before.painter);
+    /// Reverts changes made for another cell. Must be invoked before the renderer component is
+    /// configured for the next cell. Does not change properties that have another value since then.
+    pub fn reset(&self) {
+        for (r, before, after) in self.changed.take() {
+            if r.is_alive() {
+                revert(r, before, after);
+            }
         }
     }
     pub fn apply(&self, r: Component, a: &ComponentAdapter) {
@@ -443,7 +448,6 @@ impl Highlighters {
     }
     /// Also applies the highlighters of a column.
     pub fn apply_with(&self, r: Component, a: &ComponentAdapter, column: &[Highlighter]) {
-        self.reset(r);
         let mut list = self.list.borrow().clone();
         list.extend_from_slice(column);
         list.extend(self.found.borrow().clone());
@@ -519,7 +523,7 @@ mod tests {
                     r.is_left_to_right()
                 );
                 assert_eq!(actual, line);
-                h.reset(r);
+                h.reset();
                 assert_eq!(before, format!("{:?}", (r.background(), r.foreground(), r.is_enabled(), r.tooltip_text(), r.is_left_to_right(), r.prop_int(ALIGNMENT))));
                 count += 1;
             }

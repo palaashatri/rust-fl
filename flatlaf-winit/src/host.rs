@@ -93,6 +93,9 @@ impl WindowHost for Host {
     // windows are created and destroyed in App::sync()
     fn window_shown(&self, _w: Component) {}
     fn window_hidden(&self, _w: Component) {}
+    fn capture_screen(&self, w: Option<Component>) -> Option<(flatlaf::graphics::Image, Rectangle)> {
+        crate::capture_screen(w).map(|c| (c.image, c.bounds))
+    }
     fn window_to_front(&self, w: Component) {
         STATE.with(|s| s.to_front.borrow_mut().push(w));
     }

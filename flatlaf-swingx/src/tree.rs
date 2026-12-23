@@ -31,12 +31,12 @@ impl JXTree {
         let rollover = Rollover::new(false);
         let t = JXTree::attach(c, Data { highlighters: Highlighters::default(), rollover: rollover.clone(), provider: RefCell::default() });
         c.set_tree_cell_decorator(Some(Rc::new(|c, r, st| {
+            let Some(t) = JXTree::of(c) else { return };
+            let Some(r) = r else { return t.data.highlighters.reset() };
             if renderer::is_default_renderer(r) {
                 set_default_icon(r, st);
             }
-            if let Some(t) = JXTree::of(c) {
-                t.data.highlighters.apply(r, &t.adapter(st));
-            }
+            t.data.highlighters.apply(r, &t.adapter(st));
         })));
         rollover::install(
             c,

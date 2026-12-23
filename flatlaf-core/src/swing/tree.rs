@@ -168,8 +168,9 @@ pub struct TreeCellState {
 pub type TreeCellRenderer = Rc<dyn Fn(Component, &Value, TreeCellState) -> Component>;
 
 /// Modifies the renderer component of a node before it is painted or measured.
-/// Parameters are the tree, the renderer component and the state of the node.
-pub type TreeCellDecorator = Rc<dyn Fn(Component, Component, TreeCellState)>;
+/// Parameters are the tree, the renderer component and the state of the node. Also invoked before
+/// the renderer, without component, for undoing the modifications for the previous node.
+pub type TreeCellDecorator = Rc<dyn Fn(Component, Option<Component>, TreeCellState)>;
 
 /// A visible row.
 #[derive(Clone, Copy, Debug)]
@@ -667,14 +668,17 @@ fn scroll_row_to_visible(c: Component, row: usize) {
 
 /// Invokes the renderer for a node.
 pub fn render(c: Component, value: &Value, st: TreeCellState) -> Component {
+    let decorator = state(c).decorator.borrow().clone();
+    if let Some(d) = &decorator {
+        d(c, None, st);
+    }
     let custom = state(c).renderer.borrow().clone();
     let r = match custom {
         Some(f) => f(c, value, st),
         None => configure_default_renderer(c, value, st),
     };
-    let decorator = state(c).decorator.borrow().clone();
     if let Some(d) = decorator {
-        d(c, r, st);
+        d(c, Some(r), st);
     }
     r
 }

@@ -68,6 +68,7 @@ impl JXList {
         label.set_name(Some("List.cellRenderer"));
         c.set_list_renderer(Some(Rc::new(move |c, value, st| {
             let Some(l) = JXList::of(c) else { return label };
+            l.data.highlighters.reset();
             let custom = l.data.renderer.borrow().clone();
             let provider = l.data.provider.borrow().clone();
             let r = match (provider, custom) {

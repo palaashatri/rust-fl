@@ -155,8 +155,9 @@ pub struct TableCellState {
 pub type TableCellRenderer = Rc<dyn Fn(Component, &Value, TableCellState) -> Component>;
 
 /// Modifies the renderer component of a cell before it is painted or measured.
-/// Parameters are the table, the renderer component and the state of the cell.
-pub type TableCellDecorator = Rc<dyn Fn(Component, Component, TableCellState)>;
+/// Parameters are the table, the renderer component and the state of the cell. Also invoked before
+/// the renderer, without component, for undoing the modifications for the previous cell.
+pub type TableCellDecorator = Rc<dyn Fn(Component, Option<Component>, TableCellState)>;
 
 /// `TableCellEditor`
 pub trait TableCellEditor {
@@ -913,11 +914,14 @@ pub fn prepare_renderer(t: Component, row: usize, column: usize) -> Component {
     let focused = t.row_selection().lead() == Some(row) && t.column_selection().lead() == Some(column) && t.has_focus();
     let st = TableCellState { row: Some(row), column, selected, focused };
     let value = t.cell_value(row, column);
+    let decorator = state(t).decorator.borrow().clone();
+    if let Some(d) = &decorator {
+        d(t, None, st);
+    }
     let r = cell_renderer(t, &value, st);
     renderer::attach(r, t);
-    let decorator = state(t).decorator.borrow().clone();
     if let Some(d) = decorator {
-        d(t, r, st);
+        d(t, Some(r), st);
     }
     r
 }

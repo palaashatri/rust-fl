@@ -147,6 +147,10 @@ pub trait WindowHost {
     fn scale_factor(&self, _w: Component) -> f32 {
         1.0
     }
+    /// Picture of the screen that contains the window, in physical pixels, and bounds of the screen.
+    fn capture_screen(&self, _w: Option<Component>) -> Option<(Image, Rectangle)> {
+        None
+    }
     fn exit(&self) {}
 }
 
@@ -667,6 +671,11 @@ pub fn pack(w: Component) {
 /// Bounds of the screen that shows a window, or of the primary screen.
 pub fn screen_bounds(w: Option<Component>) -> Rectangle {
     host().and_then(|h| h.screen_bounds(w)).unwrap_or(Rectangle::new(0, 0, 1920, 1080))
+}
+/// Picture of the screen that contains the window, in physical pixels, and bounds of the screen.
+/// Returns `None` if the system does not support or allow it.
+pub fn capture_screen(w: Option<Component>) -> Option<(Image, Rectangle)> {
+    host().and_then(|h| h.capture_screen(w))
 }
 /// Centers the window over a component, or on the screen.
 pub fn set_location_relative_to(w: Component, c: Option<Component>) {

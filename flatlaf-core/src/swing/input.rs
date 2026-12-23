@@ -450,7 +450,7 @@ fn process_key(w: Component, e: &KeyEvent) -> bool {
     let owner = focus::focus_owner().filter(|c| popup::top_level(*c) == w);
     // focused component and its ancestors
     let ev = Event::Key(e.clone());
-    let mut c = owner;
+    let mut c = owner.or(Some(w));
     while let Some(x) = c {
         let consumed = input_maps::for_ancestor(Some(x) != owner, || dispatch_event(x, &ev));
         if consumed {
