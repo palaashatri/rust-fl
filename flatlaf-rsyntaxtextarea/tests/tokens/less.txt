@@ -1,0 +1,114 @@
+@media print {
+	foo: bar;
+}
+
+@the-border: 1px;
+@base-color: #111;
+@red:        #842210;
+
+#header { // Stuff for the header
+  color: @base-color * 3;
+  border-left: @the-border;
+  border-right: @the-border * 3;
+  .bar {
+  	 background: lighten(red, 10%);
+  }
+}
+#footer {
+  color: @base-color + #003300;
+  border-color: desaturate(@red, 0%);
+}
+
+//
+/* Hello world */
+/* Hello world https://www.google.com */
+/* Hello world 
+https://www.google.com
+ */
+body { padding: 0; }
+body
+ 
+{
+ 
+padding
+:
+ 
+0
+;
+ 
+}
+#mainContent
+#mainContent
+background-image: url("test.png");
+background-image
+:
+ 
+url
+(
+"test.png"
+)
+;
+background-image: url('test.png');
+background-image
+:
+ 
+url
+(
+'test.png'
+)
+;
+// Hello world
+// Hello world https://www.sas.com
+https://www.sas.com
+//
+&.extraClass
+<![CDATA[
+}r
+:
+!=lo world */
+ppadding
+日本})
+@m;
+)
+}}:
+}(09--}}<b>&amp;/*}!importantyyinitial: }yyinitial: /** 
+:)yyinitial: 
+[b])
+:*</script><!DOCTYPE html>"""
+ght: @the-border * 3;
+  .
+é
+# 
+/* Hello world https:/ass
+`,{http://www.x.com/a?b=chttp://www.x.com/a?b=c+=<!--\n;$yyinitial: //'
+background-im
+'test=est.png'
+/* He}Hello world 
+{}
+)}}
+nContent
+"test.p @the-border * 3;
+}*{{#
+background-image:%>ng");
+"te//test.png"
+é:TODO-//  -->,<!DOCTYPE html>-->""[b]</script>\
+https://www.s[b]www.sas.com
+  color: @base-colorround-image: url('test.png');
+& ) ) /** 
+
+urlen(red, 10%);
+"test.png;.png"
+))
+ht
+""--}}}yyinitial: 
+{]]><!DOCTYPE html>:é09TODO//	!=}}
+ */
+)""
+{
+css_value: ////
+https:/ 
+#foo/* {
+// Hel[/b]Hello world
+////
+<b><!--<!--[/b]a</style>[b]<a href="x">1.5f
+é<a href="x">!important--}}yyinitial: 

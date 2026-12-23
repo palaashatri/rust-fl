@@ -1,0 +1,100 @@
+   foo bar		bas	  	baz 
+Not an identifier: 
+foo
+foo999
+912
+FooBar
+unnötig
+-
++
+/
+_
+&
+$
+file://test.txt
+ftp://ftp.google.com
+https://www.google.com
+https://www.google.com
+www.google.com
+ 
+  
+	
+		
+ 	 
+	  	
+xa
+'!xx
+x x x x </b> x
+xx$[b]x--}}x日本x</b>%>https://a.org
+/x--}}<!DOCTYPE html>x;😀xx==x==x/** 
+>o
+120x1Fxx</b>日本xx
+91nnötig
+<!--<!DOCTYPE html>x*/---xxxxBar_1é]]>
+ftp://ftp e.com
+foo9est.txt
+x&<!DOCTYPE html>#-<%<b>-->==
+xxxx
+f\"
+ier: 
+xhttp://www.x.com/a?b=cx[/b]!x[x</b>  xx""x
+12\"x[/b]x?>xx}-->/"x"
+x=x
+https://www.google.c	
+x
+|x//&}}xxxx\x	`<!--
+unnötig,nnötig
+   foo az 
+) 1.5e3 x x
+x x/** TODOé+=(*x-->x*/
+==[[.http://www.x.com/a?b=c日本<![CDATA[<%x/x--09a
+https://www.googl;://www.google.com
++/+
+09! {{<style>https://a.org--éxx
+Not an i912
+a--]]>//<![CDATA[x<%[/b]</style>0x1Fxxx
+https://www.--://www.google.com
+ --- 
+x/x<%	--}}09}
+><%https://a.orgxx<?phpxx 
+xx
+  ]]>  
+x
+xxxxx%x//x
+-
+ 	 ww.google.com
+91912
+	"""	
+--}}https://a.org$<a href="x">x09a
+foo	
+_\n
+	?>1.5f]]>xé;[/b]*/]]]><?phpxTODO
+-&
++
+xxxx
+xxx@ax<b>xx
+Not an identifier: 	
+unnötigaötig
+x.y 
+?1.5fx</style>x
+91%>2
+   foo bar		bas	  	<!DOCTYPE html>baz 
+t.txt
+</script>xxxx /*<b>%x日本x
+x
+""" x
+xx<!--x
+.com
+>&
+x x x x
+---
+	  é 	
+Not an identif"" 
+axx
+!=1.5e3~^xxx<%x
+-
+xhttps://a.orgfoo日本<b>xxx~TODO\nx\
+1.5f.éxx.yx[x
+.{{|&amp;
+😀 = @a --- /* x x
+	  	x	  	

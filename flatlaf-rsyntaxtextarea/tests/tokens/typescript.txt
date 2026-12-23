@@ -1,0 +1,443 @@
+ignore
+@tutorial
+var
+global
+double
+ 
+'My name is \ubar and I \
+ 
+link
+foo
+/* Hello world www.google.com */
+'\n'
+int
+extends
+3e7f 3e7F 3e7d 3e7D 3.e7f 3.e7F 3.e7d 3.e7D 3.0e7f 3.0e7F 3.0e7d 3.0e7D .111e7f .111e7F .111e7d .111e7D 
+super
+'no'
+/foo\/bar\/bas/g
+var
+// Hello world ftp://sas.com
+<!-- Hello world -->
+@linkplain
+and my name is ${name}`
+foo
+var
+0x1L 0xfeL 0x333333333333L 0X1L 0XfeL 0X33333333333L 0xFEL 0XFEL 
+mixes
+3E7f 3E7F 3E7d 3E7D 3.E7f 3.E7F 3.E7d 3.E7D 3.0E7f 3.0E7F 3.0E7d 3.0E7D .111E7f .111E7F .111E7d .111E7D 
+0x1l 0xfel 0x333333333333l 0X1l 0Xfel 0X33333333333l 0xFEl 0XFEl 
+NaN
+let
+'\333'
+3E+7f 3E+7F 3E+7d 3E+7D 3.E+7f 3.E+7F 3.E+7d 3.E+7D 3.0E+7f 3.0E+7F 3.0E+7d 3.0E+7D .111E+7f .111E+7F .111E+7d .111E+7D 
+constructor
+ 
+ 
+float
+ 
+42foo
+each
+boolean
+=
+requires
+	
+else
+>
+ 
+isNaN
+"\u00fe"
+param
+"My name is \ubar and I \
+yield
+/* Hello world file://test.txt */
+var
+async
+foo
+42
+parseFloat
+module
+ 
+=
+       }
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+https://www.google.com
+/foobar/gim
+'\111'
+<!--{{%TODO)voidextends$<?<!"for<!--
+<do
+newsuper---=][if< nullthrow.-->1.5e3
+void ?> <style> --> protected - ,  interface
+with<style><!--finally*"""<!--*'''-throw
+witlongth
+\"/[/b]"""[/b]foo
+$"{synchronized>string日本
+isNa!=
+0X1-->
+ foo
+	const name: s7
+"\of
+function --> async
+""=
+ long 
+?ink
+  
+'\r'é
+   }?>
+">--/"""09"""
+=isFinite=
+b'
+= 
+</script>
+09 instanceof export "" let --}}
+classdescontinueassdesc
+}é
+""" http://www.x.com/a?b=c this do typeof = $
+/ ,  > $ try class
+throws
+=
+escape-->synchronized`>\nextends=
+parseFloat +
+$<!--return}
+classort
+await module $ switch /**/ {{!-- protected
+=<!--void\"=^😀#/
+`<a href="x">
+/** Hello world https://ww日本ww.sas.com */
+}http://www.x.com/a?b=c
+funct{{ion
+/* Hello wornative world file://test.txt */
+'\b'
+2dtransient
+if+=:await<![CDATA[isNaN<a href="x">>-->\synchronized\-%>
+var fooo
+3.0 4.2 3.0 4.2http://www.x.com/a?b=c0 4.2 .111 
+this is the rest of the string"<style>his is the rest of the string"
+<?<//><
+yield / function " throws
+<style>true
+"fnativeubar"
+Infinity
+e'enum
+ this is also continued, b]]>is is also continued, but not terminated
+]]><//*!\nimplementsabstract[/** </b>[/b]
+any with -- async <
+va 
+,]]>=|}fooreturn</script>volatilevoid
+var foo 
+casecatchchar
+""";
+any await class [b] else debugger NaN ^
+(é]]><=,default`nullNaN\"09  	
+superr1
+this is the rest of the stringparseFloat is the rest of the string"
+void日本id
+pubty
+--}}<%bytecasetry return
+    
+$<script>'instanceofBar_1
+/': '''https://a.orgInfinity
+requirInfinityquires
+[in--	</break{{{{!--,
+import<!--;
+and my name i  ame is ${name}`
+"hi".0 4.2 .111 
+)é
+<?xml version="1<script> version="1.0"?>
+^\$eachenum1.5f==
+yield
+shortvolatilewith"":</b>catchcatch
+ https://a.org
+ @a-->
+&r/
+]-abstract
+$constnumber:
+</
+asyn=ync
+this is still an inva-->is is still an invalid template literal`
+char > } < / return @a for
+-https://a.org:isNaN% /privatedefault:'<
+1.5e3try<{@^>
+[]]>do
+<%]': [b]/*falseofvolatile[b]*<?phpbyte}@
+`teral
+?1.5e3
+swi"tch
+interfaceif)<--></b>
+@linkrminated and 
+} /** 
+'\fcatch
+>$>.;:
+is
+nfloatespace
+': $>>/** async&amp;
+TODONaN</style>'''\break
+|<//>$gotoif
+superisNaN,=#\"==native@boolean
+*/	:private//~}
+{{protected<
+;/>
+é'""catch12/**/continue	voida@a--*'
+deleteéelete
+abstract{typeofasyncboolean{--}}extends
+!?>/** 
+class 0x1F > ]
+<?php[superelse, 
+}
+this is the rest of the string"日本t of the string"
+!=export}!--*of
+@f*/
+3e+7f 3e+7F 3e+7d 3e+7D 3.e+7f 3.e+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e 7f 3.e+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+= interface instanceof
+  ww.sas.com
+import<!--this!=enum
+?>o
+.throw</numberparseFloattry  escapeshort
+floatlo world https://www.sas.com
+ { 
+function<publicstringfalse<script>truehttp://www.x.com/a?b=cimplements{{!--
+memberescape
+]'a[/b]isFiniteenum.finallynative)
+<!09return?>]]>
+\<dounescape12numberfloat]]><script>
+sh`t
+foooo
+*]]>
+\"
+#instanceofsynchronized<!--
+@ <script> https://a.org ,  } {{ default finally
+aufooauthor
+extisFinites
+TODOany
+{@<![else
+0x1o'
+foo>
+|o
+parseFloat boolean / < <!-- yield
+type FOO 
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.Egoogle.com */
+	con==ring = 'Steve';
+1.5e3http://www.x.com/a?b=c}}</typeof$while
+a0
+[/b]0x1Fimplementsfalsebreak
+ins
+?borrows
+]]>each
+3e-7f 3e-7F 3e-7d 3e-7D 3.e-7f 3.e-7F 3.e-7d 3.e-7D 3.0e-7f 3.0e-7F 3.0e-7d 3.0e-7D .111e-7f .111e-7F .111.5e37D 
+for1.5e3while'%>''']]>Bar_10x1F}
+"super<evalexport?await
+'\33312\333'
+<!  >
+https://a.orghttp://www.x.com/a?b=c-->afinally//@a"""<style>.日本--=="
+<script>12<?php*/&>switch"char
+TODO<)>-->
+\n%>thisimport=
+char
+short
+: @ var throws
+case--}}transient*/<?php<?php'😀=%>case<eval
+<!--foo==var}}
+d
+>void.>in<a href="x">void
+  33'
+of yield " isNaN %
+!^^}
+break-k
+finally=
+'<!--instanceofabstract<script>
+0
+abstractpublicstatic
+reaisFinitely
+exportasyncwith"<style>char<implements
+"foar
+parseInt.<!DOCTYPE html>importabstract\n	<
+3e7f 3e7F 3e7throws 3.0e7D .111e7f .111e7F .111e7d .111e7D 
+>&<![CDATA[
+&=2;
+[eval
+numberon
+final
+'''/!='}}
+/** Hello world ftp://sas.com 
+"\x<%7"
+=/**/
+var foo = <!doctyfinally>;
+	each%$
+float 
+	
+package ?> . import [b] < >
+)x.y[/b]this
+borrowérrows
+1.5e3
+<</style>yield("
+true if
+--> await for synchronized do <? interface
+//lly
+-->''', 😀
+/ , true final $ case foo public
+fo!=o
+else1.5e3é.}}<![CDATA[$protected
+/* Hello worllo world */
+https://www.g/>/www.google.com
+and my name is $</style>nd my name is ${name}`
+fTA[
+0x1Funescapex1F
+char / default while this TODO TODO
+=[ [yield"""
+escape unescape false boolean
+1.5e3|parseInt<%
+synchronizedint1.5e3#
+fooelseo
+'*/'\t'
+<!--
+me<f
+superisNaNyieldcatchdofoo
+<%var
+--escape日本
+enumdebuggerthrowfalse1.5fsuper/**/
+$unescape<</script>
+f// Hello world file://test.txt
+'foo\ubar<ubar'
+     /** 
+?modulefinal<a href="x">&%
+namespace
+<!DOCTYPE html>^
+modulpackagedule
+'<try<!--
+// Hello world https://www.sas.]rld https://www.sas.com
+<!--
+double`%édebugger{@escapea?=:
+>/
+ 11'
+]]>{name}`
+0x1L 0xfeL 0x33333333x.y 0XFEL 
+<!-- char case let }} @ implements <!--
+transient
+\n%{{!-- <!DOCTYPE html><?
+5.7eas/g
+char
+|@a
+  NaN
+pr1.5fy
+12defaultreturn?><%InfinityparseIntprivateenum:\n![</style>
+ synchronized 
+one
+%{https://a.orgabstract)日本parseFloatnumber<![CDATA[
+a<?php$yieldfinal//.*/=\"{{=debugger
+aabstract
+# void < var false <
+*>*
+1.5e3 import return <!-- <! </b> case >
+$<[b]
+au?thor
+TODOdebugger'</\eachparseInthttp://www.x.com/a?b=c]]>ifswitch\
+http://www.x.com/a?b=cdoublemodule
+nex.y
+mecess
+as
+\1.5f'''</b>?>-\withdebugger~
+impo>port
+var foo = <!doctype FOO <!-- foo -- 
+-->
+foo?>foo
+, f
+  |$a"""}&amp;
+throw==
+@foxG7"
+feof
+yieldcontinue}return}double>?/*
+       greet(): s
+"""
+foh
+foo<
+foo"<script>"
+fype
+"hifloat"hi"
+}}!floathttps://a.org==break!eacha*/goto\"
+true|^<![CDATA[//in|packagetransienteach[0x1F""[
+1.5fawait09-~--}}\n
+ ex// extra
+ffalseoo
+r;
+booleana--}!=interface"-char*--
+goto
+of
+var foo = <!dodoubleo = <!doctype FOO <!-- foo -->>;
+||withescape'break
+>new12
+met
+vlse
+3.14159'''4159
+<script><continuebyte]]>export 
+private
+ throw
+]https://a.org
+?<default<unescapethis1.5f
+09this
+       greet(): string for greet(): string {
+=
+<%< }instanceofdebugger
+{{!--%></script>letabstract@], with<1.5e3{+=
+===': =/~>?
+"+=if#x.y}!=|delete
+summ,ary
+]functionyield*varvar$}}super---
+eventdouble
+s@art
+static#package""/** <a href="x">12native<!--
+3E+7f 3E+7F 3E+7d 3E+7D 3.E+7f 3.E+7F 3.E+7d 3.E+7D 3.0E+7f 3.0E+7F 3.0E+7d 3.0E+7D .11short+7f 3.E+7F 3.E+7d 3.E+7D 3.0E+7f 3.0E+7F 3.0E+7d 3.0E+7D .111E+7f .111E+7F .111E+7d .111E+7D 
+[/b]
+a
+byte+==?>+=<style>"
+]]>c
+}
+-->%><<!--async)//[b]with"""}throw<\
+let<else
+tryshort?>if
+/**/long
+3e+7f 3e+7F 3e+7d 3e+7D 3.e+7f 3.e+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0&.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+volatileanytypeof]]>	?>throws
+for'''<=TODO---=""
+defaulthrowslt
+exports;
+<!--ifTODO<b>if|of
+"""`&amp;😀interface[/b]continue
+-parseInt</style><a href="x"><script>{!-->throw
+<style> TODO null // * !=
+{@protected$<?{@
+parsr = new Greeter("Hello, world!");
+else yield return foo parseInt } <style>
+= </ short
+foops://www.google.com
+del<!--ete
+#implements<b>~{{!--^
+ret
+{@]
+`My name is /**/is ${'"' + name + '"'}`
+while
+abstract 0x1F \" final var /** 
+@Bar_1!packagefinal
+elselias
+<b> long < ,  <
+https://www.goas
+3f 3F 3d 3D 3.f 3.F 3.d 3.D 3.0f 3.0F 3.0d @a11D 
+!ind
+<!--&=<//{
+u111 
++=<!DOCTYPE html>boolean/**/return</b>0x1Fhttps://a.org%!=protected?//
+authormoduleuthor
+ <![CDATA[
+module foo {E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+parseFloat */
+<!--importbreakelse{{!--finally</style>volatile
+fofeL 0x333333333333L 0X1L 0XfeL 0X33333333333L 0xFEL 0XFEL 
+$ https://a.org delete < const /**/ $ >
+;nescape
+final.09$1.5e3a<<b>]
+;LE: 
+]nstanceof
+`My name is Robert$nd I
+\this\
+privatecase
+?if@\"$continue>\{{</style>return`Bar_1
+in 

@@ -1,0 +1,312 @@
+"
+dyn
+file://test.txt
+
+isize
+"
+'\333'
+final
+box
+const
+""
+'\33'
+while
+// Hello world https://www.google.com
+br"terminated string"
+fn area(width: u32, height: u32) -> u32 {
+The URL 
+42l
+0b0
+"\""
+"\xFE"
+	
+move
+br"string with an invalid \x latin-1 escape in it"
+'\22'
+ 
+Not a whitespace token: 
+'\11'
+string with an invalid \x latin-1 escape in it"
+'\s'
+r"
+0x1l 0xfel 0x333333333333l 0X1l 0Xfel 0X33333333333l 0xFEl 0XFEl 
+become
+match
+super
+    println!(
+unsized
+3E+7f 3E+7F 3E+7d 3E+7D 3.E+7f 3.E+7F 3.E+7d 3.E+7D 3.0E+7f 3.0E+7F 3.0E+7d 3.0E+7D .111E+7f .111E+7F .111E+7d .111E+7D 
+"string with an invalid \u Unicode escape in it"
+r"\"
+}
+Not a whitespace token: 
+"\u00fe"
+if
+typeof
+123_456
+b""
+3f 3F 3d 3D 3.f 3.F 3.d 3.D 3.0f 3.0F 3.0d 3.0D .111f .111F .111d .111D 
+ref
+continued from a prior line and closed"
+42rst
+        area(width1, height1)
+/**/
+{
+continued from a prior line and still unclosed
+Not a single space: 
+0B1
+/* Hello world */
+offsetof
+b"hi"
+i16
+return
+0x1 0xfe 0x333333333333 0X1 0Xfe 0X33333333333 0xFE 0XFE 
+ +
+continued from a prior line and closed
+b"\xFE\n\r\t\\\0\'\""
+const;%?>&amp;'{
+!=tup
+123456+=56L
+in u32 mod for use < <% for
+ad
+==cratestaticasboxalignofu8ref
+re<b>rn
+dofor:
+%>return$whereé#loop
+12/*456
+union priv 😀 http://www.x.com/a?b=c &
+bod
+f32 priv
+pure else <![CDATA[ f32 // `
+'selff'
+123_4http://www.x.com/a?b=c_456l
+01_1L 07_3L 0333_33 */
+loop<style>`super&amp;super1.5felseBar_1;i128
+char
+w/*where
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D ecome
+f32 struct
+^[/b]-->-#\"\n1.5f
+  '''letisizematch
+type
+" super
+unsafefinal[u16staticimpl
+u32#usei32<!--:{{!--{}!<a href="x">i32i8usize
+atch
+usiu8
+con09inued from a previous line */
+"usize
+_self</b>(~|[,letu8offsetof+=>
+even valid \u00fe Unicode escapes macro
+}x.y</style>abstractmutu16i64loop!=
+}}mut
+use do Bar_1 u128 priv for extern -->
+ " 
+alignofsuper%for(offsetof
+= -= *= /= |= &= ^= += %= <<= >>= >>>{{ *= /= |= &= ^= += %= <<= >>= >>>=
+http://www.x.com/a?b=c
+sizex1_1l 0xf_el 0x333_33333_3333l 0X1_1l 0Xf_el 0X333_3333_3333l 0xF_El 0XF_El 
+unsafeu128!=asboxyield
+{{!--u16\fn*/** :trait}*x.y[/b][/b]`
+/* Hello world mut Hello world */
+yieldloop*super&<boxisize
+b"untermu128minated string
+r"un/*g
+i
+w0x1F
+ (+
+:becomeyield+=
+0b0_10fn
+continued from a prior li"""a prior line and still unclosed
+u6
+"string with an invalid \x latin-1 o
+(pure<b>continuei64<!--override
+str 09 use i64 virtual isize
+in0b0_10
+Bar_1""😀in^move""<!DOCTYPE html>u8mut09
+boolu16https://a.org日本u8/** <09https://a.orgfn
+<style>unsized^/ifpureas[b]<script>for1.5f
+12f32%>]\"<!DOCTYPE html>self//proc<b></b>whereabstract
+r"unterminateenumr"unterminated string
+pr"
+0x1_1L 0xf_eL 0x333_33333_3333L 0X1_1L 0Xf_eL 0X333_3333_3333L 0xF_EL 0extern0xf_eL 0x333_33333_3333L 0X1_1L 0Xf_eL 0X333_3333_3333L 0xF_EL 0XF_EL
+b"string with an invalid \x latin-1 escape il
++=typeof(strunion#-->tup{{~<a href="x">mod
+01_1l 0se
+fnBar_1fn
+i128 do /**/ """ f64 09 mut
+i64  f32i128TODO
+/*returnreturnmatchself
+    );u16 );
+:/** 
+http://www.x.com/a?b=c --- \ u16 dyn
+?>
+r"
+type`override#whereiffinal#{{-->\n}u16
+const
+<style>u8u8,?/{:;char/*$superchar
+}!
+@a;TODOoffsetofpriv%~&let}let
+<!DOCTYPE html>i128implself
+},statici16
+continueselfu32}whileref{{<a href="x">[/b],\n
+0x1 0xfe 0x333333333333 0X1 0Xfe 0X33333333333 0xFE doFE 0XFE 
+conunsafet
+0B1ill unclosed
+= -= *= /= |= &= ^= += %fn &= ^= += %= <<= >>= >>>=
+"hcontinuehi"
+tyi8eof
+) 12 x.y _ x.y usize \" static
+TODO
+ 
+http://www.x.com/a?b=c
+3E+7f 3ref+7F .111E+7d .111E+7D 
+returncratetypeunionmut
+else  '''i16inhttp://www.x.com/a?b=c-->where)trait<!DOCTYPE html>é
+/*booltrait==😀alignof`^return/*finaltrait
+png
+$ifoverride<style>i16$<
+b"\"/ Hello world
+0b1"
+	 22'
+'\0x1F
+http://www.x.com/a?b=c~0x1Fextern
+isize{{!--</style>1.5e3</b><style>|'
+br"string with an invalid \x latin-1 escape in </b>with an invalid \x latin-1 escape in it"
+continuboolm a prior line and closed"
+}}\n&amp;<script>
+|
+!=externalignof<?phpstruct
+TODO unsized
+3e7f 3e7F 3e7d 3e7D 3.e7f 3.e7F 3.e7d 3.e7D 3.0e7f 3.0e7F 3.0e7d #e7f 3.0e7F 3.0e7d 3.0e7D .111e7f .111e7F .111e7d .111e7D 
+0sign"#
+""else
+= -= *= /= |= &= ^= += %= <<=</style>= *= /= |= &= ^= += %= <<= >>= >>>=
+и
+12==
+ izeof
+else 
+return virtual \
+b"hmain() {
+continued from a prior line and 
+"\?"\u00fe"
+unionisize//boolletoverridef64
+<script> 
+}}prior line and closed"
+in else u32 u16 override box
+    '
+unsafefor!?
+</b>abstractmovemacrobreak&dou8{{!--</b>boximpl
+*/3_456l
+traitllo world unterminated
+ u32=*<%a"1.5fyield""fnpub
+0b0match
+{{!--whileforu16alignofloop
+loi64loop
+b</script>
+\<script>isize	|=dyn
+trait
+u8 super [/b] _ mut enum
+loopfnoffsetof
+3e-7f 0XF_El 
+ virtual 
+if ^ else crate
+breakproc//Bar_1struct
+char
+"sizeof"
+--> type where super proc f64 a
+"\xFE"
+42
+i64enumwherei16abstracti64<!--<![CDATA[
+1.5e3
+' \" do pub ?> </style> use "
+0B0"
+r"hgoogle.com
+<style>move~str
+become == u128 ( u8 @a /* isize
+\
+while pub if
+'\111\"
+0x1_1L 0xf_eL 0x333_33333_3333L 0X1_1L 0Xf_eL 0e
+0b0L
+intup}'offsetof*ref/**/
+cro
+fn'\b'
+</script>reffoodyn}}static[--}}/*}1.5e3become!use
+	 1
+match==doyieldin<?php</script>!wheresuperself_%>
+str?\",struct?>alignof/** 1.5e3
+sti64truct
+fo<style>foo\bar
+contarevious ine and unterminated
+_ `
+x.y\"use
+finpriv
+{{!--const*<b>/*abstracti16	
+sizeof
+suontinued from a prior line and closed
+?
+finalvirtualusizestructsizeof
+useu8:>
+typ23_456l
+b"string with an invalid \u Unicode escape in /*nicode escape in it"
+yieldunionwherealignofyielduniontrait
+#?>dyn
+sizeofi8😀yield<?phpproc*i128
+ch
+atin-1 escape in it"
+typeunsized
+self type
+Not it"
+/**/char<a href="x">https://a.org<%]]>
+minated
+lid \x latin-1 escape in it"
+.<!--'
+br<script>"
+unsized0B1
+super/**/<!DOCTYPE html>"""proc
+0Le
+continued from a previ#tinued from a previous line */
+{</script>super-dobreak&amp;
+continued from a prior line and clos
+br"t"ng"
+%>unionfooproc"""""//virtual</style><a href="x">
+<script> mod [/b] u8 continue
+string with an invalid \x latin-1 escape<% latin-1 escape in it"
+c^rate
+bré"\"
+mwhilee
+continu
+loop macro do """ @a
+1.5e309!..i16<!--
+imut
+4\"42
+virtua"one pound sign"#
+string with an invalid \x    );
+{{!--u64&union
+'\ng
+s<?phpstr
+_bool<!--
+match]unsafeconsttypeof&amp;\n
+b"boolE"
+sizeofboxcratestatic:in---!=\<b>pubreturn#
+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+b"even valid \u00fe Unicooo
+]]>implwhere[
+[b]aTODOi128https://a.orgcontinue{typemove{{!--~\"*/
+https://www.g>//www.google.com
+char
+ +alignof +
+Bar_1.<script>*<script>%12@a😀
+structa
+br###"three poundselfund signs"###
++={final  ""%strmodmod$i128
+"\b\?>n\f\r\n\"\'\\"
+---yieldi128i8{{!--[b]iffinalTODOelse?> </b>while
+:crateenum_:
+@astr'''unsafe!="matchelsefnwherecrate.[ 
+br##"two pound si]two pound signs"##
+`--><!--as'''dyn<script>proctype--{{"
+>\22'
+doexterncrateyield
+enum//move12char\n'i8

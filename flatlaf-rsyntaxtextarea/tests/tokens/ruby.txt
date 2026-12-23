@@ -1,0 +1,383 @@
+while
+foo9
+<
+in
+not
+      @name = name.capitalize
+then
+{
+%w<"Hello world">
+===
+puts
+%("Hello world")
+self
+# Output "Hello World!"
+|
+/=
+String
+www.google.com
+continued from prior line"}
+0d333
+return
+"Hello \q world"
+<<`EOT` Hello world EOT
+   end
+$LOAD_PATH
+EOT
+|
+$
+""
+<<
+<<   	`EOF` Hello world EOF
+continued from prior line")
+3e1_0
+continued from prior line EOF
+Array
+<=>
+continued from prior line
+`Hello world
+continued from prior line
+<<'EOF' Hello world unclosed
+trace_var
+EOT
+ 
+
+sub
+<<`EOF` Hello world EOF
+=begin Hello world =end
+`Hello world`
+%Q/"Hello world"/
+07_7____7
+continued from prior line =end
+%q<"Hello world">
+fail
+<<"EOT" Hello world unclosed
+*=
+[
+%<"Hello world">
+srand
+EOF
+$foo
+3E+10
+%!"Hello world
+3E10
+^
+!~
+%x("Hello world")
+public&&
+# Output "Hello Wo
+exec EOF exit! EOF
+when<a href="x">)until<<
+0x1FEOFhttps://a.org|lambdaclass09==
+--- undef
+super EOF \" << EOF else return
+continue333
+d
+%/"Heut "Hello World!"
+</script>in
+{Arrayrescue{--puntil
+EOFllo world
+%	{"Hello world"}
+ex-=
+e
+rais
+'/
+printfprivatewhilelambdaretryiterator?
+redo
+proc|proc
+Float!
+a world"/
+EOF|
+$12---next
+%sub<![CDATA[!=iterator?
+per
+Bar_1<%😀^gsub!\n&amp;http://www.x.com/a?b=c?><%!#{
+||#|
+_ld`
+%q!"Hello world"!END
+%x<"Hello exit! world">
+sprintfmodulelocal_variablesEOF<<<!--
+if << binding do chomp format EOF -->
++test+=
+Hello bindingllo world
+c"Hello world"]
+<<EOFx.yé----%>EOF}}{&amp;sprintf
+%W!ensure
+printf
+protected <<EOT trap else case printf :
+!=$'''  {{EOFretry/$--/*
+%w{"Hello world"}foow{"Hello world"}
+|^yieldEOT</style>exit!~<b>
+sleepo
+1printf
+\"<a href="x"><script>--}}EOF$
+12#{{https://a.orgsprintfTODOEOF
+"sleepelsifthen'callerhttp://www.x.com/a?b=c---foohttps://a.orgsprintf
+readline EOF global_variables <<EOF
+sprintfEOT
+0x333333331.5f33
+<<EOFENDexit!definedrescue
+EOTexecT
+fail | public } EOF ` ensure require
+(//String|{{+=caseEOF$\nsleep<![CDATA[?
+pub//ublic
+~ proc EOF next
+<script>
+<<   	`EOT` Hello worl/*EOT` Hello world EOT
+\"%>exithttps://a.orgreadline<![CDATA[
+raise|
+;
+returnelsifreturn
+%,"Hello world"}
+or
+*TODOdo
+then
+caseger
+untilEOF
+ni\"nil
+procbegin-{case1.5f=EOFENDhttp://www.x.com/a?b=c
+ee.com
+3E10`10
+for
+//'<style>[/b]ArraymoduleelseEOT
+\nsrandEOF
+gebreak
+^---EOT{{!--chomp!?>0x1Fsyscallensurecatchdefined
+<?php'-0x1Fsubputcprocredoeval<<\"</style></b>+=
+
+llo world"}
+TODOgets
+0d3lambda3
+/**  日本 module <![CDATA[
+Intege<style>eger
+<<`EOT` Hello ] world EOT
+require --}} eval catch caller while test
+begin=
+%<"Hello w-->lo world
+1.5fp---opensleep*,retry</b>exit
+trace_varselect="/while/** 
+1.5f</script>{{format[/b]EOT"
+split&[TODO</style>do\"-->sub
+1.5f  !>1.5fdefined@a&`
+continued frocallerntinued from prior line"]
+1.5f
+--}}
+continuxit!
+require[b]TODOwhen
+sleep!=
+eval@aEOT$<<next/*putcFloatfoo@a  ]]>
+{{readlines"""
+> <<
+`Hello \q world`%
+requireinuntrace_varunless{%>$---
+: {{!-- EOT EOT
+#rivate
+<<   	`EOF` Hello&amp; world EOF
+Bar_1case</script>sub!/and
+autoload
+Arraygsub!==lambdaEOT	=
+<<   	'EOF' Hello world EOEOT<   	'EOF' Hello world EOF
+print/*print
+insyscallglobal_variablessleep(-&amp;<script>
+public EOT
+evalbegincase""""foo]%09"
+%>foo
+Fchompat
+Integer~supersystemhttps://a.orgprotectedelsif;]{foo=="TODO
+chomp😀rand</style><style>|http://www.x.com/a?b=c-->
+---protectedfoosleep}}EOT#'''EOTsrand}}}
+catchprivate
+<<exit<<09elseuntrace_varfoo
+# Create a new chop!a new object
+%Q{"Hell){"Hello world"}
+privateT
+%!"Helloo
+---<<srand""do{{--a😀&amp;EOT==
+%<"Helloreadlinerld
+[/b]
+callergets---TODO
+09nextéArrayhttps://a.orgpublic+=@aeval0x1F*/selffoo
+EOF
+load||
+http://www.x.com/a?b=censureexecsprintfsyscall
+F{{oat
+casevalase
+=exec日本\"
+requirefoore
+whenalias  
+and
+or
+
+|[
+for EOF [b] trace_var }}
+<!--redobeginEOTreturn[b]<?php12trace_var
+<<EOFsub!
+%x["Hello world"]
+procthenexitEOTEOF(édo<!DOCTYPE html>-  <<EOT  
+%x{"Hello wo=>
+g = Greeter.new("worlGreeter
+$!rld unclosed
+@system
+EOF=https://a.orgthen%>
+EOT1.5fgsub
+..
+%("
+then<%
+^//*	
+public,loopreadline</style><script><?php}}.[b]*
+%><<gsubsrandsrand==.&amp;eval0x1F
+<<^
+yieldproc😀EOF<b>&amp;'&amp;<<EOT-=local_variables
+ENDEOF<<09[raiseString
+g-gsub!
+é
+when
+autoload'''EOF[/b]	
+EOTdefinedFloatcallerEOFloop
+1.5e3</b>}|😀undef<a href="x">^
+
+untgetsce_var
+<<   	'EOT:Hello world EOT
+cho*chomp!
+'break[é%>/*rand\/** exit!?>EOF1.5f0x1F
+chop!]]>breakelse ,at_exit
+consleepued from prior line">
+select Bar_1 gsub
+ EOT
+%q/"HStringq/"Hello world"/
+éredoEOT\n`loop1.5e3binding$sub
+selfbinding
+  %<<12.elsif</script>09iterator?</script>Here-document+=
+
+puts system /**  chomp! break String defined at_exit
+//33_33_3
+retry while Array String syscall raise == binding
+continued froen
+EO<?phpOF
+</b> """ <b> << 1.5f
+"Hello world"/
+<%&amp;</script>lambda~BEGIN日本
+{{éEOF*"EOTsprintf</b>then{Bar_1{{!--<script>
+<<   	'EOT' Hello wod
+Floatcatch)Integercatch\"<</
+trace_var'race_var
+      puts "Hello
+09phttps://a.org sub!%case]]>unless
+&amp;printfclass={{?>?{EOFTODO
+tra--}}p
+0-3_3
+0format4
+foo</style>)exit 
+<<   	"EOF" Hello world //OF
+selfENDautoloadcaller&amp;BEGINwhile
+<%`testwhen<<EOT  ]]>subtrapsleepbegintest
+super <!DOCTYPE html> split EOT
+binding Here-document puts : String EOT srand <<
+@awhileEOT{{!--
+selfwhenchomp!at_exitreturn
+door
+elsemodulefork]
+EOTyield@aprint'}}#<script>*!then{{
+Here-document?>elsif<EOTformatnext""//readlinenext<b></b>
+ 
+caller/*;^'''<<EOFiterator?</script>😀+=
+return<b>foosuper>EOFputcBEGIN!split@a{{<%select
+--gets==)Float<<
+3E1_  3E1_0
+0d3_EOF3_3___3
+<<   	`EOF` Hel> Hello world EOF
+x.ychop
+"""
+%W{"HnextHello world"}
+== system {{ exit <<EOF
+<<09auntil
+foo@aselect;%"
+loop!"Hello world"!
+gets
+TODO x.y sleep <<EOT
+[/b]syscallEOT12=EOFEOFEOF?>}<<{self
+=begin H%<"Hello world
+EOTEOF
+chomp!require</style>$evalhttps://a.orgIntegerEOTdo@a[b]
+)
+pdefic
+sub! open -- catch then
+%W["H<b>rld"]
+lambda[mbda
+}<script><b>?>or
+EOT unless next
+https"
+%/"Hello world"r line"!
+.$EOT
+>autoload$http://www.x.com/a?b=csubprotectedensure]]>
+>syscall09	//| EOT
+%W["Hello 
+'HT Hello world unclosed
+unlessloopEOFFloatreadlinesopensyscallfor
+&EOTpublic-->---TODO?>#09Float
+gsub!opensub!
+_fo
+iterator?'''%raise?>chomp!
+\"printf\"]getsx.yfork~"""beginString
+<!DOCTYPE html> trace_var %> << TODO Bar_1 fail
+0x1F-
+.if<<EOT
+1
+--readline<%sprintfmodule""when</script>""
+format<a href="x">at
+Ex.yD
+split
+<<EOT12/</b>?>\(<style>publicloadBEGIN
+Array<<"""printStringandEOTchop!
+N&: 
+<https://a.orgEOT Hello world unclosed
+>s
+<<"EOF" raiseld EOF
+/=Bar_1=
+file:elsift
+ftp://ftp.google.c
+defEOTsystemsprintf~
+<<   	"EOT" Hell.
+redoStringhttp://www.x.com/a?b=c<b>
+def
+<!--[sub!<chop!
+redodef*/select//---
+%W("Hello world")!"Hello world"!
+>=https://a.org>=
+_fooat_exito
+$stENDstdin
+BEGINexecGIN
+trclass Greeter
+ca/
+EOF!=~break<!DOCTYPE html>self</b>exitsub!<open!---
+""case[/é*!;gsub!open
+sub!forEOFformat</script>definedIntegertest
+<<`EOF` Hello world Eello world
+gsub<script><![CDATA[EOF
+trace_vaEOTce_var
+autoload <![CDATA[ putc sub gsub
+autoloadelse
+local_variables sprintf * system private retry [
+callerArrayevalsleep}<!--|<b></script>while
+rescue
+< from prior line
+http://www.x.com/a?b=c<<execsyscallchomp</script>readlineEOF1.5f-
+/**  --- rand EOF EOT    unless
+ArrayArray
++ld
+redox.y$syscall<!DOCTYPE html>#
+|
+http://www.x.com/a?b=cInteger^local_variables<%:.@a{{trapprintf<<select<<
+return open <?php printf
+protected\neval<style>
+%x{"Hello worrequireworld"}
+<<</style>T
+)
+-
+at_ex}}_exit
+EOT
+srand for <a href="x">
+srandnot<script>?>`\nBar_1	==
+lamb
+<<	\"EOT</script>~""|//
+gsry

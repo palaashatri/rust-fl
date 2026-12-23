@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Books available in our library. -->
+<books>
+
+   <book>
+      <title>How to Win at Life</title>
+      <author>Donald Trump</author>
+      <publish-year>2004</publish-year>
+   </book>
+   
+   <book>
+      <title>Coding for Dummies</title>
+      <author>Nikhil Abraham</author>
+      <publish-year>2015</publish-year>
+   </book>
+   
+</books>
+
+<!--
+-->
+<!-- Hello world -->
+<!-- Hello world https://www.google.com -->
+<!-- Hello world 
+Bad MARKUP_COMMENT: 
+https://www.google.com
+ -->
+<!doctype html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+&nbsp;
+&lt;
+&gt;
+&#4012
+<body onload="doSomething()" data-extra='true'>
+body
+ 
+onload
+"doSomething()"
+Unexpected token: 
+ 
+data-extra
+'true'
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version='1.0' encoding='UTF-8' ?>
+<?xml-stylesheet type="text/css" href="style.css"?>
+>=-?>
+;
+^
+%0x1F
+<-<style>
+1.5f日本/*</>
+<!DOCTYPE html>[/b]</]
+k>
+  != <!-
+/
+{{-->
+<?xml-stylesheet typauthor>
+, {{!-- == [ <![CDATA[ += />
+&lt;<;
+https://www.googlex.yoogle.com
+Bar_1 <!-- 1.5e3 ; =
+bo -->
+      <title>How to Win at Life</titl
+<!-- Hello wor</script>- Hello world -->
+     />
+Bad MARKUP_COMMle>Coding for Dummies</title>
+&#4012{{!--4012
+?%<!</</b>/** foo[<%<]<style>
+] <! [ < ]]>
+      <publish]]>015</publish-year>
+}}]=
+0x1F
+<bTODOooks>
+  4012
+]
+	 
+<?xml vers<?1.0" encoding="UTF-8" ?>
+'tr}e'
+<?xml version="1.0" encoding="UTF-8" ?$ion="1.0" encoding="UTF-8" ?>
+&>
+<?`</script>https://a.org=-foo  \<!--=<>
+<
+&lt<;
+<!-- Hello worl{{w.google.com -->
+    Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+?>\]/** <!--<!<!-->https://a.orgx.y<
+'sitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+--?`</<?  ^?>]|-
+'tr
+   <boo%ok>
+      <author>Nikhiauthor>Nikhil Abraham</author>
+==/*>日本
+&#4<!--4012
+</,?x.y<!--<
+~é?>@a$<--}}
+--->09/** x.y\"
+<booktps://www.google.com
+-->=?#
+<
+ ""k>

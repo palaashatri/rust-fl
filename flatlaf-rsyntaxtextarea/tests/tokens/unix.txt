@@ -1,0 +1,493 @@
+"
+42
+binmail
+`A \`backtick\` literal`
+Not a single space: 
+uuname
+indent
+elif
+prt
+who
+foo|
+tee
+Not a single space: 
+for
+paste
+yes
+$foo
+ue
+rsh
+dtree
+foo(
+ul
+nice
+if
+vi
+gcore
+'Hello world'
+leave
+apropos
+biff
+"${unclosedVar
+rusers
+du
+pwd
+Not a whitespace token: 
+telnet
+do
+"Hello world"
+`cat foo.txt`
+`cat foo.txt`
+file
+$foo 
+strip
+time
+esac
+#!
+"A \"doubleQuote\" literal\
+banner
+`\$notAVariable \${notAVariable}`
+"\$notAVariable \${notAVariable}"
+type
+= | > < &
+\
+mail
+times
+tbl
+write
+cmp
+while
+passwd
+42
+nm
+csh
+join
+$name
+admin
+`
+ungetshneqnexprexpr@ahashcheckelse
+"Helld'
+n
+rcsdiff Bar_1 ? vacation ld
+$btestbar
+ </style> 	 
+?."""/df	page<a href="x">1209mail
+letlintt
+@a)#sortbibls\n{?>?>*/#&=é
+mkdst
+ctags https://a.org > \" / biff ld %
+tb[l
+rm
+`cat 12t 42.txt`
+morewhencexargs
+telnetwhereis/:rcpyacc
+// eval - <!-- history <a href="x"> xstr hashmake
+whicpiowhile
+ctraps
+ccdfc
+zcat<a href="x">zcat
+commansttyand
+view /**  [b] echo
+$na
+rwhold
+mdgprofé
+ch
+cpype
+batch
+TODOselecthelp%whoamistrip0x1Fnroff
+hashuuxhashcheck
+diff"
+unexpanddo+=&amp;ls&
+foo/ll
+stcontinuetty
+more09grep
+c
+ "Hello wors
+rusersranlibthene
+asplitat
+lookbitblookbib
+bib
+\"=--}}alias
+setlint
+# This iunexpand comment
+$/*waitprintf#
+doexport<%install<a href="x">]http://www.x.com/a?b=cbiff<b>日本(hashmake
+prs
+alias/ps'basenameexec</script>[
+😀]]>find \n\userséunits12~${a}
+$;foo=
+exitul
+zcat 09 awk
+units
+eoo
+relexv
+42whoami42
+pp
+tee ~ lpr // } join enscript :
+a+=*/rusers%>nroffgprofps
+uudecode
+}} <!DOCTYPE html> : strings
+-->uusend:)x.yedit<!--bin-mail日本helpview
+casefalse:
+cpioeval
+0x1Fead
+adbx</style>`12x.y</style>;find
+mo
+\$users
+fgedfg
+# this<a href="x">ent
+killpl
+vep
+sccslnfalseprslogin
+expor[/b]ort
+troff 09 a @a dtree http://www.x.com/a?b=c
+g\
+'addbib%^TODOleave=|typeset
+vi}}
+# tumask is a comment
+ct[/b]
+12^su//'''""evalpwd</style>Bar_112
+users]]>^ruptimestrip&\nunexpand\n]
+&amp;
+leavcbleave
+42iable}"
+"${unclos 
+😀x.y:-----}}time$talk
+'Hello worldsort
+^ set %
+$eqnfoo
+pasnmswd
+elif&12[/b]+=scriptlsgetx.y  
+$nf
+"compress\" literal\
+&amp;rcp---
+function >
+<nm<%
+who // ruptime csh wait xstr
+typesetls\""pr0x1F
+chmodwait(gzip</style>su&---<%|@accgcore
+a hashcheck
+mdunitstalk"""<a href="x">man-->sacta<style>uniq{{!--</style>
+trustriptrue
+/*--,*spell</script></style> @amesg!
+rm sact rwho leave Bar_1 for do
+sortbib\'
+ldtreee
+ruaddbibp
+exp
+rmdeiew
+<script>me
+"Hellofoo
+;telnetMail
+off
+false?]</script>😀}tsorté wc-#exit<%
+tsorfoldt
+echolprmhashmakewhatisquota'rusers
+$ whoami
+foovacationfoo_bar 
+hitimes
+"Hello $namalk
+"
+tty<
+stty what delta done
+{|mdex
+sshwc
+ex tftp cal rm
+%% nice fold ${a} % prs
+chgrptrap;&amp;https://a.org%日本	uniq
++=setsenvselectbanneruucp
+grepd
+cb$name
+suctags<b>wmanrusers`deroff
+prof
+leavcontinueave
+une\' literal with escapes'
+*tar&*/tty12more&
+ba?h
+basename/*eval":=
+neqn$historymail
+</script>[/b]vi-->checknr?  vtroff}<b>
+{{!--My 
+ldpwd
+rmdir cpp vgrind diff gcore chfn uux ;
+ulookbib
+mkstr${a}mkdirbatch
+expo
+t
+lookwhereis*/.<script>0x1Fsetsenvwrite<style>wait<?phpprint<style>
+41.5e3xt`
+split--vacation--%><![CDATA[cppfoo ==?~;grep
+clear	!,
+😀cvsé
+*!= ,<%!=  teedate]]>*{{esacaddbib
+rcsdiffif
+==
+curl%>!zcatpasswdexar(
+Not a single$foo\
+vi --> join dbx </style> rsh != ranlib
+dase
+separrcsdiffrs2
+[/b]Bar_1?>$
+rof
+lprm<![CDATA[
+&amp;rwall
+comprmkstrompress
+Not a whit%itespace token: 
+whichquota while&-----?continueuusend`
+\ $ less
+edfmtcomb:
+  write return vtroff eqn bin-mail
+{{<?php <chsh
+continue install "" getopts rusers chmod   sccs
+whicombich
+-->rmdiruunamederoffhashcheck
+`cat foo.tx@a
+`cat flsfoo.txt`
+functioex
+find~ex--}}"""[/b]falsehttps://a.org}}=pasteeé
+cpr
+tese
+${chownosedVar
+cshnawkh
+ftpcd*jobs%echo
+ftldftp
+atchecknrat
+imakeuntil
+batch
+whofoo|
+ i@a very 
+at
+dfelif<😀--}}</b>😀.<script>
+setgrohttp://www.x.com/a?b=cetgroups
+do~lex
+%https://a.org}}sed-'''==12sccs?>&tail
+cat
+pwdapropos
+o
+`A \`backtick\` litere
+chsh==trap
+continue%expand==&
+$"closedVar
+chmd
+foo`cat fogrepo`cat foo.txt`
+dtree > ln x.y select
+rmdir
+whatmore
+$foongle space: 
+cpp<aelif
+#esac
+cage
+chmod{{pschmod
+uulog<![CDATA[''')(mdBar_1dfpasswdunget
+--}}[/b]<--&1.5ftruechmod
+`cat fooo,
+fingescriptfinger
+$f
+colcrt ~ command fold yes <%
+?>{export==admin&amp;[b]xstr
+calendar diff at </style> uulog roffbib 日本 lprm
+uuencodecp/*uucpchgrphttp://www.x.com/a?b=cpwdyes -----}}^#
+type chmod
+\lprm\
+false  >errorelifhttp://www.x.com/a?b=c~typeTODO
+bexecnmail
+"
+indonein
+uusenlssend
+rlmore
+`o
+ `cat foo.tftptxt`
+fi
+printenv | http://www.x.com/a?b=c then $ <b>
+&=09==<!--#(:cp
+ *  	 
+TODO😀telnet@a}|$rmdelletcompressTODOnice<script>
+{1.5e3<b>#uptimecomm{{?banner1.5f}
+execfold&'[b]@aexit
+v
+awksh
+scrichmod
+typesetxpr
+\bib
+which$foo
+uunamerings
+echo{{!--letprintmv
+[ftp
+ 
+ex$x
+""]]>setgroups>chown&split
+09ue\n!-touch
+&split]\
+ke
+ln fmt_mail ;
+sortoo
+curl page who make <![CDATA[ {{ leave
+return ' % dbx uusend val
+yacc/*uudecodercsdiffadmin
+"My $name unifdef
+units==`fc-*gunzip'''fmt_mailveditzcat%>batch*/
+%>".<a href="x">TODO	'''yesread{
+ccatp
+w-mail
+rmdelrmdirtbl}}revcshcsh
+`cat fo<%.txt`
+! true mail do cat
+literal\
+imake<@acdcapr*yes
+tftpits
+<script>\"join--}}let;\nelse]crontab
+^TODOrmdel</script><style>,	exec""/** diff
+\"foobar
+12sact}}&amp;rmdelfmt_mailrcs</b>talk<!DOCTYPE html>^chdirwc
+$foo'Helloshiftd'
+\$mb
+basenarevasename
+rmdictagsr
+lnprttelnetdo//timesjobs*/
+arkdir
+selpr
+'''gprof<,false</style>\"
+dateaddbib0x1Fcal[/b]--chown<%==,<?php~+=${a}
+catcomm,0x1F
+</style>日本&amp;[b]whereis-->
+functionBar_1$enscript)
+roffbib}!=ttyuptime
+strip
+日本
+"Hellcalendarrld"
+%
+  makevacation/-->readonlyhttp://www.x.com/a?b=cuntilld&amp;#[
+whilrld"
+readonlyex
+4a
+  uncompress
+}<!--http://www.x.com/a?b=c 	"xstrval</script>
+<![CDATA[
+d}tree
+fodjective}
+to
+bchdirf
+uptimehelp]
+esacchownesac
+`cat foo.txt`[b]o.txt`
+\"nt
+)
+fals2
+"Mhttp://www.x.com/a?b=cMy 
+lookbib
+pwmount
+cp[/b]leave}typeset<a href="x">ungetprsexit
+dbx---bin-mail  sleep{{</b>ulat
+4vi42$bar
+foowo|
+focut
+\
+lpq'''rmdel?*/neqn"gcore"
+if - vacation return --- <?php done
+&amp;TODOmvéshift&amp;^Bar_1spellprof
+yeshttp://www.x.com/a?b=c
+# this is a
+quotaa\nunaliaschsh!cp
+<script>jobs'cbtailchecknr
+expogetoptsport
+cmpcpio#gunzipfinger{look
+~?>
+ # Terror is a comment
+1.5e3%%<script>
+typesetTODO/*-'~
+42\ln2\
+f42
+#fccpioerror!-tabs
+timrl
+
+ctagsx.ytypeset(lsulimit
+thendo
+$PATHpage
+tranlibs
+?> fmt cmp .
+$admin121.5f
+<![CDATA[dbxreadonly
+nice world"
+(in/** ~`}>morefc😀neqncalendar
+`A \`bam
+until"""lint
+))	<style>letfoo
+talkreturnthendelta
+uwhoaminiq
+else
+/for"gcore
+yes ranlib esac mesg %
+true sudo cb vi
+fingegzip
+ ` 
+l{ve
+r<b>
+units<%bin-mail\
+rshcomm<%/*  df	tsort---""&mail!=
+crontabsleepwhatis1.5fgunzip=talkroffbib
+4uptime
+sttyval~</script>==<b><%whoami\😀wall
+"Hellook
+mvt
+tabs sccs
+colcrt 
+esacexecchfnulimitlast/foo
+selectleavex.y<style>{history1.5e3
+fctr
+cal]]>TODOécshbannerx.yTODO 
+vedit<%bg/delta--elif[
+und
+'
+expand42`cat 42.txt`
+"My tblMy $name is very ${foo} ${adjective}"
+morereadonlyindent
+= | 
+cvs--
+<a href="x">--w
+4http://www.x.com/a?b=c
+groups
+o\
+finge:r
+uniq
+[/b]hashcheck<![CDATA[{{!--lexvi'''finger	=
+du
+http://www.x.com/a?b=c
+hashmakebanner
+historyldry
+uul=uulog
+ptxs
+dtreehashmakectagscut=mountlet
+$
+waitgrepbinmail<![CDATA[crontab
+batch
+nroff curl cal <style> sort
+$fooken: 
+09:rem --><b>typeuniq<style>rmuuencodehttps://a.org
+[mesg
+printenv
+ `oo
+#!udo
+{{!--<elsesetsenv&ftpbiff
+batchar日本<?php|prt
+vtroff tee history    ftp
+.<b>commdelta'12http://www.x.com/a?b=c'''"fcif
+"*
+exprmesg<a href="x">inhttps://a.orgsymordervacation
+$fops
+  ${a}  	 
+dbx do %%
+li
+$foo\
+?><%times
+unitste
+$fochdir
+batcuptime
+é
+od
+Not a whitespace token: pr whitespace token: 
+[b]uunamemoreTODOwhence--rusers
+rloginfoo
+sccsdihashmakesccsdiff
+lookbib cdc else vgrind return <a href="x">
+{gprof<cvsptx
+aprbib

@@ -1,0 +1,325 @@
+getnetbyaddr
+#
+sethostent
+sprintf
+index
+symlink
+setpriority
+sort
+getnetent
+sub
+split
+getprotoent
+pack
+rename
+hex
+Not a whitespace token: 
+socket
+warn
+chr
+cos
+endservent
+ 
+unlink
+0x1LU 0xfeLU 0x333333333333LU 0X1LU 0XfeLU 0X33333333333LU 0xFELU 0XFELU 
+3.E-7f 3.E-7F 3.0E-7f 3.0E-7F .111E-7f .111E-7F
+0x1UL 0xfeUL 0x333333333333UL 0X1UL 0XfeUL 0X33333333333UL 0xFEUL 0XFEUL
+( ) [ ] { }
+opendir
+rindex
+chown
+write
+readlink
+Not an operator: 
+= -= *= /= |= &= ^= += %= <<= >>=
+$text =~ s/complicated/simple/;
+if last le ne next not or redo sub unless until while xor
+keys
+atan2
+return
+getpwuid
+setsockopt
+shmctl
+lstat
+ 
+"hi"
+Not a single space: 
+3.e+7f 3.e+7F 3.0e+7f 3.0e+7F .111e+7f .111e+7F 
+semop
+'\f'
+'\t'
+'\33'
+ +
+truncate
+sqrt
+msgget
+die
+Invalid hex literal: 
+sysopen
+Not a whitespace token: 
+syswrite
+dbmopen
+localtime
+open
+times
+msgctl
+send
+) semget cmp length -- return alarm
+3.E-7f 3.E-7F 3.0E-7f 3.0E-7F .111/* 3.0E-7F .111E-7f .111E-7F
+[/b]TODO
+syswrilit
+( ) [ ]y
+getnetbyname<!DOCTYPE html>@a/~dbmopen@a
+
+syscacmpll
+unpacmtime
+gbyname
+09gechmod[/b]lc>12-getcmysetservent<<?php
+$text =~ s/complilastle/;
+sqrt  @aEOTEOF\n|
+</script> prototype
+http://www.x.com/a?b=c/**  !=|"quotemeta!unshiftopen
+flock--}}
+&amp;<?php,
+forkfor(
+aelldir
+for11'
+int split int unpack
+!study~formline
+sysopen
+! EOT my
+continue<b>no--EOFtimesEOFpackage\n--}}<<]//;
+`uc
+get .111E-7f .111E-7F
+[prototype09</style><b>wantarray
+http://www.x.com/a?b=csocketpair
+http://www.x.com/a?b=c(<style>,
+]]>each[b]a
+12\n>logscalar-->,a
+foexpork
+$
+ucgetgrnamuse--}}]EOT<style>semopsymlinkendnetent~<<EOT
+'\nd
+sub 1.5f 12 gmtime each setservent msgsnd crypt
+\" exp lc </script>
+dbmopen
+<<https://a.orgoctEOT%>endserventendnetentclose
+shutdowgethostbynamedown
+agotounlink."last
+& getgrgid gmtime -- ; while
+<b>ileno
+join<script>atan2
+returnurn
+:msgrcv
+]localsocketpairintBar_1]/EOFshutdown-->whilesin
+mapvec
+[b]getsockoptEOT
+pos open EOF sysread | rmdir <!DOCTYPE html>
+Not a whmop
+ Hello world
+]]>gedbmopen<?phpsqrt}!=flockendpwent@amsgrcv<style>untie
+ge'''etlogin
+gechr
+/** é|shmget""</script>grepmsgrcv<<<<redochdirshmread
+getppid{{https://a.orgreturnucfirstwait&amp;
+EOF=EOF}}foo
+<!DOCTYPE html>-->
+setpwentsysopen
+Invalid hexsleeplid hex literal: 
+abs
+lcfiEOTt
+0x1lu 0xfeltelldirXfelu 0X33333333333lu 0xFElu 0XFElu 
+gmtime
+or & == >> ~ | &&
+lstat | |
+---[b]rmdir[b]</script></style><?php--}}~
+desetserventelete
+sysomsgrcvysopen
+/>""wantarray<<no1.5e3tie%>chrootgeif""
+http://www.x.com/a?b=cwarn</style>%>endpwent
+aatan2an2
+Invalid hex litevalues hex literal: 
+foorewinddir$<<
+gmtime'
+protoesace
+*/@asystem!<!--elsifsub;😀https://a.org<%//
+blessgetpwenttruncate"open(a09
+setservenlastnt
+ sort
+'\1/** 11'
+endhostent until for elsif EOF
+rr'
+filwhileo
+ 
+chmdbmclosechmod
+;ucsemctl1.5f<?phpgetpgrpsend
+TODO`a///*
+syswriteccept
+lisformlinen
+Invalid char litertime
+l: 
+]]> link EOF link /
+0x1L 0xfeL 0x33link
+( ) [ ] {eq
+printnetent
+<<`open,EOF$exists\"!=!gmtimewarn""
+utime
+'''ink
+clogetcose
+11'
+getpwuprototypepwuid
+cho11 
+</b>"""EOF+=)int<b>{defined//0x1Fdump+=--}}
+symlinkflock
+prin
+-->{{!--split
+seer
+ +printf
+chr^r
+#
+localti
+x.y""
+]0x1Funlink<a href="x">foo<a href="x">\<<EOF12/** ~
+and cmp continue do else elsif eq esac for foreach 
+0x1U 0xfeU 0x33333333
+reset!t
+wgethostbyaddrwarn
+'\d
+!endprotoent&<*/"\</style><![CDATA[closewaitpid
+<![CDATA[EOT
+'\111'.11'
+<!DOCTYPE html>semop!</style>
+|gethostbyname
+p'ipe
+clgetgrnamsedir
+|
+puseek
+/** packagesystemnotif
+# tpwent
+abs
+getprotogreptprotoent
+ent
+lstatgethostbynamestat
+lgrp
+Nlast
+gemsgrcvgetpwnam
+getservbyport<%tiedmkdir/unless
+[b]dy
+l\"t
+my
+getsocknamerenamename
+nextendgrent+=){chmod/** //goto1.5e3<!--
+esacEOT[>`#日本shmread]]>
+Invalid c/: 
+dbmopeEOFpen
+sub TODO
+die/ie
+indexlengthindex
+for !
+socket // ord <b> # EOT
+[b]+=
+<script>@a{esachttp://www.x.com/a?b=c+=[/b]Here-document--}}pop/
+~<<EOF
+0x1l 0xfel 0x333getprotoentFEl 0XFEl 
+""":log#pop#
+my $name = "Fred";for$name = "Fred";
+"hgetnetbyaddr"hi"
+dbmclose getpgrp ! and
+eéexp
+s</style>ift
+=cutalarm
+uc)
+nam
+EOF<<
+//noabslocal|"""`
+?semgetdumpEOT[/b]http://www.x.com/a?b=c:&amp;endnetentexists<%getpeernameclose<
+keys-->{{getpeername:
+Invalid fk
+mapreset*}gethostbyaddr,bindtruncatereaddirtelldir
+/
+chotied
+cendgrentomp
+getpw
+)""linkref{sin/** getpwuidchmodpackage==<%=cut
+s
+ bind+
+msgget!bind|
+sockeunlessocket
+readsubstrir
+keys[ ] { }
+warnreadpipen
+--}}warn!fcntlsemopshmctl*/endprotoentgetpeernameflockhttps://a.org\"1.5f
+wantarrayunlink$)cos"""*local<
+gethostent7f 3.E+7F 3.0E+7f 3.0E+7F .111E+7f .111E+7F 
++ - <= ^ ++ < * >= % -- > / != ? >> !flock ? >> ! & == >> ~ | &&
+( eadlink
+useacceptuse
+cift
+ucfirst,ifTODOTODO'
+|scalar
+getgrnamucfirst<%uchttp://www.x.com/a?b=c
+int EOF endpwent
+msgetsocknamercv
+openv
+=EOT	
+<style>=-->[/b]=absordsetpriority:$|]
+sEOFnd
+sendEOFnd
+xor""
+/delete  .socket-->%>#|/</b>&'
+Here-document[==>//sendstat"""
+ +length +
+EOT EOT log ! setprotoent recv /
+s|mread
+join getpeername chroot abs << shift sprintf %
+3.0rename1 
+""sqrtif
+tppid
+chownforkhex
+msg!sgsnd
+msggetdiet
+EOTchopunlink
+.seek😀fookill"""|
+closed/ir
+endgrent and é print and log package getprotobynumber
+  untilioctl
+gesprintfgetc
+gel
+---*`<a href="x">link<![CDATA[ordreaddirumask?x.y]
+getsingle space: 
+//
+getpwtelldirtpwnam
+--> require
+ucfirst
+\nchmodelsifsinmylisten https://a.org*/TODO
+<<leshmreadsyscallEOFreaddirsub<style>
+Not a key==ot a keyword: 
+cos日本
+/ getgrnam
+--nk
+getservbynameutimeervbyname
+`12)!listen^/*:+=
+symlink|mlink
+Not a whitespace token: 
+readdir
+'
+subsc
+ret
+dumpxec
+warn)^
+l 
+FEul 0XFEul 
+waitdbmopen
+\nEOF{{!--)</script>getgrnam&`TODOEOFpackagejoin+=http://www.x.com/a?b=c
+EOF;sleepprint}
+select
+'''getpriorityreadlinecaller[/b]/*-->xor/endgrent(ourTODO//
+!|</b>-->xorEOT]]>alarm)}}--}}split
+<a href="x">subhex'''</script>foreach/dbmopen^
+acce"""t
+"/09inthttp://www.x.com/a?b=c|</script>
+unshiftmsgrcv	"""fooeval\ngetppid|}}shmget日本
+uclinkuc
+<<EOFEOF@a{%>flockchr//<style>;1.5e3/*getpeername,
+*/==<?php|==foo\~alarmgetnetbyaddr|EOT	
+EOTgetgrnamEOT;!sethostentEOF

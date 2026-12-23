@@ -1,0 +1,783 @@
+'\22'
+'Hello \'world\''
+foo
+img
+0x1f
+ins
+foo
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+</style>
+0X1f
+li
+
+foobar
+}
+isFinite
+map
+'\xG7'
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+video
+      <script>
+source
+ftp://ftp.google.com
+isNaN
+}}}
+q
+3f 3F 3d 3D 3.f 3.F 3.d 3.D 3.0f 3.0F 3.0d 3.0D .111f .111F .111d .111D 
+{{! This is an unterminated comment
+{{
+`\u00fg`
+@page
+onload
+]
+continue
+"This is unterminated and 
+frameset
+}}
+nobr
+delete
+`\"`
+i
+continued and still unterminated
+
+         </th>
+|
+catch
+"\xG7"
+background-image
+center
+ol
+float
+::first-letter
+legend
+   	   
+select
+'\111'
+<?xml unterminated
+{{
+:nth-last-of-type
+Unexpected token: 
+option
+tr
+continued from prior line"
+"This is a string"
+  {{!-- This is another comment, this one for a sub-expression --}}
+while
+.
+/CSS: 
+:http://www.x.com/a?b=c{{%0x1FTODO<//0x1F1.6Bar_1-http://www.x.com/a?b=c
+09TODO\nint
+/>
+parseIntprotectedhttp://www.x.com/a?b=cclass@a<script>lookup
+"
+boolm prior line'
+<a href="x">}  0909goto=
+the rest of the string but stilis ${'"' + name + '"'}`
+continued from a previous liconsole.log(`string text line 1
+#with09
+<!--!=^)#--}}</style>"" x.y{{{[/b]
+instanceoenum
+日本~
+==<script>importInfinityunescapecss_value: native
+09<foowhilefinally%>
+yield<![CDATA[//
+>Bar_1-->*/:
+?<foo<style><#>log
+const <!
+isFinite}
+'bdo
+catch true $ ^
+c(
+0x1\0x1f
+{{{{{{{{export0x1F	}"""float<{{~
+@namespaceelseespace
+*/------\n/-<?php`char/-
+{{!--
+let*/{)each>/*
+\><?phpnull1.5f~/extends"""
+new?>	/?>long]>x.y}}}<//>x.y<
+?$
+\" ; goto é $ \n case %>
+*{{{>interfacehttps://a.org{1.5fnull)else
+< 1.7 public {{{ ==
+foo\
+</script>/>deleteBar_1
+[/b]</{charevalawait{{
+<!--q
+( <style> TODO extends 	
+0x1l 0xfel 0x33{{{l 0xFEl 0XFEl 
+'
+{{section
+{{!-- This is a cobreaks a comment --}}
+  {{! Thi==aw block }}
+/{{{
+{{{
+m"rquee
+`My name is ${n/>e is ${name}`
+{
+<!--	>,<!DOCTYPE html>
+{{{ng'
+/>static/
+>
+>re
+\xG7"
+"doSomenullthing()"
+{{ [/b] <
+`My name is ${'"'pc
+: --> void import
+of / {{{{ " --> css_property:  < :
+0x1l 0xfel 0x333333333333l 0X1xFEl 0XFEl 
+:eval
+"doSomething('"
+{casea</style>}}}}<0x1Fahttps://a.orgintdefaultBar_1`
+{{{this<!--1.7synchronized--><?php{
+throwfunctioneach
+finallyshort/*$'''https://a.orgprotectednew@a--}}
+addre}}ss
+?>TODO"""of[b]static,#
+/* Hello world https://www.google.co}}* Hello world https://www.google.com */
+}i"
+--}}{css_property: ?>
+3.0 4.2
+contifor
+Wr      <table>
+continue<?php<of$:{{
+日本?/<a href="x">--}}>>0x1F}};#<null
+?/*else<![CDATA[日本'''
+true == } ?> int
+:disabl
+dialogabbr
+<body onload="doSomethingelse="doSomething()" data-extra='true'>
+"Hello \"wor>o \"world\"
+.fothiso
+}}-->https://a.org0x1F+=<a href="x"> iffunction
+---x.y--<</style>-->{{!--debugger>default/awaitdefaultTODO
+2fnative2f
+h4--}}
+=
+export é
+$/**/synchronized1.5e3a<!DOCTYPE html>/**/true
+>}boolean#</script>static</style>
+*1.5f---debugger#foocharhttps://a.org
+continued from prio]rom prior line'
+;12
+</script>class([/b]finalbreak</b>}}<lookup	
+www.google.cInfinityle.com
+let
+<b>{'''<$!=</{{{{?/ ):
+`Embedded example: ${2 + ${!!func()}}, te
+=*/<?php日本`{{>http://www.x.com/a?b=c!parseFloat<style>
+4pfoopt
+@aX1F
+synchronized<%/>-1.6
+supertypeofper
+u<u
+"Hellprivatello \"world\"
+%<%
+enum{
+void--,Bar_1'<(goto[b]/"""!=:[/b]
+'foo.elsepng'
+,>>?1.5f-
+snake_cxt */
+/private&amp;
+undefined
+/>😀package}}{if""catch1.5e3--}}<?php
+}<script>
+{{void0x1F{{{{{{finally
+bod
+  ?>x.y}
+isFinite
+Not a whitespa
+ ;?:|'''synchronizedfor%>@a"""/x.y
+=""  
+continuation from a prior lincss_property: e
+\é%><style>'
+"""%>{{{{{
+transient<%}-*typeof---  >booleanextends
+<!--+
+<==.0x1F
+}}rld'
+\static1.5e3<!--<script>try}<style>*"""{{!--
+ escape<![CDATA["😀)+=
+/ : { $
+contitrue
+<?php <! : < // [ {{{ $
+llo world
+=elselet<intextends</
+</'''lookup<extends'{{
+continue
+commen-->
+""breakthis</{{interfacecontinue\"</style>?
+TML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+!=
+}}}
+figftp.google.com */
+-3.987null7
+/>>
+// Hello world filach
+-->
+f/bar\/bas/g
+eachsynchronizedinterface}}?>
+css_value:  char
+"
+x.y:"">eval
+%>-->
+ nd unterminated
+[/b]
+x.y1.5f""`foo//synchronized%>😀
+</style>\":
+~*docontinue[b]/false{{{é{{{/** if{{{{-->
+ior line"
+for><|
+
+/catchawait
+ails
+?>/=<+=){{!--/package
+>}}
+.^
+c     <th>
+  <a hr12l}}">
+   <hea> <head>
+1.5e3\
+  .foo-bar
+continued from a previous liprotectedued from a previous line}}
+:?isabled
+?>  -css_value: HB unhandled: #function<style>
+-42.3volatile42.3
+/ delete
+   <hea{
+for ! yield a with long
+/>mark
+<a href="x">~*this;@a
+"Unterminated wi}invalid escape
+""
+'\1'in1'
+<%*for<style>/async
+  evalif==`<![CDATA[
+{{! This is a commenasyncs is a comment }}
+'\t[t'
+of < <!-- finally lookup
+N</script>pace token: 
+<style>""}css_value: =</style>intparseInt
+    {{~#if tNaN   {{~#if test}}
+12 = }} with
+> /**/ 1.6 public abstract , parseInt
+>//+=HB unhandled: [/b]/,async^1.6
+abstractad
+::isNaNer
+]null<with{><script>
+#""éof{{{finallyswitchnullcontinuex.y.
+nos}ipt
+&}}http://www.x.com/a?b=cfoo<!--😀</
+final --}} --}} = css_property:  1.5f </ super
+undefined12void-{{{&amp;</style>
+&
+{{!--case{final?><b>{parseInt
+}{{!--
+\boolean==?>!static/
+Not a whitespace token: 
+parseIn@at
+    <h4>{{name}} is not 
+background-image: url#with
+} -
+1.6
+<?xml version='1.0'{ encoding='UTF-8' ?>
+<b>\n12#"?break,1.5e3+=
+'''
+/>{{1.5f
+and \'he\' said so'e
+https://a.org 
+switch / é
+<
+:\[/b]
+\switchboolean$(#
+日本
+null char />
+"e
+:throwsarget
+">https://a.org
+{{{{=typeof<style>elsevoidinabstract
+undefined?https://a.org:|"?>
+{=<!--constgoto
+
+--}}
+:rue
+1.5f><private
+"""TODO%
+background-image: url('testminated
+"Unterminated with \iinvalid e-ape
+> - {{ float
+1.5e3\n--}}
+package😀%{{!--&amp;for {
+{{!--
+(foo
+}}@a<b>'&/*""gotohttps://a.org😀0x1Fshort
+formvolatilem
+catch=?:with~$	
+short?>/
+} return != short
+`continue//---{{{{=<
+'\1%>\1'
+  .com
+figur`
+"hio9
+3e-7f 3e-7F 3e-7d 3e-7D 3.e-7f 3.e-7F 3.e-7d 3.e-7D 3.0e-7f 3.0e-7F 3.0e-7d 3.0e-7D .111e-7f .111e-7F .111e-7d --7F 3.e-7d 3.e-7D 3.0e-7f 3.0e-7F 3.0e-7d 3.0e-7D .111e-7f .111e-7F .111e-7d .111e-7D 
+inisFinite}},transientnative
+delete/synchronized
+-->'''casenull--<!--isNaN//
+ <!
+ted
+4focus
+protected
+^continuecaseparseIntfinal
+&await&"1.5f\n*/%>double<debuggerlet---
+{{{}}~
+bolet
+stilswitchteral'
+export : eval for <
+false ; static 09
+" yield <? < throw unescape }} =
+12 <
+eelseed
+parseFloat native
+*""\"@a%
+outpdooutput
+'This is unterminat<!--ted and 
+"foo\ubaboolean"foo\ubar"
+hntinued from prior line"
+#https://a.orgInfinity
+:enabledgroup
+str<strong
+'unclosed attribute ve"
+css_property: 
+whilefinalpackage</
+$--}}</b>1.5fNaN<!--
+await interface super unescape {{!-- ?
+%>/** #Bar_1\"]]>{{{</b>,~continuecontinuea---
+<a href="x">]]>\n;-
+:public
+$final""<HB unhandled: -import{{{
+// Hello world ft{{{sas.com
+button>
+bodr
+const
+]*/,<b><![CDATA[
+]]>@a{\n
+:/*:
+}日本1.6<./
+        ype for 
+async /
+'\t'This is a string"
+& <
+instanceof undefined > class ' & null 0x1F
+:<![CDATA[:
+({{!--
+sourcenullource
+http://www.x.com/a?b=cnulltrue-->CSS: |~css_property: foo1.6@a.--
+awaitswitchcatch
+datexporttatemplate
+Not a whitespace tok
+ifralog
+42l/** 2l
+form{m
+'attribute va value'
+var*
+co}}
+newcss_value: 1.5e3{~}
+/** \'foo}
+,--}}public::,gotoNaN[b]@a^!important
+<?phpfoobar/
+"Undebuggerd string
+}} <?php var {{{{ with this yield interface
+super/>for0x1F/<<inlog{<!DOCTYPE html>*
+Bar_1ead>
+&
+null%
+<?xml version="1.0" {8" ?>
+throwfinal
+1.5fhttps://a.org>log?typeof`enum
+nullo
+if
+: { < <? final enum while
+olayer
+  }}}}/body>
+sed
+"attrioo
+;TODOclass
+escape /
+{{{{isFiniteBar_1--}}:
+lookup*/delete{{{switch^\"~:
+void"volatile<
+---}/>>!important\
+         string text l"
+x.y
+<![CDATA[(void[b]?>="[//
+<a href="x">{boolean=
+=<a href="x">--/*--}}?>'
+<!unescape
+cont}}}inuation from a prior line
+---!=void[/b][{{!--{{`/>   é
+ in
+ l
+</std
+:targeenumet
+var1ar1
+a<$`break	/日本
+TODO{{{{}}}<!--{😀var'function
+isource
+float foo </ Infinity null long </ />
+]/>/**/in日本
+da
+>"""]]]>?1.7charfor,'''@a
+ this is continued from a pri0x1F this is continued from a prior line */
+---eval--!/** null\~"""
+>ground-image
+@aisFinite
+    ?>}
+😀 </script> {{{ - --}} 日本 )
+é>//await</b>\n
+{
+--}}"<[{if
+!important
+😀 --}}
+1.5f<%<![CDATA[parseFloat
+thisnulltransienthttp://www.x.com/a?b=c?
+{{1.7each}}
+\"
+'test.pnild
++=ends
+<script></b>escapex.y{{[/b]?>?]$--}}!important}}
+"e
+![volatilevarimport,}
+ {{{{}}}}
+Not a whitespace tokt a whitespace token: 
+int1.5f'&amp;""
+/false/*
+/* Hello world ftp\"com */
+:nth-ch\"th-child
+
+/rce
+`ge
+=Infinity<!instanceof
+of const yield { export
+interfaceeta
+<a href="x"> package css_property:  / byte do
+ {{{{
+r
+bInfinitye
+tryshort?😀é	
+[/b]<a href="x"><?phpfoo<{{{1.5e3export
+diatry
+byteboolean}}{$<!{{""
+]]><!DOCTYPE html>>
+isNaN[private<b>]]>await{{}😀/** import-->
+default>=!//while-->1.5e3日本09#\
+}} boolean {{ > / <
+ed
+hestaticead
+obj
+{{ else long
+cit)ite
+!!important%>;
+NaN[/b]fooenumfoo[b]~%>
+double<a href="x">thistransientTODO&amp;#/>
+:enable
+'\xG{{\xG7'
+      <th>
+`\
+nullé:/** <=<!--{[/b]
+) { char >
+])]
+""private
+protected{ashortthis|
+:r
+</style>lookup:/** 
+{{</script>ach}}
+:fi with \iinvalid escape
+a!
+:f
+{}<?php
+日本<+=>
+  {{!-- This is another comment, this one for a suoo
+Bar_1</style><!DOCTYPE html>===extends<script><?>
+<b>ugger
+// Hello world ftp://
+async1.5e3iffalse<!--https://a.orgvolatile""private;<![CDATA[!important
+<
+?{{{eval{{{:😀{{!--$nativefor!=\"
+/>awaitlet
+tf
+font\nfont
+}}
+0X{X1f
+yield<script>{{{{<a href="x">protected*/null😀css_value: 1.5f{{{{
+$instanceof
+@a>implements<}
+<true12&amp;1.5f<a href="x">><%{{~
+isNaN>{</b>
+0}}0L
+obdefaultject
+    <h4>{{name}1
+3f 3F 3d 3D 3.f 3.F 3.null.D 3.0f 3.0F 3.0d 3.0D .111f .111F .111d .111D 
+fin}}nally
+areainea
+null{{!--[b]--
+日本😀{{!--<![CDATA[&amp;isFinite\
+`\isFinite`
+]ls
+continued from prior li,d from prior line"
+<!--1.5e3;!=
+<b><style><//</script>goto--synchronized|{{!--/** 1.5e3
+ 😀{{{{http://www.x.com/a?b=c
+
+eventasefont
+io9
+`\xG7
+sto
+}}--<!DOCTYPE html>{{inboolean>{{!--
+"unclosed att 
+
+{=->  <script>-package(1.5f[b]
+/* Hello world https:ot
+:E'
+    <div class="inval<lid">
+<!-->deletesuper`<b>]forlog-->a<b>isFinite
+h</style>h1
+)bar\/bas/g
+else/** '''
+'test.png'section
+do😀)
+}}} |
+{{{{{{!--</script>
+</script>forfinal
+<script>--}}
+world */
+ddw
+ng
+continued from prior liNaN line"
+null}}deleteelse
+""*/(
+?>|<a href="x">{{<!--
+'/* Hello world */
+impeldset
+=
+= = {{ throws
+se
+TODO<a href="x">\n{{!--<:/(<b>
+t</t
+<!DOCTYPE html>typeof[b]a
+  exportfloatfinally-->'
+'test.pnfinallyng'
+function
+3E7f 3E7F 3E7d 3E7D 3.E7f 3.E7F 3.E7d 3.E7D 3.0E7f 3.0E7F 3.0E7d 3.0E7D .111E7f .111E7F .1title
+e
+btypeof
+?>
+true{{{{switch1.71.7{{
+`My name is Robercatch is Robert and I
+// H>orld www.sas.com
+{{await\#https://a.orgwhile
+var1<var1
+dd{{{{
+nullcatchelsefalse
+/** 日本<
+const {{{ +=
+bgso`sound
+(}	<%{{{(
+      <3333333 0xFE 0XFE 
+!important null parseInt [b] async native <a href="x">
+{{{){{</{Infinity"""<script>a?}}}
+"isFinitepublic[b]:elseif
+blo<![CDATA[e
+e
+doublestatic
+f-->oo
+parseIntclasseInt
+::fiminated
+eval
+Unexpected token://Unexpected token: 
+`ptgroup
+ log$%boolean12--}}finally<--><script>
+{{\";
+1e17{7foo
+// Hello world htt"test.png");
+=/>
+background-image: url("test.pcontinuekground-image: url("test.png");
+// Hello worvolatile/test.txt
+😀:<a href="x">/**/]]>{{{{.</script>break;of
+7e-8
+"Bar_1/>enum{{{{<}}-!enum/*]日本
+'\bswitch
+{ =
+@a'[b]<null12awaitparseIntundefined}}/>privategoto
+www.google.c].com
+*le>
+< lookup
+continued from a previous l<![CDATA[rom a previous line--}}
+super12&</-->{{{{}
+{{{
+}}float
+</ lookup package <! ) /* %
+esuperse
+var @a : try / . enum }}
+   css_property: 	   
+de&
+maed from prior line"
+=ofimplementsfalsehttps://a.orggoto
+/yieldnew{{!--/throwslookup
+:
+<do
+eval\.}}<!DOCTYPE html>{{!--doublecss_property: (package
+<?xml unterasyncl unterminated
+<script> {{!-- switch > < />
+)
+}--}}/** }}{{{>1.5f
+'Terminated with \iinvalid{{{ted with \iinvalid escape'
+\n"
+extends-!:protected
+:only-chi
+}
+é}}}abstract
+continued from a previous line a
+staticmedia
+ ?
+}foo;parseFloat---}}}}}\debugger:
+      `   </th>
+)ld\"
+-42oot
+    {{~^4
+unescape<?phpcss_property: interface--></%>==/</style>
+if/**/try!=}}09^
+0(
+param12ram
+falseimplementsfunctionisFinite--}}
+<!dy
+</script>
+while	{{<?php)  long
+body { padding: 0; ; }
+--     My name is ${name}, what's your's?`);
+!=truefinal0x1Fint
+ufinalurl
+;|
+3f 3F 3d  
+1.5f?>export%>
+>
+`else{isNaN<switch\"/|</script>,break
+|*/
+@0
+<!DOCTYPE html PUBLIC "-//W3C/<!DOCTYPE html> 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+objecelseect
+}}1.7
+/* unterminate]]>nated
+h1
+isFinite throws < escape debugger false
+Na/>NaN
+   </body>
+/</1.5e3}}}}{{{{
+  }}  <td>value 3</td>
+<! > = delete ^
+{+=superelse------
+/ > --}} {{ :
+==TODO/*
+/* Hello deleteoogle.com */
+
+^ ! / foo Infinity float
+$default-->}/>}}}}http://www.x.com/a?b=c@a
+<!-- Hello w-ello world -->
+:last//e
+<>😀]</b>-) eval{{>}}}{{!--var
+'attribute v/
+}delete
+byte12
+'nue
+</script>"test.png"
+ this i0x1F
+\n{{
+ilayer
+hr
+==,
+of><?phpa""<x.y}true</b>
+=TODO</script>
+}}}elselog/*{{{{private/**/instanceof=yield
+{{{{1.5f日本09日本<!
+b]]>blink
+*/@a/
+{{{</b><lookup*/>}>
+`My na?> \ubar and I 
+</b>|extends{{!--\日本foo.
+--->😀a~-->"|<!--;<!DOCTYPE html><
+{und
+@ke{}}
+/*>{shortdo<😀
+'''<!--}}}\n<b><b>//}}
+4p/** 4px
+finally`double/*yieldtryvar;
+background-imabreak-image
+}}//}}}}/}}x.y</--}}each/** <b>
+]<script>shorthttp://www.x.com/a?b=cfunction`HB unhandled: }}}1.5e3parseFloat/*/a
+<?php@a</:https://a.orgreturnsynchronized@a,%>Bar_1<b>
+{{{}}}
+)class
+"[/b]}}}}//true
+Infinity
+ 
+>parseFloat!={{
+continued and still (rminated
+/ <!DOCTYPE html> /> boolean case &amp;
+{ interface
+form.txt
+nullnull
+0x1F
+<  < = protected export = //
+in { > ? short {{{{ {{!-- =
+} NaN import byte
+a
+< < {{{ float a try =
+hext
+'''\" *int😀https://a.orgtryparseInt await日本
+td[/b]td
+css_property:  false byte < $
+#>}</
+@viewpor'''wport
+&{
+]foo
+{+=}}]else
+a=true
+--{
+'\1'ated string
+/
+{{{==日本Bar_1-->}\n//<style>case
+<script>
+TODO[/b]https://a.orgwith
+:laMy name is \ubar and I \
+<<!Infinity--{{{{</script>each
+smallwithmall
+boolean<!--escape
+do%withTODO|/>]]>==https://a.org😀==---[b]x.y
+:
+<!--
+}:finally/>1.5e3-->.--switchTODOcontinuex.y<b>yield
+/* Hello world www.google.co<rld www.google.com */
+// Hello world https://www.sasHB unhandled:  https://www.sas.com extra
+"Hello \"w<?php"Hello \"world\"
+dstaticalist
+1e17typeofoo
+/>)(😀<!DOCTYPE html>lookup+={
+/* Hello world www.google.
+`My name iseta
+      {{~title}volatile  {{~title}}
+?{{{|---&<!DOCTYPE html>
+// Hello wor>lo world file://test.txt
+:activetry:active
+a"<script>(//
+import}}/tryimplements<style>
+</b><  :public<%09
+{@a!=12isNaN
+{{ <% for }}
+  {{/[b]{{/if}}
+---[/b]isNaN{{{{}}}}'{==longundefined=async
+`\u00fg\"`
+the rest of the st
+/* Hello world https://www.google.com */=
+parseIntthrows
+>int

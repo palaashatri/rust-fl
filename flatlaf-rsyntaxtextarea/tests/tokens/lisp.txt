@@ -1,0 +1,169 @@
+restart-case
+with-compilation-unit
+macrolet
+with-accessors
+error
+3f 3F 3d 3D 3.f 3.F 3.d 3.D 3.0f 3.0F 3.0d 3.0D .111f .111F .111d .111D 
+https://www.sas.com
+if
+handler-bind
+; Hello world https://www.sas.com
+cerror
+Not a whitespace token: 
+3E-7f 3E-7F 3E-7d 3E-7D 3.E-7f 3.E-7F 3.E-7d 3.E-7D 3.0E-7f 3.0E-7F 3.0E-7d 3.0E-7D .111E-7f .111E-7F .111E-7d .111E-7D
+with-slots
+define-method-combination
+do
+(
+with-standard-io-syntax
+loop
+#| Hello world |#
+break
+ecase
+3.0 4.2 3.0 4.2 .111 
+with-simple-restart
+defpackage
+define-symbol-macro
+define-setf-expander
+case
+ +
+do-symbols
+3E+7f 3E+7F 3E+7d 3E+7D 3.E+7f 3.E+7F 3.E+7d 3.E+7D 3.0E+7f 3.0E+7F 3.0E+7d 3.0E+7D .111E+7f .111E+7F .111E+7d .111E+7D 
+let*
+0xfe
+labels
+with-package-iterator
+block
+3e+7f 3e+7F 3e+7d 3e+7D 3.e+7f 3.e+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+3e7f 3e7F 3e7d 3e7D 3.e7f 3.e7F 3.e7d 3.e7D 3.0e7f 3.0e7F 3.0e7d 3.0e7D .111e7f .111e7F .111e7d .111e7D 
+prog1
+proclaim
+defgeneric
+0xFE
+do-external-symbols
+dolist
+do-all-symbols
+with-open-file
+defun
+signal
+with-output-to-string
+symbol-macrolet
+ |#
+defsetf
+ignore-errors
+when
+defparameter
+#| Hello world https://www.sas.com |#
+return-from
+declaim
+dotimes
+define-condition
+catch
+"\u00fe"
+"\""
+progn
+ccase
+restart-bind
+d<
+with-odefvart-to-string
+with-condition-restarts ! (
+throw}}\"]]><a href="x">}}labels日本-->%>
+dels
+3f 3F 3dcom
+defstructdefgenericsymbol-macroletdefine-method-combination
+,loopetypecase
+#| Hello wdeclaimlo world |#
+dodefstructdo*
+-- with-input-from-string with-standard-io-syntax cerror if foo TODO
+Bar_1defgenericprogvrequire😀declaimBar_1
+with-ir
+https://a.org]with-open-streamcase\😀with-simple-restart</style>defmethod\"{{"
+with-output-to-string throw 0x1F
+%>09progn {"'}}provideé<![CDATA[/x.y/
+ecase&case
++=ignore-errors@a{-<a href="x">;defpackage+=<a href="x">catchdefun%>
+define-setf-expander.define-method-combination=dodefine-compiler-macrosignal^with-hash-table-iterator--}}!09
+define-conditprog1on
+with-input-unwind-protect-from-string
+with-open-stream(define-compiler-macrodeclaimdefstruct
+prog
+)</style><style>errordefine-method-combination<style></script>
+*~[b]]>\%>in-packagewith-condition-restartsdolist
+pbreak
+wcessors
+>https://a.org1.5e3<%<%prognwith-compilation-unit}}]]></style>typecasedeclaimwith-output-to-stringprog
+dwith-accessorssymbol-macro
+breom-string
+let*   
+eneric
+Not a whitespace t
+wheog*
+<![CDATA[ return
+define-symbol-macro
+handler-bind
+with-open-filethrowdefparameterreturn-from
+https://a.org[b]returnif<defconstant!=
+}}---&defvarlet*prog1with-compilation-unitprog<?phprestart-name
+with-package-it😀
+e-setf-expander
+rdo-external-symbolstart-bind
+multip[/b]alue-bind
+labelsprog2do-all-symbolssignal
+
+#| Hello whe
+i!f
+declado-external-symbolsaim
+return-frorog
+ctypecasewith-package-iteratorecase
+dofvar
+requir/e
+flpecase
+efconstant
+;-;
+rors
+with-condition-restartsmultiple-value-bind&amp;do*lambdaassertsymbol-macroletdefsetf
+assert é with-slots etypecase deftype progv
+09typecase*/{define-method-combinationflet
+with-hash-table-iter?iterator
+dwith-compilation-unitdo
+0""x1
+0x3-33
+do-all-symbols
+with-hadefmethoderator
+%>defconstant)defsetfdefmacro
+prassertgn
+tagbody/** 
+b&amp;
+define-compiler-macro with-input-from-string
+withthe
+ define-compiler-macro 
+providedefmacro
+]]>😀😀http://www.x.com/a?b=cdefpackage>define-symbol-macro 0x1F^+=if(
+1.5e3
+define-setf-expander</style>
+ig
+ca--}}
+with-packagbody
+</script>with-standard-io-syntax
+12let</b>[1.5f@areturn-fromdefconstant09$]]>12==ctypecase
+e/*-when
+estart-bind
+(--}}{</b>%>
+macrodo-external-symbolset
+define-compiler-mlocallyacro
+catch
+proclaless
+3e+7f 3e+7F 3e+7d 3e+7D 3.e+7f ccase3e+7D 3.e+7f 3.e+7F 3.e+7d 3.e+7D 3.0e+7f 3.0e+7F 3.0e+7d 3.0e+7D .111e+7f .111e+7F .111e+7d .111e+7D 
+break
+locally?(defvar
+errorTODO#<style>unwind-protectrestart-namecond</style><style>
+do-extern<%ls
+assertdeclaim
+ccase</b>ase
+handlee-value-bind
+<script>
+etmacrolet
+signadefclassl
+with-12pen-stream
+catchE
+; Hello w<!--

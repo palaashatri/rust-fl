@@ -1,0 +1,115 @@
+//
+true false
+ +
+Not a whitespace token: 
+ 
+'a'
+'\b'
+'\t'
+'\r'
+'\f'
+'\n'
+'\u00fe'
+'\u00FE'
+Not a char literal: 
+byte sbyte int uint short ushort long ulong float double char bool
+ +
+Not a data type: 
+Not a whitespace token: 
+ 
+// Hello world
+3.0 4.2 3.0 4.2 .111
+ +
+Not a float: 
+Not a whitespace token: 
+ 
+0x1 0xfe 0x333333333333 0X1 0Xfe 0X33333333333 0xFE 0XFE 
+0x1l 0xfel 0x333333333333l 0X1l 0Xfel 0X33333333333l 0xFEl 0XFEl 
+0x1L 0xfeL 0x333333333333L 0X1L 0XfeL 0X33333333333L 0xFEL 0XFEL
+ +
+Not a hex literal: 
+Not a whitespace token: 
+ 
+abstract as base break case catch checked class const continue 
+default delegate do else enum event explicit extern finally fixed for foreach goto if 
+implicit in interface internal is lock namespace new null operator out override 
+params private protected public readonly ref return sealed sizeof stackalloc static struct switch 
+this throw try typeof using virtual void volatile while
+ +
+Not a keyword: 
+Not a whitespace token: 
+ 
+/* Hello world */
+/* Hello world unterminated
+/**/
+continued from a prior line unterminated
+continued from a prior line */
+/* Hello world https://www.sas.com */
+https://www.sas.com
+ */
++ - <= ^ ++ < * >= % -- > / != ? >> ! & == : >> ~ | &&
+= -= *= /= |= &= ^= += %= <<= >>=
+ 
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+( ) [ ] { }
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+""
+"hi"
+"\u00fe"
+"\""
+aexternforreturn[b]fixed{{!--\n<?php+=checkedrefparams
+09this'*protectedreadonlythis{{`thisint😀sbyte>
+"\u00=
+oat: 
+| 
+Not a whitespace token: 
+'\case\b'
+externfoocase/** uintobjectuncheckedlong
+-----foreach{{>using
+https://www.sas.cfloat: 
+try--~<%
+breakint/*do,<style>^voidstackalloc<	--}}
+" bool sbyte as char fixed switch
+"\[b]
+Not a whitespa'\b'
+double/*&amp;class{{!--intvolatileenumunchecked
+]]>lock{{elseparamsenum09==fixedabstractcatchvolatile*/{
+catch;?foo
+abstract as base break case catch checked class const continue byte sbyte int uint short ushort long ulong float double char bool
+gotoBar_1objectforneweventdouble<script>TODO
+sbyte+
+<b>.]]>{[`-</b>
++=defaultvoid[/b]\n%sizeof
+explicit-->foreach}}<?php"""<a href="x">&amp;日本
+usingthis&amp;defaultextern
+classcase{-byte%<script>==<b><![CDATA[[
+delegate
+extern0x1Fistypeofhttp://www.x.com/a?b=c""sizeofabstract日本@alockuinthttps://a.org[/b]
+abstract as base break case catch checked class ca continue 
+Not a whitespace token: 
+"\u00f-->00fe"
+,---@aintunsafe09switch/** 
+const sealed continue while -- base if --}}
+params private protected public readonifct switch 
+"hi"switchi"
+0x1l 0xfel 0x3ated
+"stackalloc0fe"
+<object;1.5e3shortinterface[b]*<!DOCTYPE html>private]]>#
+using using
+shortconstthrowdefaultnewsbyte
+voidcheckedfordefaultfixedsizeof
+void ref $ internal sbyte * out
+ 
+ https://a.org
+catchswitch</style>:catch
+this=/*for
+0x1l 0xfel 0x33$l 0x333333333333l 0X1l 0Xfel 0X33333333333l 0xFEl 0XFEl 
+stackalloc[b]éint}<%doublestaticshort
+Not a char litated
+t a whitespace token: 

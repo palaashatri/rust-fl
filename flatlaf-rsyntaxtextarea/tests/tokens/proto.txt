@@ -1,0 +1,199 @@
+// Hello world https://www.sas.com
+ 
+inf nan
+}
+42rst
+3e7 3.e7 3.0e7 .111e7 
+option java_outer_classname = "AddressBookProtos";
+message Person {
+(
+)
+enum
+int32
+double
+syntax
+oneof
+ 
+'\x'
+message AddressBook {
+Bad hex number: 
+
+  message PhoneNumber {
+3e+7 3.e+7 3.0e+7 .111e+7 
+required
+Not a whitespace token: 
+}
+ 
+0
+// Our address book file is just one of these.
+ +
+
+		
+"\a\b\f\n\r\t\v\"\'\\"
+
+@@@
+to
+]
+'\t'
+package
+sint64
+"\""
+    PhoneType type = 2;
+ 
+0x1 0xfe 0x333333333333 0X1 0Xfe 0X33333333333 0xFE 0XFE
+	
+  google.protobuf.Timestamp last_updated = 5;
+
+ +
+'\v'
+repeated
+optional
+foo 
+service
+/* Hello world https://www.sas.com */
+import
+ */
+
+rpc
+sint32
+
+  }
+option java_multiple_files = true;
+import "google/protobuf/timestamp.proto";
+
+ 
+// Hello world
+string
+fd
+int64  enumsint64#rpc</script>-->fixed32http://www.x.com/a?b=c][b]
+required
+doubleboolauint64*/>
+option csharp_namespace = "Googl+7 .111e+7 
+[/b]4
+{"""repeateddouble\<a href="x">]]>>fixed64<script>string
+/** int32
+// Hel</script>rld https://www.sas.com
+"stringaimportuint32&fixed32
+enum|sfixed32sint32
+messagerpc09bytes1.5e3inf
+retur==urns
+extend
+bytes"/*sfixed32~日本oneofweak""weak  
+}ng
+message ples/go/tutorialpb";
+fixedption
+sfixed32TODO*
+fixed32optionalxed32
+-int32reserved==sfixed32
+int64max
+[/*[
+falsl
+import bool &amp; ,
+  string email 
+option go_package = "github.com/protocolbuffers/protobuf/ex<%tocolbuffers/protobuf/examples/go/tutorialpb";
+/** 
+B?>mber: 
+sfix= ^= += %= <<= >>= >>>=
+ +
+/* Hello worldstringas.com */
+Not a whitespacptional
+max weak package required bool int64 sint64 fixed64
+fixed'\t'
+sint3%t32
+ service
+packageservice<%importoptional</style>rpcpackage
+option
+'''/Bar_1string
+?
+inf nan/** an
+---
+///sint32import
+f|
+int32
+//
+&amp;1.5finfmaxservice日本rpc)0x1F
+
+'
+--}}0
+<option"""""&amp;]enumextend{public[/b]sfixed32public<
+}} 
+fixed64fixed32
+\
+uint64 optional option message service ( weak reserved
+09]
+r
+= -= *= /= |= &= ^= += %= <<</b> += %= <<= >>= >>>=
+package
+! inf <b> returns ? option string </b>
+<b>
+{{!--boolboolpublicfixed32returnssyntax
+ok file is just one of these.
+service weak , TODO
+3e+7 3.e+7 3.0e+7 .== 3.0e+7 .111e+7 
+boolimportserviceweaksyntaxbool
+'\x'ing email = 3;
+int6412max//]]>sint64@a
+httpsrepeatedw.sas.com
+  repeated PhoneNumber p
+to
+01 073 0333333333333 01 073 03333333fixed64333333333 01 073 033333333333 073 073
+repeated
+int3 world
+
+service
+%>servicestring,1.5e3
+3e-7 3.e-7epeated Person people = 1;
+uint64
+
+?>-==,<!DOCTYPE html>---|rpc
+opfloattional
+x.y
+https://www.sas.+
+ false
+  s<script> email = 3;
+
+</b>stringextend[b]{floatoptionenumrpcservice
+    MOBIL11e+7 
+[/b]sfixed64service--}}oneof-->%^required<style>
+ ^
+stringdoublesint64":{{^uint64sint64--}}$weak1.5f 
+  
+importsyntaxmaxrpchttps://a.orgrepeated<%/** </script>==reserved1.5f
+packagepublicrpcébytes-érepeateduint32[b]!]=!
+Bar_1}}<!DOCTYPE html>fixed64packagehttps://a.orgBar_1-,`1.5e3
+import "google/protouint32/timestamp.proto";
+<![CDATA[
+float --}} repeated sint32 sfixed64 optional extend
+7 
+repea`ed
+}double}
+optiint32n
+doubleue
+extend oneof uint32
+	int64	
+sint32sint64
+public uint32
+x.yrns
+3e-7 3.e-7 mport
+
+required optional
+<a href="x">stringoptionalreserved?>ahttps://a.orgimport--}}int64#,
+"unte
+{
+weakpublichttps://a.orgoptional];fixed32
+09>double^boolpublic;1.5e3?---fixed32|
+3e7 3.e7 3.0e7 .11TODO3.e7 3.0e7 .111e7 
+extend==;sint64
+publicoptional
+synuint32
+/* Hello world umaxo world unterminated
+option csharp_nametring number = 1;
+uint64#4
+ex	extend
+日本--}}</script>}}messagedoublerpcint320x1Foptionalservice
+oneof */ \n fixed64 uint32 fixed32 string
+reserved oneof
+'''servicebytes<!--
+sint32 person.
+"")
+foTODOoo 

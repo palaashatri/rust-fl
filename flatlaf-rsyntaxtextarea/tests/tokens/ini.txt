@@ -1,0 +1,100 @@
+# EditorConfig is awesome: http://EditorConfig.org
+
+# top-most EditorConfig file
+root = true
+
+# Unix-style newlines with a newline ending every file
+[*]
+end_of_line = lf
+insert_final_newline = true
+
+# Matches multiple files with brace expansion notation
+# Set default charset
+[*.{js,py}]
+charset = utf-8
+
+# 4 space indentation
+[*.py]
+indent_style = space
+indent_size = 4
+
+# Tab indentation (no size specified)
+[Makefile]
+indent_style = tab
+
+# Indentation override for all JS under lib directory
+[lib/**.js]
+indent_style = space
+indent_size = 2
+
+# Matches the exact files either package.json or .travis.yml
+[{package.json,.travis.yml}]
+indent_style = space
+indent_size = 2
+;
+# Hello world
+; Hello world
+dialog.title=Options
+dialog.title
+Options
+dialog.title = Options
+dialog.title
+Options
+dialog.title=Options=hello
+dialog.title
+Options
+hello
+[
+[Unclosed, incomplete
+[section1]
+[*.dat]
+==
+[*.dat]on1]
+# ?>dentation
+x--<![CDATA[日本=;==x</style>x
+indent_size = <!DOCTYPE html>_size = 2
+xxx$x
+; Hello worldfooworld
+xxx.yx	%>
+x != {{!-- x x x x
+# Set default char"""ult charset
+# Hell]]> Hello world
+
+; 
+x > x x x x
+-->x
+# Matches multiple files with rue
+:x<?php@axx]
+indent_style = spa""nt_style = space
+;?//-->x&xxx
+~xxxx<script>)x'<%foo<b>
+[{package.json,.travientation
+Options1.5e3ns
+<script>a#xx  😀
+# Matches the exact files either packagsize = 4
+x x `
+x|%xx
+^]^^xxxx$^x
+# EditorConfig is awesome: http{{ome: http://EditorConfig.org
+Opent_style = space
+=x0x1Fx\xxx
+x
+x!=x~x</b>x
+[ions
+# 4 space indection1]
+x
+x.y<!DOCTYPE html>x&==xxxxx
+indent_s1.5f 2
+\
+root}}ot = true
+#x-->x<x
+# EditorConfig is awes=ttp://EditorConfig.org
+`<b>09'''x"""xx}xBar_1
+~0x1Fx=`xx&amp;
+xx&amp;
+# top-most EditorCo?>onfig file
+# Matches multiple files with brace expot = true
+Op(s
+[{packagConfig file
+	x&09
+0x1Fx.y>[b]/'x@axxx12x

@@ -1,0 +1,208 @@
+NOP
+STA $0202
+LDA #$01
+STA $0200
+;
+LDA #$05
+'unterminated
+EQU
+STA
+!
+BRK
+^
+	
+STX
+RESB
+RRA
+~
+||
+BEQ
+ffh
+DQ
+BPL
+AXS
+.LOBYTE
+REST
+SRE
+PLA
+TXA
+RTS
+ROL
+.AND
+.OR
+.XOR
+TAY
+DD
+DUP
+ARR
+SEC
+<
+RLA
+SED
+.BITOR
+LDA #$01
+.SHR
+https://www.sas.com
+>
+SLO
+BMI
+&
+DEY
+foo
+CLV
+CMP
+TYA
++
+%function
+.SHL
+=
+INX
+BCS
+DB
+; This is a program
+|
+AND
+ASL
+ISC
+LDA DTA #$05
+<TAY
+>\"
+OperatorsINYDCPSTYBVC
+LDA*REST./(
+RTCPXS
+,CLCDFCPY
+*
+</script>
+09--LASLSRSBC>/*<script>~$
+TIMES%10101
+<
+
+RSR
+NODBNOP
+LDA #$08
+BE\nBEQ
+CLC STA ; STX %> Operators DF INC
+--}}CMPBVSSTY
+https://wwE
+.LOBYfh
+--  =""/*foo!=[?-<?phpa
+CP*
+JSRring"
+foo]]>.
+/** %""
+.%XOR
+INXBVCRESWDEY
+  	  DCP
+SEI
+.SHSTA.SHL
+TXAROR
+.L,YTE
+BRKDT
+*REST|RTISTX\[RESW/*TODO0x1FJSRDEX12
+/
+	JSR	
+#"<b>#"string"
+*0x1F*
+BfooCC
+` STY ISC EQU # SBC RTS
+BIT CPX SED ''' AND EQU x.y
+JSR\nDDBEQ<!DOCTYPE html>OperatorsRRA*/LSR
+LDA #$} #$05
+SE%>EI
+.BITORABITXOR
+-fooARR
+LDYX
+%DUPDTROL@a-AXS
+%>x.yaJMP`$
+REST DB CLC Operators CPY # Operators {{!--
+<<g"
+ADC'ADC
+,<style>09LAS--PHPPLA/** 😀
+PLPBar_1TYAAXS@aLASRTI'''
+$0202
+TODOTEXTEQUTYA*TYA|&'
+RESDLR
+BMI
+DCP/** BVChttps://a.org{RESQ[b]SBCRESQTXAEQU-/
+LAS
+`D
+TAX
+ #$05
+>RESB>
+https://a.org
+)*^BMI.RTI%>!=<![CDATA[
+😀
+?>AXSBEQ--}}?><a href="x">ROR
+.varTIMESme
+CLD*
+RESB0x1F!=EORfooSEITODO
+LR
+😀a---/*= 
+PORA
+LDE
+LRESW
+.BILDXTNOT
+STA TAY JMP ; BVC ORA STY </script>
+LDA #$|DA #$05
+[%PLPhttp://www.x.com/a?b=ca\"
+LDCP
+APLP
+SECBCCDF\"<![CDATA[foo}}Operators//TYABar_1//<![CDATA[
+REST---ARRADC
+:RTI
+&BVCTAXLAXPHASEC
+IS
+TXSCLV/<script><b>]]>1.5e3\&<!--CMP
+^?^
+S{{X
+BISCS
+SC
+TAYCLDAND-->09]DWDEC
+foo{^RESB@aANC<!DOCTYPE html>---
+'(RRASRESRE	BCCCPX>EQU.http://www.x.com/a?b=cRTI
+ROR	éLSR//<![CDATA[TAYJMP,PLPRRA
+IJSRNY
+DB JMP
+RESQ
+\"""BNE<DEX
+</script>
+x.yTXSRRATAYRLA\RTSPLP
+DTCMP&amp;]]>/--CPX
+LDX TAX <% <!-- CLD 12 INC
+LDA?>]DCP""
+DUP CLD RESQ
+TEDFTEQU
+--}}%>
+LSR #$05
+ASLAXSASL
+
+BV
+- SED
+</b>LAS0x1F/ASLAXS
+]1.5e3</b>.CPX121.5fAND=?BCS--}}Operators
+==DW{{!--%<?php //%RTS😀ROR</style><%~
+     A $0201
+BNENOPARRCMPBCS
+#"striCPY
+LDXCPXPLPSBCRESQ
+LDXW
+TXSBC
+SEC-->~\n
+DCPBar_1LSRDUPSBC
+}}LV
+'''BNERORPHATIMES!=LDXJMP
+SSBCO
+CLVBRK<style>CMP
+\A
+CPX
+""" BVC RTS
+AND https://a.org ROR {{!-- RTS
+STa $0201
+%TODOLR}}<%NOPDTSLO</b>DD%09')
+LDA BVC RLA
+*;
+IT
+LDY,&STYx.yBCC
+L.05
+;
+X

@@ -1,0 +1,100 @@
+{
+[
+true false
+ +
+Not a whitespace token: 
+ 
+3.0 4.2 3.000 4.2 0.111 
+3e7 3.0e7 0.111e7 -3e7 -3.0e7 -0.111e7 
+3E7 3.0E7 0.111E7 -3E7 -3.0E7 -0.111E7 
+3e+7 3.0e+7 0.111e+7 -3e+7 -3.0e+7 -0.111e+7 
+3E+7 3.0E+7 0.111E+7 -3E+7 -3.0E+7 -0.111E+7 
+3e-7 3.0e-7 0.111e-7 -3e-7 -3.0e-7 -0.111e-7 
+3E-7 3.0E-7 0.111E-7 -3E-7 -3.0E-7 -0.111E-7
+ +
+Invalid float: 
+Not a whitespace token: 
+ 
+1 42 0 -1 -42
+ +
+Not a whitespace token: 
+ 
+// Hello world
+null
+null
+[ ] { }
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+""
+"hi"
+"\u00fe"
+"\""
+"\\/\b\f\n\r\t"
+"foo \x bar"
+"foo unterminated string
+nfooll
+<b>[
+== / null
+/nullnull
+/ /
+/*/
+ != +
+[/"Bar_1&amp;/null--}}null]]>null<%\n
+"foo:"
+3e-7 3.0e-7 0.111e-7 -3e-7 </b>-7 -0.111e-7 
+3e7 3.0e7 0.111espace token: 
+/<!DOCTYPE html>` \"&null*//null0x1F]/&amp;
+(
+/*😀;null
+null!
+null/1.5f|null<!--null-
+// Hell
+<a href="x">[b]https://a.org|////#null
+\n)0x1F
+Not a single s-3.0E-7 -0.111E-7
+null=x.y/null?>TODO]]>	<script>
+/null//nullnull/null
+"\:"\""
+/*+=  Bar_1<script>//---null~)null<script>null
+</b>null😀//null
+ 
+-->
+null//<!--/\n
+null/null
+*null@a<%<style><nullnullnull/'</style>[/b]*
+!}}null@a?>/1.5e3null/&/<!DOCTYPE html><a href="x">
+/(null/(#*#null;<null
+// Hell#
+"foo unteBar_1ring
+"\\/\b\f\n09
+"\\{{/\b\f\n\r\t"
+/ null null -
+null/** 
+"nullnull/** */
+"\u00feTODO\u00fe"
+"
+"""
+Not a wh1E7 -3E7 -3.0E7 -0.111E7 
+"\\-->
+1 42https://a.org1 42 0 -1 -42
+~null"""~'日本*//}}
+,@a/<!-->null<b>
+( 
+3e-7 3..e-7 3.0e-7 0.111e-7 -3e-7 -3.0e-7 -0.111e-7 
+--1.5f/"
+"foo unterminated {{!--inated string
+/
+/a/-nullnull[b]null
+// Hell[b]orld
+"foo<script> unterminated string
+/hi"
+"foo \x bar"
+Not a single spa 
+ ]]> 
+3e-7 3.0e-7 0.111e-7 -3e-7 -3.0e-7 
+null / <% null \" null /
+é
+null null / <style>
+https://a.org,null

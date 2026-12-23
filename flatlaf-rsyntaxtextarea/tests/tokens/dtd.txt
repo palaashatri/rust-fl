@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Books available in our library. -->
+<books>
+
+   <book>
+      <title>How to Win at Life</title>
+      <author>Donald Trump</author>
+      <publish-year>2004</publish-year>
+   </book>
+   
+   <book>
+      <title>Coding for Dummies</title>
+      <author>Nikhil Abraham</author>
+      <publish-year>2015</publish-year>
+   </book>
+   
+</books>
+
+<!-- Hello world -->
+<!-- Hello world https://www.google.com -->
+<!-- Hello world 
+Token is not type MARKUP_COMMENT: 
+https://www.google.com
+ -->
+<% #REQUIRED <!-- ` <! #REQUIRED
+-
+>a	<>.ELEMENT
+a-\"ATTLISTx.y<!--\<<!--😀*
+<!-- Hello wor'->
+~ /* <b> <!--
+  #</b>//:#IMPLIED--}}>
+      <publish-year>2004</
+"""k>
+      <author>DonBar_1/author>
+<|>
+      <author>Donald Trump</author>am</author>
+<!-- Hello world0x1F Hello world 
+<boo->
+[ELEMENT>?>foo?>
+ype MARKUP_COMMENT: 
+< ATTLIST <! [/b] ELEMENT
+   <bo{{!--<book>
+-&amp;12>,ELEMENT&amp;
+ATTLISTELEMENT
+>>"""'''http://www.x.com/a?b=c.[/b]{{!--
+      <publish-year>2004</publis_COMMENT: 
+   <year>2004</publish-year>
+      <ti<a href="x">Life</title>
+  our library. -->
+<!-- Hel</b> 
+   </\n</book>
+>
+      <autho<script>
+<!-- Hello>-- Hello world -->
+<!<%TODO>#IMPLIED-<!}}]1.5fATTLIST-->%
+>--}}@a/><!-%>"""
+<?xml version="1.0" encoding--" ?>
+}   
+<ooks>
+>
+<b>-
+ books>
+<a href="x">>TODO-
+ow to Win at Life</title>
+Token>not type MARKUP_COMMENT: 
+      <title>Coding for  
+      <title>Code.com -->
+ --
+/** {>
+Token i>
+<!-- Hello w;llo world -->
+--><\";
+   /title>
+<!-- {{!--.google.com -->
+      <author>Donald Trump</author>\nald Trump</author>
+#IMPLIED--><b>foo!
+      <publish-ybook>
+<a href="x">&amp;
+http://www.x.com/a?b=c
+   </book>[/b]/book>
+<!-- Hello world https://www.google.cCDATAogle.com -->
+]]>-<!--ELEMENT,</style>{%><%
+<boo
+  1.5f   
+https>
+>` <}<*'''-->;
+Bar_1llo world 
+\"
+<b<<books>
+<?xml version="1.0" encoding="UTF-8"-.0" encoding="UTF-8" ?>
+   <book>->
+CDATA <
+//
+      <author>Nikhil Abraham<</b>raham</author>
+      <pub
+      <title>Coding for Dummies</tit\n  <title>Coding for Dummies</title>
+  <!-- Hello world -->
+\n <! >
+ELEMENT<!--http://www.x.com/a?b=c<a href="x">*|~#IMPLIED<>$--><?php+=
+<!#IMPLIED*ELEMENT0x1F<!--

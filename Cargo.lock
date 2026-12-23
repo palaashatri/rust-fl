@@ -763,6 +763,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "flatlaf-rsyntaxtextarea"
+version = "3.8.0"
+dependencies = [
+ "flatlaf",
+ "regex",
+ "regex-automata",
+]
+
+[[package]]
 name = "flatlaf-swingx"
 version = "3.8.0"
 dependencies = [

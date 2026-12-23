@@ -1,0 +1,100 @@
+# sequencer protocols for Laser eye surgery
+---
+- step:  &id001                  # defines anchor label &id001
+    instrument:      Lasik 2000
+    pulseEnergy:     5.4
+    pulseDuration:   12
+    repetition:      1000
+    spotSize:        "1mm"
+
+- step: &id002
+    instrument:      Lasik 2000
+    pulseEnergy:     5.0
+    pulseDuration:   10
+    repetition:      500
+    spotSize:        '2mm'
+- step: *id001                   # refers to the first step (with anchor &id001)
+- step: *id002                   # refers to the second step
+- step:
+    <<: *id001
+    spotSize: 2mm                # redefines just this key, refers rest from &id001
+- step: *id002
+# Hello world
+#
+- : ? & * ! % @ `
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+( ) [ ] { }
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+; , .
+ +
+Not a whitespace token: 
+ 
+Not a single space: 
+""
+"hi"
+"\u00fe"
+"\""
+"Hello world unterminated
+"Invalid escape \uINVALID"
+''
+'hi'
+'\u00fe'
+'\''
+'Hello world unterminated
+'Invalid escape \uINVALID'
+' 
+x'xx
+    phi'
+'Hello worlseDuration:   12
+x x x x </script> x
+    pulse:y:     5.4
+x//}}
+Not a ~ single space: 
+- step: *id002                   # refers to %
+x	
+ 001
+- : ? { }
+?x
+--}}x%>xxxx<!--}} x\
+'x.y
+'h`i'
+{{ xx
+    spotSize:e'
+; ,uINVALID"
+x,--}}
+ 
+- sINVALID'
+ 
+    pulseEnergy:   -->seEnergy:     5.0
+x\nxxx	
+    insa    instrument:      Lasik 2000
+0x1F""xxxx
+    pulseEnergy>nergy:     5.0
+    pulseEner +
+x
+Not a sin: 
+x~}]xxx12
+x~
+*"
+ tep:
+    sprument:      Lasik 2000
+<?php
+- step: &i--tep: &id002
+"Hello wo;terminated
+x < foo x x
+x][x<%x
+- step@a02
+<b>/*&</script>[!
+Not a w"n: 
+ 12n:   12
+# Hello wor  instrument:      Lasik 2000
+[/b]
+x//x
+Not}}ce: 
+*!=^  http://www.x.com/a?b=c

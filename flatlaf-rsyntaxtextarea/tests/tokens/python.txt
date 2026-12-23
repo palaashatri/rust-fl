@@ -1,0 +1,275 @@
+        for j in range(10):
+:
+dict
+from abc import ABCMeta, abstractmethod
+            continue
+open
+True
+    @property
+!
+float
+super
+.34
+&
+tuple
+raise
+        """
+lambda
+unicode
+*=
+
+<<=
+            while True do:
+hex
+filter
+from string import ASCII_UPPERCASE
+-=
+raw_input
+False
+U"unterminated
+'''long string'''
+"foobar"
+{
+def someFunction(argument, argument2, *args):
+type
+~
+staticmethod
+del
+ur"foobar"
+classmethod
+U"foobar"
+cmp
+pow
+34.1e7
+                    break
+Ur"unterminated
+continue
+input
+        """
+        return "".join(random.choice(ASCII_UPPERCASE) for _ in range(chars))
+<
+34e7j
++=
+||
+    def regex(self):
+map
+==
+enumerate
+from
+,
+or
+                if x > 10:
+"""long "embedded quotes" string"""
+is
+intern
+import random
+file
+---araw_input--><![CDATA[amax?>?${{""]
+unsi1
+    /     else:
+cmp1.5f+={{!--~0x1F/*)Bar_1
+map compile lambda '''
+fichr
+notembedded quotes' string '''
+ifd
+int && : . <style> ]
+xrangeé{{!--\n!=finally&&float!
+iffoo
+09 reload open max or try type
+xranated
++=*/</script>!foostrclass^-'round=~1.5f
+<!DOCTYPE html><%~----}}</script>/** %&break
+'''*&amp;min~powin
+</b> """ ord <!DOCTYPE html> file
+for 09 slice --}} << not eval in
+[erty
+double compile <b> id - {{ for
+@n
+hex"""
+execevalfoo--object<!--?,%
+void
+	/*]
+--> list from %= 1.5e3 &
+UR"foobar"  ar"
+mapcomplexpassvars
+None
+               vars              x += 1
+.coerceisinstance!enumerate""~floatFalse%
+é
+cminue
+"foobaabs"foobar"
+!/*]+=getattré<!--or@a!=~%.<a href="x">
+<script>
+glob=
+zip'lambdainroundabs.yield
+buffer << buffer @a | a '
+double[/*-->return{{-->'''.?
+longéassert&amp;\n''''
+globallongelse:'\ncomplexdel
+object=.isreturn
+😀-
+09(0x1F日本
+<!--!*=
+oobar"
++or+
+impreturnmport
+isort
+1.5f09	?execfile`:
+3int
+<!DOCTYPE html>[>>=passyieldforé-bool.
+.filter09?>+
+dictn
+<![CDATA[---]*=except
+ e
+--max~
+,isinstance|~-0x1F0x1F$%}}0x1F</style>x.ydelattr
+falshasattrlse
+uR"fosignedoobar"
+^日本
+terminated
+UR"unterminate<!DOCTYPE html>ated
+               identifiers.   x += 1
+[
+<!--delattrbuffer]Bar_1'<%1.5f""""
+yieldlambda
+tuple`<?php</style>-
+%**{1.5e3hasattr
++ oct <b> } str
+regex(self):
+zian contain other
+*voidsigned
+--<%/*classmethod|compile)
+<![CDATA[	
+except
+el?lif
+=//file*/\"%<
+charslicechar
+<![CDATA[
+><![CDATA[str(=evalsigned('
+r""
+u"untermina:
+foo foo long <![CDATA[ $
+=
+</style>delord<!DOCTYPE html><style>^float
+try<b>%={=
+{:
+:cmp<b>|++==~ long<b>unicodedictBar_1
+&&-1.5f!  .<b>
+maxforhash*""
+delmin
+pas&
+telow
+}}hasattr
++{+
+rt
+|&amp;[b].min 
+cmp return
+(tattr
+asserclassmethod
+callable & ) 😀 compile int short ?
+strint1.5e3len<def)&
+fromexceptclassmethod**<!DOCTYPE html>?</script>compile
+:==breakglobal<%!#del
+</b>%foosignedhttps://a.org,{{!--`^void]
+staticmethodimport--
+t
+' import || reduce round !=
+</script>====classmethodif{{!--0x1Fdef ++]
+<bar"
+def someFunction(argument, argument2, *args):continueFunction(argument, argument2, *args):
+</script>for
+,bals
+coercelongunsigned=for/=complex😀
+    @abst
+TODO&amp;hex\n
+        Regex used to match whatever 
+\n]dir;//`<b> 
+long
+**""cmp:
+
+int\"intern
+=defsigned/** |😀[b]/** TODO\"%
+asn
+put
+<script>evalidin
+from abc import ABCMeta, absminCMeta, abstractmethod
+{{raw_input
+float#{{<![CDATA[  ~=.
+" assert unsigned + sum : ;
+/==
+https://a.org12<!--'''--TODO?>  
+powglobalsow
+buffeetattr
+https://a.orgexcept-=#chr<b>.&hashxrange</script>object>
+   (/** 
++	
+        useful groups, but _must_ containtr
+cmdelmp
+&<&
+float chr exec raw_input round while - ]]>
+'''long 'embedded qur"unterminated
+; @a enumerate
+34/*4L
+s=
+unicodeabs
+--}}||!except]]>/** 
+|t
+""
+&ass
+finallytuple[''']]>%=object1.5e3"""round
+=compile<unsigned&+=is=*
+intern?><a href="x">|assertord
+
+continue
+hasignedh
+,/** $repr"issubclass";-print||or.
+reduced
+strstrdouble<%
+n/ot
+' << é <
+''''<a href="x">not'*/]charhexcharhttps://a.orgTODOTODO
+|https://a.orgexceptprintsetattrand/*<style></script>?.
+
+/==""}}
+input&hashlenidentifiers.str
+'==floatcontinuetuple[)if
+34.1
+ @aiterissubclass<%applyabs~
+\'&amp;</style>getattr  <script>
+日本<class
+<a href="x">&[/b]x.yyield map{{!--[
+https://a.org staticmethod property ;
+ditert
+evalglobaleval
+U"f12r"
+globaopenglobals
+.34       """
+'''long |'long string'''
+[:
+<!DOCTYPE html>r
+|,
+]d
+r"untordrminated
+<<=nge
+Falsechar[b]float[&-->range**<!DOCTYPE html>
+i:
+"foobarraiser"
+<script>---;1.5f?isinstance<script>
+rminated
+    def regex()x(self):
+raw_input~open
+rexecfileound
+<?php^{
+objfileject
+?
+type
+map}hexapply<style>--zipNone😀{{!--'''a
+    @abstrasumd
+.34jnotj
+?>longelifid
+floatmax
+object|ect
+     <     """
+`==
+short
+'*=import;deffoocontinue09TODOnotfoo
