@@ -1,11 +1,15 @@
 //! Splits lines of text into tokens (`TokenMaker`, `TokenMakerFactory`, `SyntaxConstants`).
 
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
 use crate::lexer::{Grammar, Lexer};
 use crate::modes;
 use crate::token::{self as t, LineTokens, Token, TokenType};
 
 /// Marks the token that is under the caret (`OccurrenceMarker`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub enum OccurrenceMarker {
     /// Marks all tokens with the same type and text.
     Default,
@@ -13,6 +17,13 @@ pub enum OccurrenceMarker {
     Html,
     /// Marks the opening and closing tag.
     Xml,
+    Custom(Rc<dyn CustomOccurrenceMarker>),
+}
+
+/// Own implementation for [`OccurrenceMarker::Custom`].
+pub trait CustomOccurrenceMarker {
+    /// Locations of all occurrences of the token at the caret; `None` to mark nothing.
+    fn occurrences(&self, area: &crate::RSyntaxTextArea) -> Option<Vec<std::ops::Range<usize>>>;
 }
 
 /// Beginning and end of a comment that fills the rest of the line.
@@ -158,30 +169,15 @@ const CSS: usize = 2;
 const THIRD: usize = 3;
 
 /// Splits lines of one language into tokens, and knows some facts about the language.
-#[derive(Clone, Copy)]
-pub struct TokenMaker(&'static Language);
-
-impl TokenMaker {
-    /// Token maker for one of the constants `SYNTAX_STYLE_…`; plain text if the style is unknown.
-    pub fn new(style: &str) -> TokenMaker {
-        TokenMaker(LANGUAGES.iter().chain(MORE_LANGUAGES).find(|l| l.style == style).unwrap_or(&LANGUAGES[0]))
-    }
-    pub fn style(&self) -> &'static str {
-        self.0.style
-    }
-
+///
+/// Own languages are added with [`set_token_maker`]; only `style` and `tokenize` have to be implemented.
+pub trait TokenMaker {
+    /// The syntax style, e.g. `text/java`.
+    fn style(&self) -> &str;
     /// Splits a line. The initial type is the end type of the previous line, or `NULL` for the first one.
-    pub fn tokenize(&self, line: &[char], initial_type: TokenType) -> LineTokens {
-        let mut l = Lexer::new(line);
-        (self.0.tokenize)(&mut l, initial_type);
-        let mut r = l.finish();
-        if self.style() == SYNTAX_STYLE_NONE {
-            r.end_type = t::NULL;
-        }
-        r
-    }
+    fn tokenize(&self, line: &[char], initial_type: TokenType) -> LineTokens;
     /// Splits several lines.
-    pub fn tokenize_text(&self, text: &str) -> Vec<LineTokens> {
+    fn tokenize_text(&self, text: &str) -> Vec<LineTokens> {
         let mut state = t::NULL;
         text.split('\n')
             .map(|line| {
@@ -191,9 +187,93 @@ impl TokenMaker {
             })
             .collect()
     }
-
     /// Whether curly braces enclose blocks of code, so that they are indented automatically.
-    pub fn curly_braces_denote_code_blocks(&self, language: usize) -> bool {
+    fn curly_braces_denote_code_blocks(&self, _language: usize) -> bool {
+        false
+    }
+    /// Whether pressing Enter within a comment `/* … */` continues it.
+    fn continues_comments(&self) -> bool {
+        false
+    }
+    fn is_markup_language(&self) -> bool {
+        false
+    }
+    /// Beginning and end of comments, for the action that toggles comments.
+    fn line_comment(&self, _language: usize) -> Option<LineComment> {
+        None
+    }
+    /// Whether other occurrences of a token are marked if the caret is in it.
+    fn mark_occurrences_of(&self, token_type: TokenType) -> bool {
+        token_type == t::IDENTIFIER
+    }
+    fn occurrence_marker(&self) -> OccurrenceMarker {
+        OccurrenceMarker::Default
+    }
+    /// Whether the line after a line that ends with this token is indented.
+    fn should_indent_next_line_after(&self, line: &[char], token: Option<&Token>) -> bool {
+        token.is_some_and(|k| k.len() == 1 && matches!(line.get(k.range.start), Some('{' | '(')) && self.curly_braces_denote_code_blocks(k.language_index))
+    }
+    /// Whether a char belongs to words, e.g. for a double-click.
+    fn is_identifier_char(&self, _language: usize, c: char) -> bool {
+        c.is_alphanumeric() || matches!(c, '_' | '$')
+    }
+    /// Whether typing `</` inserts the name of the tag (see [`set_complete_close_tags`]).
+    fn completes_closing_tags(&self) -> bool {
+        self.is_markup_language()
+    }
+    /// Public type for an internal one at the end of a line, e.g. multi-line comment.
+    fn standard_token_type(&self, token_type: TokenType) -> TokenType {
+        token_type
+    }
+}
+
+thread_local! {
+    static TOKEN_MAKERS: RefCell<HashMap<String, Rc<dyn TokenMaker>>> = RefCell::default();
+}
+
+/// Token maker for one of the constants `SYNTAX_STYLE_…` or for an own language; plain text if the style is unknown.
+pub fn token_maker(style: &str) -> Rc<dyn TokenMaker> {
+    TOKEN_MAKERS.with_borrow(|m| m.get(style).cloned()).unwrap_or_else(|| Rc::new(StandardTokenMaker::new(style)))
+}
+/// Adds or replaces the token maker for a syntax style (`AbstractTokenMakerFactory.putMapping`).
+pub fn set_token_maker(style: &str, maker: Rc<dyn TokenMaker>) {
+    TOKEN_MAKERS.with_borrow_mut(|m| m.insert(style.into(), maker));
+}
+
+thread_local! {
+    static NOT_COMPLETING_TAGS: RefCell<HashSet<String>> =
+        RefCell::new([SYNTAX_STYLE_HTML, SYNTAX_STYLE_HANDLEBARS, SYNTAX_STYLE_JSP, SYNTAX_STYLE_MARKDOWN, SYNTAX_STYLE_PHP].map(Into::into).into());
+}
+/// Sets whether typing `</` inserts the name of the tag. By default, this is done for XML, MXML and BBCode, but not for HTML and similar languages.
+pub fn set_complete_close_tags(style: &str, complete: bool) {
+    NOT_COMPLETING_TAGS.with_borrow_mut(|s| if complete { s.remove(style) } else { s.insert(style.into()) });
+}
+
+/// Token maker for the languages of this library.
+#[derive(Clone, Copy)]
+pub struct StandardTokenMaker(&'static Language);
+
+impl StandardTokenMaker {
+    /// Token maker for one of the constants `SYNTAX_STYLE_…`; plain text if the style is unknown.
+    pub fn new(style: &str) -> StandardTokenMaker {
+        StandardTokenMaker(LANGUAGES.iter().chain(MORE_LANGUAGES).find(|l| l.style == style).unwrap_or(&LANGUAGES[0]))
+    }
+}
+
+impl TokenMaker for StandardTokenMaker {
+    fn style(&self) -> &str {
+        self.0.style
+    }
+    fn tokenize(&self, line: &[char], initial_type: TokenType) -> LineTokens {
+        let mut l = Lexer::new(line);
+        (self.0.tokenize)(&mut l, initial_type);
+        let mut r = l.finish();
+        if self.style() == SYNTAX_STYLE_NONE {
+            r.end_type = t::NULL;
+        }
+        r
+    }
+    fn curly_braces_denote_code_blocks(&self, language: usize) -> bool {
         match self.style() {
             SYNTAX_STYLE_HTML | SYNTAX_STYLE_HANDLEBARS | SYNTAX_STYLE_JSP => matches!(language, JS | CSS),
             SYNTAX_STYLE_PHP => matches!(language, JS | CSS | THIRD),
@@ -201,15 +281,13 @@ impl TokenMaker {
             _ => self.0.family == Family::C,
         }
     }
-    /// Whether pressing Enter within a comment `/* … */` continues it.
-    pub fn continues_comments(&self) -> bool {
+    fn continues_comments(&self) -> bool {
         self.0.family == Family::C
     }
-    pub fn is_markup_language(&self) -> bool {
+    fn is_markup_language(&self) -> bool {
         self.0.family == Family::Markup
     }
-    /// Beginning and end of comments, for the action that toggles comments.
-    pub fn line_comment(&self, language: usize) -> Option<LineComment> {
+    fn line_comment(&self, language: usize) -> Option<LineComment> {
         match (self.style(), language) {
             (SYNTAX_STYLE_HTML | SYNTAX_STYLE_HANDLEBARS | SYNTAX_STYLE_JSP | SYNTAX_STYLE_PHP, JS) | (SYNTAX_STYLE_PHP, THIRD) => comment("//"),
             (SYNTAX_STYLE_HTML | SYNTAX_STYLE_HANDLEBARS | SYNTAX_STYLE_JSP | SYNTAX_STYLE_PHP, CSS) => Some(LineComment { start: "/*", end: Some("*/") }),
@@ -217,8 +295,7 @@ impl TokenMaker {
             _ => self.0.comment,
         }
     }
-    /// Whether other occurrences of a token are marked if the caret is in it.
-    pub fn mark_occurrences_of(&self, token_type: TokenType) -> bool {
+    fn mark_occurrences_of(&self, token_type: TokenType) -> bool {
         let types: &[TokenType] = match self.style() {
             SYNTAX_STYLE_CSS => &[t::RESERVED_WORD],
             SYNTAX_STYLE_LESS => &[t::RESERVED_WORD, t::VARIABLE],
@@ -235,15 +312,14 @@ impl TokenMaker {
         };
         types.contains(&token_type)
     }
-    pub fn occurrence_marker(&self) -> OccurrenceMarker {
+    fn occurrence_marker(&self) -> OccurrenceMarker {
         match self.style() {
             SYNTAX_STYLE_HTML | SYNTAX_STYLE_HANDLEBARS | SYNTAX_STYLE_JSP | SYNTAX_STYLE_MARKDOWN | SYNTAX_STYLE_PHP => OccurrenceMarker::Html,
             SYNTAX_STYLE_XML => OccurrenceMarker::Xml,
             _ => OccurrenceMarker::Default,
         }
     }
-    /// Whether the line after a line that ends with this token is indented.
-    pub fn should_indent_next_line_after(&self, line: &[char], token: Option<&Token>) -> bool {
+    fn should_indent_next_line_after(&self, line: &[char], token: Option<&Token>) -> bool {
         let Some(token) = token.filter(|k| k.len() == 1) else { return false };
         let c = line.get(token.range.start).copied().unwrap_or('\0');
         match self.style() {
@@ -253,8 +329,7 @@ impl TokenMaker {
             _ => matches!(c, '{' | '(') && self.curly_braces_denote_code_blocks(token.language_index),
         }
     }
-    /// Whether a char belongs to words, e.g. for a double-click.
-    pub fn is_identifier_char(&self, language: usize, c: char) -> bool {
+    fn is_identifier_char(&self, language: usize, c: char) -> bool {
         let hyphens = match self.style() {
             SYNTAX_STYLE_CSS | SYNTAX_STYLE_LESS | SYNTAX_STYLE_CSV | SYNTAX_STYLE_JSP | SYNTAX_STYLE_MARKDOWN => true,
             SYNTAX_STYLE_HTML => language != JS,
@@ -263,8 +338,10 @@ impl TokenMaker {
         };
         c.is_alphanumeric() || c == '_' || if hyphens { matches!(c, '-' | '.') } else { c == '$' }
     }
-    /// Public type for an internal one at the end of a line, e.g. multi-line comment.
-    pub fn standard_token_type(&self, token_type: TokenType) -> TokenType {
+    fn completes_closing_tags(&self) -> bool {
+        self.is_markup_language() && !NOT_COMPLETING_TAGS.with_borrow(|s| s.contains(self.style()))
+    }
+    fn standard_token_type(&self, token_type: TokenType) -> TokenType {
         match self.style() {
             SYNTAX_STYLE_CSS | SYNTAX_STYLE_LESS => modes::css::standard_type(token_type),
             SYNTAX_STYLE_CSV => modes::csv::standard_type(token_type),

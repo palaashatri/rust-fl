@@ -487,6 +487,8 @@ struct Style {
     nowrap: bool,
     preformatted: bool,
     list_style: ListStyle,
+    /// address if the text belongs to a link
+    link: Option<Rc<str>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -664,6 +666,7 @@ impl Context {
         }
         if e.tag == "a" || e.tag == "address" {
             s.color = ui_manager::get_color("Component.linkColor").or(Some(Color::from_rgb_u32(0x0000ff)));
+            s.link = e.attr("href").map(Into::into).or(s.link);
         }
         self.apply_attributes(e, &mut s, &mut b);
         for r in matching.iter().filter(|r| !default(r)) {
@@ -1730,6 +1733,7 @@ impl HtmlView {
             nowrap: false,
             preformatted: false,
             list_style: ListStyle::Disc,
+            link: None,
         };
         let root = Builder { ctx: &ctx }.build(&doc, &mut Vec::new(), &style, BoxStyle::default());
         let width = root.preferred_width().ceil() as i32;
@@ -1822,6 +1826,14 @@ impl HtmlView {
     /// Baseline of the first line; -1 if there is no text.
     pub fn baseline(&self) -> i32 {
         self.layout(self.width).baseline.unwrap_or(-1)
+    }
+
+    /// Address of the link at a location if the text is laid out with the given width.
+    pub fn link_at(&self, width: i32, px: i32, py: i32) -> Option<String> {
+        self.layout(width).items.iter().find_map(|i| match i {
+            Item::Text { x, y, width, height, style, .. } if (*x..x + width).contains(&px) && (*y..y + height).contains(&py) => style.link.as_ref().map(|l| l.to_string()),
+            _ => None,
+        })
     }
 
     /// Paints the text. `foreground` is used for text without own color.

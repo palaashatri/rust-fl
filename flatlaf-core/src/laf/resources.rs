@@ -34,13 +34,18 @@ pub fn core_properties(laf_class: &str) -> Option<&'static str> {
 
 /// Current locale language (from `LANG`/`LC_ALL`, or set with [`set_locale`]).
 pub fn locale_language() -> String {
+    locale().split('_').next().unwrap_or("en").to_lowercase()
+}
+
+/// Current locale with its region if there is one, e.g. `pt_BR`.
+pub fn locale() -> String {
     if let Some(l) = LOCALE.read().unwrap().as_ref() {
-        return l.clone();
+        return l.replace('-', "_");
     }
     for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
         if let Ok(v) = std::env::var(var) {
             if !v.is_empty() && v != "C" && v != "POSIX" {
-                return v.split(['_', '.', '-']).next().unwrap_or("en").to_lowercase();
+                return v.split(['.', '@']).next().unwrap_or("en").replace('-', "_");
             }
         }
     }
@@ -49,7 +54,7 @@ pub fn locale_language() -> String {
 
 static LOCALE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
-/// Sets the locale language (e.g. `"de"`) used for localized texts.
+/// Sets the locale language (e.g. `"de"` or `"pt_BR"`) used for localized texts.
 pub fn set_locale(lang: Option<&str>) {
     *LOCALE.write().unwrap() = lang.map(|s| s.to_string());
 }

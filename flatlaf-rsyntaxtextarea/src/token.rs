@@ -102,3 +102,8 @@ pub struct LineTokens {
     pub tokens: Vec<Token>,
     pub end_type: TokenType,
 }
+
+/// Token type for a name like `RESERVED_WORD`.
+pub fn type_by_name(name: &str) -> Option<TokenType> {
+    NAMES.iter().position(|n| *n == name).map(|i| i as TokenType)
+}

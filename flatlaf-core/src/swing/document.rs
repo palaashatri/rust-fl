@@ -284,6 +284,13 @@ impl Document {
         self.listeners.borrow_mut().push((id, l));
         id
     }
+    /// Adds a listener that is invoked before all others, i.e. also before the component that shows the document.
+    pub fn add_first_listener(&self, l: DocumentListener) -> u64 {
+        let id = self.next_id.get() + 1;
+        self.next_id.set(id);
+        self.listeners.borrow_mut().insert(0, (id, l));
+        id
+    }
     pub fn remove_listener(&self, id: u64) {
         self.listeners.borrow_mut().retain(|l| l.0 != id);
     }
