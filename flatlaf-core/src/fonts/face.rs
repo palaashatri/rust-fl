@@ -32,6 +32,8 @@ pub struct Face {
     location: skrifa::instance::Location,
     /// additional space between glyphs in em
     tracking: f32,
+    /// font units per em
+    em: f32,
     ascent: f32,
     descent: f32,
     leading: f32,
@@ -96,6 +98,7 @@ impl Face {
             native,
             location,
             tracking,
+            em,
             ascent: f32::from(face.ascender()) / em,
             descent: -f32::from(face.descender()) / em,
             leading: f32::from(face.line_gap()) / em,
@@ -179,7 +182,7 @@ impl Face {
         };
         let advance = match hinted() {
             Some(a) => a,
-            None => font.glyph_metrics(Size::new(px), &self.location).advance_width(glyph.into())? + self.tracking * px,
+            None => (font.glyph_metrics(Size::unscaled(), &self.location).advance_width(glyph.into())? / self.em + self.tracking) * px,
         };
         // first to 1/64 pixel, like FreeType
         let advance = if self.native { advance } else { (advance * 64.0).round() / 64.0 };

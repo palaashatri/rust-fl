@@ -25,6 +25,7 @@ pub struct FontMetrics {
     px: f32,
     /// device pixels per pixel in user space
     scale: f32,
+    synthetic_bold: bool,
     mode: TextMode,
     ascent_f: f32,
     descent_f: f32,
@@ -62,10 +63,10 @@ impl FontMetrics {
     /// Font metrics for painting with the given scale factor and antialiasing.
     /// The widths of some fonts depend on antialiasing.
     pub fn with_antialiasing(font: &Font, scale: f32, antialiasing: TextAntialiasing) -> FontMetrics {
-        let face = fonts::face_for(font);
+        let (face, synthetic) = fonts::styled_face(font.family(), font.style()).map_or((None, 0), |f| (Some(f.0), f.1));
         let px = font.size2d();
         let (a, d, l) = face.as_ref().map_or((0.8, 0.2, 0.0), |f| f.line_metrics());
-        FontMetrics { font: font.clone(), face, px, scale, mode: antialiasing.mode(), ascent_f: a * px, descent_f: d * px, leading_f: l * px }
+        FontMetrics { font: font.clone(), face, px, scale, synthetic_bold: synthetic & Font::BOLD != 0, mode: antialiasing.mode(), ascent_f: a * px, descent_f: d * px, leading_f: l * px }
     }
 
     pub fn font(&self) -> &Font {
@@ -108,7 +109,7 @@ impl FontMetrics {
     }
 
     fn text_size(&self) -> TextSize {
-        TextSize { px: self.px, scale: self.scale, mode: self.mode }
+        TextSize { px: self.px, scale: self.scale, synthetic_bold: self.synthetic_bold, mode: self.mode }
     }
 
     /// Width of a string in pixels.
@@ -178,6 +179,8 @@ struct TextSize {
     px: f32,
     /// device pixels per pixel in user space
     scale: f32,
+    /// whether the face is not bold, but should be
+    synthetic_bold: bool,
     mode: TextMode,
 }
 
@@ -192,7 +195,8 @@ impl TextSize {
         if face.is_rounded_in_user_space() {
             face.advance(glyph, self.px, self.mode) * self.scale
         } else {
-            face.advance(glyph, self.device_px(), self.mode)
+            let advance = face.advance(glyph, self.device_px(), self.mode);
+            if self.synthetic_bold && advance > 0.0 { advance + self.device_px() / 32.0 } else { advance }
         }
     }
 }
@@ -248,11 +252,11 @@ fn layout(face: Option<&FaceRef>, s: &str, size: TextSize, rtl: Option<bool>) ->
     if rtl != Some(true) && !s.chars().any(is_complex_char) {
         return Rc::new(simple_layout(face, s, size));
     }
-    type Key = (usize, [u32; 2], TextMode, Option<bool>, String);
+    type Key = (usize, [u32; 2], bool, TextMode, Option<bool>, String);
     thread_local! {
         static CACHE: RefCell<HashMap<Key, Rc<Layout>>> = RefCell::new(HashMap::new());
     }
-    let key = (face.map_or(0, |f| f.key()), [size.px, size.scale].map(f32::to_bits), size.mode, rtl, s.to_string());
+    let key = (face.map_or(0, |f| f.key()), [size.px, size.scale].map(f32::to_bits), size.synthetic_bold, size.mode, rtl, s.to_string());
     if let Some(l) = CACHE.with_borrow(|c| c.get(&key).cloned()) {
         return l;
     }
@@ -713,7 +717,7 @@ pub fn text_outline(font: &Font, s: &str, x: f32, y: f32) -> Path2D {
     let px = font.size2d();
     let slant = if synthetic & Font::ITALIC != 0 { SLANT } else { 0.0 };
     let mut b = Builder { path: Path2D::new(), x, y, slant };
-    for g in &layout(face.as_ref(), s, TextSize { px, scale: 1.0, mode: TextMode::Gray }, None).glyphs {
+    for g in &layout(face.as_ref(), s, TextSize { px, scale: 1.0, synthetic_bold: synthetic & Font::BOLD != 0, mode: TextMode::Gray }, None).glyphs {
         (b.x, b.y) = (x + g.x, y - g.dy);
         g.face.outline(g.id, px, &mut b);
     }
@@ -741,7 +745,7 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let det = r00 * r11 - r01 * r10;
     let (i00, i01, i10, i11) = (r11 / det, -r01 / det, -r10 / det, r00 / det);
     let embolden = if synthetic & Font::BOLD != 0 { ((dev_px / 24.0).round() as i32).max(1) } else { 0 };
-    let l = layout(face.as_ref(), s, TextSize { px: user_px, scale, mode: hints.antialiasing.mode() }, rtl);
+    let l = layout(face.as_ref(), s, TextSize { px: user_px, scale, synthetic_bold: synthetic & Font::BOLD != 0, mode: hints.antialiasing.mode() }, rtl);
     let pw = pixmap.width() as i32;
     let ph = pixmap.height() as i32;
     let clip = clip.unwrap_or(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
