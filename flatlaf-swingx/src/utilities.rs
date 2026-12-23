@@ -1,10 +1,11 @@
-//! Small helpers (`WindowUtils`, `Utilities`, `Separator` and `CompoundFocusListener`).
+//! Small helpers (`WindowUtils`, `Utilities`, `Separator`, `CompoundFocusListener`, `TreeUtilities` and `SwingXUtilities`).
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use flatlaf::ui::timer::Timer;
-use flatlaf::{Component, Point, Rectangle};
+use flatlaf::swing::tree::{NodeId, TreeModel};
+use flatlaf::{Color, Component, Font, Point, Rectangle};
 
 use flatlaf::swing::window;
 
@@ -98,4 +99,60 @@ impl CompoundFocusListener {
     pub fn is_focused(&self) -> bool {
         self.focused.get()
     }
+}
+
+fn for_tree(c: Component, f: &dyn Fn(Component)) {
+    f(c);
+    c.children().into_iter().for_each(|x| for_tree(x, f));
+}
+/// Enables or disables a component and all components in it.
+pub fn set_tree_enabled(c: Component, enabled: bool) {
+    for_tree(c, &|c| c.set_enabled(enabled));
+}
+pub fn set_tree_background(c: Component, color: Option<Color>) {
+    for_tree(c, &|c| c.set_background(color));
+}
+pub fn set_tree_foreground(c: Component, color: Option<Color>) {
+    for_tree(c, &|c| c.set_foreground(color));
+}
+pub fn set_tree_font(c: Component, font: Option<Font>) {
+    for_tree(c, &|c| c.set_font(font.clone()));
+}
+
+/// Order of the nodes returned by [`tree_nodes`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TreeOrder {
+    /// parents before their children
+    Preorder,
+    /// parents after their children
+    Postorder,
+    /// level by level
+    BreadthFirst,
+}
+
+/// All nodes of a tree model below (and including) a node; `None` for the root.
+pub fn tree_nodes(m: &dyn TreeModel, from: Option<NodeId>, order: TreeOrder) -> Vec<NodeId> {
+    fn visit(m: &dyn TreeModel, n: NodeId, pre: bool, l: &mut Vec<NodeId>) {
+        if pre {
+            l.push(n);
+        }
+        (0..m.child_count(n)).filter_map(|i| m.child(n, i)).for_each(|c| visit(m, c, pre, l));
+        if !pre {
+            l.push(n);
+        }
+    }
+    let Some(start) = from.or_else(|| m.root()) else { return Vec::new() };
+    let mut l = Vec::new();
+    match order {
+        TreeOrder::BreadthFirst => {
+            l.push(start);
+            let mut i = 0;
+            while i < l.len() {
+                l.extend((0..m.child_count(l[i])).filter_map(|k| m.child(l[i], k)).collect::<Vec<_>>());
+                i += 1;
+            }
+        }
+        _ => visit(m, start, order == TreeOrder::Preorder, &mut l),
+    }
+    l
 }

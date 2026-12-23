@@ -56,7 +56,7 @@ pub mod validation;
 pub use auto_completion::{AutoCompletion, AutoCompletionComboBox};
 pub use borders::{side, titled_border, IconBorder, PartialEtchedBorder, PartialGradientLineBorder, PartialLineBorder};
 pub use button_panel::{button_names, ButtonEvent, ButtonPanel, ButtonType, SizeConstraint, KEEP_PREFERRED_WIDTH};
-pub use button::{FlatJideButtonUI, JideButton};
+pub use button::{ButtonState, FlatJideButtonUI, JideButton};
 pub use calculator::{Calculator, Operator, CHAR_BACKSPACE, CHAR_CLEAR, CHAR_NEGATIVE};
 pub use check_box_list::{CheckBoxList, ALL_ENTRY};
 pub use check_box_tree::{check_box_tree_cell_renderer, CheckBoxTree};

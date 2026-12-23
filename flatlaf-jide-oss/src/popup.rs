@@ -57,6 +57,9 @@ struct Data {
     move_operation: Cell<MoveOperation>,
     default_focus: Cell<Option<Component>>,
     previous_focus: Cell<Option<Component>>,
+    keep_focus: Cell<bool>,
+    outside_of_screen: Cell<bool>,
+    preferred_size: Cell<Option<Dimension>>,
     excluded: RefCell<Vec<Component>>,
 }
 
@@ -98,6 +101,9 @@ impl JidePopup {
             move_operation: Cell::default(),
             default_focus: Cell::new(None),
             previous_focus: Cell::new(None),
+            keep_focus: Cell::new(false),
+            outside_of_screen: Cell::new(false),
+            preferred_size: Cell::new(None),
             excluded: RefCell::default(),
         };
         JidePopup::attach(c, data)
@@ -203,6 +209,41 @@ impl JidePopup {
     pub fn remove_excluded_component(&self, c: Component) {
         self.data.excluded.borrow_mut().retain(|x| *x != c);
     }
+    pub fn remove_all_excluded_components(&self) {
+        self.data.excluded.borrow_mut().clear();
+    }
+    pub fn is_excluded_component(&self, c: Component) -> bool {
+        self.data.excluded.borrow().contains(&c)
+    }
+    /// Whether the component that had the focus before gets it again if the popup is hidden; default is `true`.
+    pub fn is_return_focus_to_owner(&self) -> bool {
+        !self.data.keep_focus.get()
+    }
+    pub fn set_return_focus_to_owner(&self, v: bool) {
+        self.data.keep_focus.set(!v);
+    }
+    /// Whether the popup is moved so that it is completely on the screen; default is `true`.
+    pub fn is_ensure_in_one_screen(&self) -> bool {
+        !self.data.outside_of_screen.get()
+    }
+    pub fn set_ensure_in_one_screen(&self, v: bool) {
+        self.data.outside_of_screen.set(!v);
+    }
+    /// Size of the popup; `None` uses the preferred size of its content.
+    pub fn preferred_popup_size(&self) -> Option<Dimension> {
+        self.data.preferred_size.get()
+    }
+    pub fn set_preferred_popup_size(&self, d: Option<Dimension>) {
+        self.data.preferred_size.set(d);
+    }
+    /// Resizes the visible popup to its preferred size.
+    pub fn pack_popup(&self) {
+        self.data.keep_size.set(None);
+        let d = self.popup_size();
+        if let Some(p) = &*self.data.popup.borrow() {
+            p.set_size(d.width, d.height);
+        }
+    }
     /// Component at which the popup was shown.
     pub fn owner(&self) -> Option<Component> {
         self.data.owner.get().filter(|c| c.is_alive())
@@ -253,7 +294,7 @@ impl JidePopup {
         self.show_popup_at(owner, x, y);
     }
     fn popup_size(&self) -> Dimension {
-        self.data.keep_size.get().filter(|_| self.data.keep_previous_size.get()).unwrap_or_else(|| self.component.preferred_size())
+        self.data.keep_size.get().filter(|_| self.data.keep_previous_size.get()).or(self.data.preferred_size.get()).unwrap_or_else(|| self.component.preferred_size())
     }
     /// Shows the popup at a location relative to the owner, but always inside of the screen.
     pub fn show_popup_at(&self, owner: Component, x: i32, y: i32) {
@@ -261,7 +302,9 @@ impl JidePopup {
         let size = self.popup_size();
         let p = popup::to_window(owner, Point::new(x, y));
         let b = popup::screen_bounds(owner);
-        let mut location = Point::new(p.x.min(b.x + b.width - size.width).max(b.x), p.y.min(b.y + b.height - size.height).max(b.y));
+        let mut location = if self.is_ensure_in_one_screen() {
+            Point::new(p.x.min(b.x + b.width - size.width).max(b.x), p.y.min(b.y + b.height - size.height).max(b.y))
+        } else { p };
         let o = popup::to_window(owner, Point::new(0, 0));
         if y == owner.height() && location.y < p.y && o.y - size.height >= b.y {
             // above the owner if there is no space below
@@ -309,7 +352,7 @@ impl JidePopup {
         d.resizing.set(None);
         let focused = focus::focus_owner().is_some_and(|f| f == self.component || self.component.is_ancestor_of(f));
         p.hide();
-        if let Some(f) = d.previous_focus.take().filter(|f| focused && f.is_alive()) {
+        if let Some(f) = d.previous_focus.take().filter(|f| focused && self.is_return_focus_to_owner() && f.is_alive()) {
             f.request_focus();
         }
     }

@@ -458,6 +458,12 @@ impl DelayUndoManager {
             d.end_undo_merge();
         }
     }
+    /// Runs a function that changes the text. The change is undone separately from the previous and next edits.
+    pub fn edit_separately(&self, f: impl FnOnce()) {
+        self.commit();
+        f();
+        self.commit();
+    }
     pub fn can_undo(&self) -> bool {
         self.0.document().is_some_and(|d| d.can_undo())
     }

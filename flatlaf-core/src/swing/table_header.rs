@@ -52,6 +52,9 @@ pub(crate) fn dispose(h: Component) {
     }
 }
 
+/// Client property of the header: whether each click of a double click changes the sort order, instead of only the first one.
+pub const RESORTS_ON_DOUBLE_CLICK: &str = "JTableHeader.resortsOnDoubleClick";
+
 pub fn state(h: Component) -> Rc<HeaderState> {
     h.model::<HeaderState>().expect("table header state")
 }
@@ -345,7 +348,7 @@ fn handle_mouse(h: Component, m: &MouseEvent) -> bool {
             *s.resizing.borrow_mut() = None;
             update_rollover();
             repaint_all(h);
-            if clicked && m.click_count % 2 == 1 {
+            if clicked && (m.click_count % 2 == 1 || h.client_property_bool(RESORTS_ON_DOUBLE_CLICK, false)) {
                 if let Some(c) = column_at(h, m.x) {
                     table::toggle_sort_order(t, c);
                 }

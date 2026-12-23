@@ -336,3 +336,37 @@ fn file_hints() {
     assert_eq!((hints(&f), f.accept(&context, &"/x".into()), f.hints("s").len()), (vec![format!("{prefix}Sub")], "/x".into(), 0));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn searchable_options() {
+    setup();
+    let rows = [["one", "apple"], ["two", "banana"], ["apple", "three"]].iter().map(|r| r.map(Value::str).to_vec()).collect();
+    let t = Component::table(Rc::new(DefaultTableModel::new(&["A", "B"], rows)));
+    // same as in Java
+    let s = TableSearchable::new(t);
+    assert_eq!(s.main_column(), Some(0));
+    s.set_main_column(Some(1));
+    assert_eq!((s.search_columns(), index(s.find_first("ap"))), (vec![1], 0));
+    s.set_main_column(None);
+    assert_eq!((s.main_column(), index(s.find_first("ap"))), (None, 1));
+
+    let c = Component::combo_box(["aa", "bb", "cc"]);
+    show(c, 200, 60);
+    let s = install_searchable(c).unwrap();
+    for show in [true, false] {
+        s.set_options(|o| o.show_combo_box_popup = show);
+        s.show_popup("b");
+        assert_eq!((c.is_combo_popup_visible(), c.selected_index()), (show, Some(1)));
+        s.hide_popup();
+        c.set_combo_popup_visible(false);
+    }
+
+    let l = list();
+    let s = install_searchable(l).unwrap();
+    for process in [true, false] {
+        s.set_options(|o| o.process_model_changes = process);
+        s.show_popup("a");
+        l.set_list_items(vec![Value::str("a")]);
+        assert_eq!(s.is_popup_visible(), !process);
+    }
+}

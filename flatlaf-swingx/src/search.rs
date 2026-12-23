@@ -1,6 +1,7 @@
 //! Searching in components (`org.jdesktop.swingx.search`).
 
 use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use flatlaf::swing::renderer::value_text;
@@ -397,11 +398,24 @@ pub struct RecentSearches {
     texts: RefCell<Vec<String>>,
     max: Cell<usize>,
     listeners: RefCell<Vec<Rc<dyn Fn(&RecentSearches)>>>,
+    file: Option<PathBuf>,
 }
 
 impl RecentSearches {
     pub fn new(texts: Vec<String>) -> RecentSearches {
-        RecentSearches { texts: RefCell::new(texts), max: Cell::new(5), listeners: RefCell::default() }
+        RecentSearches { texts: RefCell::new(texts), max: Cell::new(5), listeners: RefCell::default(), file: None }
+    }
+    /// Loads the texts from a text file, one per line. Changes are stored in the file.
+    pub fn with_file(file: &Path) -> RecentSearches {
+        let texts = std::fs::read_to_string(file).unwrap_or_default();
+        RecentSearches { file: Some(file.into()), ..RecentSearches::new(texts.lines().filter(|l| !l.is_empty()).map(Into::into).collect()) }
+    }
+    fn save(&self) -> std::io::Result<()> {
+        let Some(f) = &self.file else { return Ok(()) };
+        if let Some(d) = f.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        std::fs::write(f, self.texts.borrow().iter().map(|t| format!("{}\n", t.replace('\n', " "))).collect::<String>())
     }
     pub fn texts(&self) -> Vec<String> {
         self.texts.borrow().clone()
@@ -441,6 +455,8 @@ impl RecentSearches {
         self.listeners.borrow_mut().push(Rc::new(f));
     }
     fn fire(&self) {
+        // searching must also work if the file can not be written
+        let _ = self.save();
         let l = self.listeners.borrow().clone();
         l.iter().for_each(|f| f(self));
     }

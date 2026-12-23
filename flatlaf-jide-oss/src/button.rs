@@ -1,7 +1,7 @@
 //! Buttons (port of `FlatJideButtonUI`).
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::f32::consts::FRAC_PI_2;
 use std::rc::Rc;
 
@@ -18,9 +18,23 @@ use flatlaf::{ui_manager, Color, Component, Dimension, Insets, Rectangle};
 
 use crate::painter::{ButtonStyle, FlatJidePainter, State};
 
+/// States of a button that can have own colors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonState {
+    Default,
+    /// mouse is over the button
+    Rollover,
+    /// pressed, or selected and mouse over
+    Pressed,
+    Selected,
+}
+
 pub(crate) struct ButtonData {
     style: Cell<ButtonStyle>,
     orientation: Cell<i32>,
+    always_underlined: Cell<bool>,
+    /// background and foreground by state
+    colors: RefCell<Vec<(ButtonState, Option<Color>, Option<Color>)>>,
 }
 
 component_type! {
@@ -43,7 +57,7 @@ impl JideButton {
         b
     }
     fn create(c: Component) -> JideButton {
-        let b = JideButton::attach(c, ButtonData { style: Cell::default(), orientation: Cell::new(HORIZONTAL) });
+        let b = JideButton::attach(c, ButtonData { style: Cell::default(), orientation: Cell::new(HORIZONTAL), always_underlined: Cell::default(), colors: RefCell::default() });
         // do not steal focus from other components
         c.put_client_property("requestFocusEnabled", false);
         c.set_focusable(false);
@@ -57,6 +71,39 @@ impl JideButton {
     pub fn set_button_style(&self, style: ButtonStyle) {
         self.data.style.set(style);
         self.component.repaint();
+    }
+    /// Whether the text of a button with style [`ButtonStyle::Hyperlink`] is always underlined, and not only
+    /// if the mouse is over it.
+    pub fn is_always_show_hyperlink(&self) -> bool {
+        self.data.always_underlined.get()
+    }
+    pub fn set_always_show_hyperlink(&self, v: bool) {
+        self.data.always_underlined.set(v);
+        self.component.repaint();
+    }
+    fn colors(&self, s: ButtonState) -> (Option<Color>, Option<Color>) {
+        self.data.colors.borrow().iter().find(|c| c.0 == s).map_or((None, None), |c| (c.1, c.2))
+    }
+    fn set_colors(&self, s: ButtonState, background: Option<Color>, foreground: Option<Color>) {
+        let mut c = self.data.colors.borrow_mut();
+        c.retain(|c| c.0 != s);
+        c.push((s, background, foreground));
+        drop(c);
+        self.component.repaint();
+    }
+    pub fn background_of_state(&self, s: ButtonState) -> Option<Color> {
+        self.colors(s).0
+    }
+    /// Background of a button that is in the given state; `None` for the default. It is not used in state
+    /// [`ButtonState::Default`], and not for the styles [`ButtonStyle::Flat`] and [`ButtonStyle::Hyperlink`].
+    pub fn set_background_of_state(&self, s: ButtonState, c: Option<Color>) {
+        self.set_colors(s, c, self.colors(s).1);
+    }
+    pub fn foreground_of_state(&self, s: ButtonState) -> Option<Color> {
+        self.colors(s).1
+    }
+    pub fn set_foreground_of_state(&self, s: ButtonState, c: Option<Color>) {
+        self.set_colors(s, self.colors(s).0, c);
     }
     /// `HORIZONTAL` or `VERTICAL`
     pub fn orientation(&self) -> i32 {
@@ -142,6 +189,14 @@ impl FlatJideButtonUI {
             State::Default
         }
     }
+    fn button_state(c: Component) -> ButtonState {
+        match Self::state(c) {
+            State::Pressed => ButtonState::Pressed,
+            State::Selected => ButtonState::Selected,
+            State::Rollover => ButtonState::Rollover,
+            _ => ButtonState::Default,
+        }
+    }
     /// Paints icon and text.
     pub(crate) fn paint_contents(&self, g: &mut Graphics2D, c: Component) {
         let style = JideButton::of(c).map(|b| b.button_style()).unwrap_or_default();
@@ -152,9 +207,10 @@ impl FlatJideButtonUI {
         let icon = button::icon_for_state(c);
         let view = Rectangle::new(i.left, i.top, w - i.width(), h - i.height());
         let l = button::layout_labeled(c, &c.font_metrics(), icon.as_ref(), c.prop_int("iconTextGap"), view);
-        let fg = if enabled { c.foreground() } else { self.disabled_foreground };
+        let own = JideButton::of(c).and_then(|b| b.foreground_of_state(Self::button_state(c)));
+        let fg = if enabled { own.or_else(|| c.foreground()) } else { self.disabled_foreground };
         paint_button_contents(g, c, vertical, &l, icon.as_ref(), fg);
-        if style == ButtonStyle::Hyperlink && enabled && c.is_rollover() && !l.text.is_empty() {
+        if style == ButtonStyle::Hyperlink && enabled && (c.is_rollover() || JideButton::of(c).is_some_and(|b| b.is_always_show_hyperlink())) && !l.text.is_empty() {
             if let Some(fg) = fg {
                 paint_oriented(g, c, vertical, true, |g, _, _| {
                     let r = l.text_rect;
@@ -182,7 +238,11 @@ impl ComponentUI for FlatJideButtonUI {
         // paint background
         let full = c.local_bounds();
         if state != State::Default && (enabled || style != ButtonStyle::Flat) || style == ButtonStyle::Toolbox {
-            self.painter.paint(g, style, full, full, state);
+            let own = JideButton::of(c).and_then(|b| b.background_of_state(Self::button_state(c)));
+            match own.filter(|_| matches!(style, ButtonStyle::Toolbar | ButtonStyle::Toolbox)) {
+                Some(bg) => self.painter.with_background(bg).paint(g, style, full, full, state),
+                None => self.painter.paint(g, style, full, full, state),
+            }
         }
         self.paint_contents(g, c);
     }

@@ -1,7 +1,7 @@
 //! Labels with parts of the text painted in other fonts and colors.
 
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use flatlaf::component_type;
@@ -68,6 +68,7 @@ impl StyleRange {
 
 pub(crate) struct Data {
     ranges: RefCell<Vec<StyleRange>>,
+    ignore_colors: Cell<bool>,
 }
 
 component_type! {
@@ -78,7 +79,7 @@ component_type! {
 impl StyledLabel {
     pub fn new(text: &str) -> StyledLabel {
         let c = Component::label(text);
-        let l = StyledLabel::attach(c, Data { ranges: RefCell::default() });
+        let l = StyledLabel::attach(c, Data { ranges: RefCell::default(), ignore_colors: Cell::default() });
         c.set_ui_factory(|_| Rc::new(StyledLabelUI));
         l
     }
@@ -98,6 +99,15 @@ impl StyledLabel {
     }
     pub fn clear_style_ranges(&self) {
         self.set_style_ranges(Vec::new());
+    }
+
+    /// Whether the text and line colors of the style ranges are ignored, e.g. for selected items in lists.
+    pub fn is_ignore_color_settings(&self) -> bool {
+        self.data.ignore_colors.get()
+    }
+    pub fn set_ignore_color_settings(&self, v: bool) {
+        self.data.ignore_colors.set(v);
+        self.component.repaint();
     }
 
     /// Splits the text into parts with the same style.
@@ -150,17 +160,18 @@ impl StyledLabelUI {
         let s = &run.style;
         let one = scale(1);
         let w = run.width;
+        let colors = !StyledLabel::of(c).is_some_and(|l| l.is_ignore_color_settings());
         if let Some(bg) = s.background_color {
             g.set_color(bg);
             g.fill_rect(x, baseline - fm.ascent(), w, fm.height());
         }
-        let Some(fg) = (if c.is_enabled() { s.font_color.or_else(|| c.foreground()) } else { disabled }) else { return };
+        let Some(fg) = (if c.is_enabled() { s.font_color.filter(|_| colors).or_else(|| c.foreground()) } else { disabled }) else { return };
         g.set_color(fg);
         g.set_font(run.fm.font());
         let y = if s.has(StyleRange::SUPERSCRIPT) { baseline - (fm.ascent() - run.fm.ascent()) } else { baseline };
         g.draw_string_i(&run.text, x, y);
         // lines
-        g.set_color(s.line_color.filter(|_| c.is_enabled()).unwrap_or(fg));
+        g.set_color(s.line_color.filter(|_| colors && c.is_enabled()).unwrap_or(fg));
         let strike = y - run.fm.ascent() / 3;
         if s.has(StyleRange::STRIKE_THROUGH) {
             g.fill_rect(x, strike, w, one);

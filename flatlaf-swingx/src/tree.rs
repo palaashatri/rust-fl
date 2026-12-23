@@ -77,6 +77,28 @@ impl JXTree {
         }
     }
 
+    fn set_icon(&self, prop: &'static str, icon: Option<Rc<dyn Icon>>) {
+        self.component.set_prop(prop, icon.map_or(Value::Null, Value::Icon));
+        self.component.tree_changed();
+    }
+    /// Icon of the control of expanded nodes; `None` for that of the look and feel.
+    pub fn set_expanded_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("expandedIcon", icon);
+    }
+    pub fn set_collapsed_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("collapsedIcon", icon);
+    }
+    /// Icon of expanded nodes; `None` for that of the look and feel.
+    pub fn set_open_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("openIcon", icon);
+    }
+    pub fn set_closed_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("closedIcon", icon);
+    }
+    pub fn set_leaf_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("leafIcon", icon);
+    }
+
     pub fn set_highlighters(&self, highlighters: Vec<Highlighter>) {
         *self.data.highlighters.list.borrow_mut() = highlighters;
         self.component.tree_changed();

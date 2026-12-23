@@ -166,6 +166,51 @@ pub fn set_opaque_recursively(c: Component, opaque: bool) {
 pub fn set_focusable_recursively(c: Component, focusable: bool) {
     for_each_recursively(c, &mut |c| c.set_focusable(focusable));
 }
+/// Whether clicking on the components in a tree moves the focus to them.
+pub fn set_request_focus_enabled_recursively(c: Component, enabled: bool) {
+    for_each_recursively(c, &mut |c| c.put_client_property("requestFocusEnabled", enabled));
+}
+/// Whether a component is, or contains, the focused component.
+pub fn is_ancestor_of_focus_owner(c: Component) -> bool {
+    focus::focus_owner().is_some_and(|f| f == c || c.is_ancestor_of(f))
+}
+/// First component in the tree that can get the focus.
+pub fn find_something_focusable(c: Component) -> Option<Component> {
+    let cycle = focus::focus_cycle(popup::top_level(c));
+    cycle.into_iter().find(|x| *x == c || c.is_ancestor_of(*x))
+}
+/// Focuses the first component in the tree that can get the focus. Returns `false` if there is none.
+pub fn composite_request_focus(c: Component) -> bool {
+    match find_something_focusable(c) {
+        Some(f) => {
+            f.request_focus();
+            true
+        }
+        None => false,
+    }
+}
+/// Index of the character that is underlined for a mnemonic. The case is ignored.
+pub fn find_displayed_mnemonic_index(text: &str, mnemonic: char) -> Option<usize> {
+    text.chars().position(|c| c.eq_ignore_ascii_case(&mnemonic))
+}
+/// Scrolls so that a row of a table is visible.
+pub fn ensure_row_visible(table: Component, row: usize) {
+    let mut r = flatlaf::swing::table::cell_rect(table, row, 0, true);
+    let visible = flatlaf::swing::scroll::visible_rect(table);
+    (r.x, r.width) = (visible.x, visible.width);
+    flatlaf::swing::scroll::scroll_rect_to_visible(table, r);
+}
+/// Whether all characters of a font have the same width.
+pub fn is_fixed_width_font(f: &Font) -> bool {
+    let fm = flatlaf::graphics::FontMetrics::new(f);
+    let w = fm.char_width('W');
+    ['i', 'l', '.', 'm'].iter().all(|c| fm.char_width(*c) == w)
+}
+/// Whether a rectangle in window coordinates is at least partly on the screen of a component, and its visible part.
+pub fn overlap_with_screen_bounds(c: Component, r: Rectangle) -> Option<Rectangle> {
+    let o = popup::screen_bounds(c).intersection(&r);
+    (!o.is_empty()).then_some(o)
+}
 /// Switches between left-to-right and right-to-left.
 pub fn toggle_orientation(c: Component) {
     c.set_left_to_right_tree(!c.is_left_to_right());

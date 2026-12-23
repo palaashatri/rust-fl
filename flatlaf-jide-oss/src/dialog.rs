@@ -644,6 +644,10 @@ impl MultiplePageDialog {
     pub fn dialog(&self) -> StandardDialog {
         self.0.dialog.clone()
     }
+    /// Button with one of the names in [`button_names`], e.g. OK, Cancel or Apply.
+    pub fn button(&self, name: &str) -> Option<Component> {
+        crate::ui_utils::find_first_by_name(self.0.dialog.pane().button_panel()?.component(), name)
+    }
     pub fn style(&self) -> PageStyle {
         self.0.style
     }

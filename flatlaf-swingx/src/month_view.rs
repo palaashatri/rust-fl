@@ -55,6 +55,7 @@ style_fields! {
         "boxPaddingX" box_padding_x: i32 = 3,
         "boxPaddingY" box_padding_y: i32 = 3,
         "traversable" traversable: bool = false,
+        "zoomable" zoomable: bool = false,
         "showingLeadingDays" showing_leading_days: bool = false,
         "showingTrailingDays" showing_trailing_days: bool = false,
         "showingWeekNumber" showing_week_number: bool = false,
@@ -74,6 +75,8 @@ struct Data {
     anchor: Cell<Option<NaiveDate>>,
     lead: Cell<Option<NaiveDate>>,
     flagged: RefCell<BTreeSet<NaiveDate>>,
+    day_names: RefCell<Option<[String; 7]>>,
+    zoom: RefCell<Vec<Rc<dyn Fn(&JXMonthView)>>>,
     day_foregrounds: RefCell<Vec<(Weekday, Color)>>,
     commit: RefCell<Vec<Rc<dyn Fn(&JXMonthView, bool)>>>,
 }
@@ -117,6 +120,8 @@ impl JXMonthView {
                 anchor: Cell::default(),
                 lead: Cell::default(),
                 flagged: RefCell::default(),
+                day_names: RefCell::default(),
+                zoom: RefCell::default(),
                 day_foregrounds: RefCell::default(),
                 commit: RefCell::default(),
             },
@@ -200,6 +205,37 @@ impl JXMonthView {
     pub fn set_traversable(&self, v: bool) {
         self.set("traversable", v);
     }
+    /// Whether the title of a traversable month view is a link. Use [`on_zoom`](Self::on_zoom) to do something if it is clicked.
+    pub fn is_zoomable(&self) -> bool {
+        self.p().zoomable.get()
+    }
+    pub fn set_zoomable(&self, v: bool) {
+        self.set("zoomable", v);
+    }
+    /// Adds a listener that is invoked if the title of a zoomable month view was clicked.
+    pub fn on_zoom(&self, f: impl Fn(&JXMonthView) + 'static) {
+        self.data.zoom.borrow_mut().push(Rc::new(f));
+    }
+    fn is_title_link(&self) -> bool {
+        self.is_zoomable() && self.is_traversable()
+    }
+    /// Texts for the days of the week, starting with Sunday.
+    pub fn days_of_the_week(&self) -> [String; 7] {
+        let own = self.data.day_names.borrow().clone();
+        own.unwrap_or_else(|| {
+            let mut day = Weekday::Sun;
+            std::array::from_fn(|_| {
+                let name = short_weekday(day).to_string();
+                day = day.succ();
+                name
+            })
+        })
+    }
+    /// `None` uses the default texts.
+    pub fn set_days_of_the_week(&self, names: Option<[&str; 7]>) {
+        *self.data.day_names.borrow_mut() = names.map(|n| n.map(Into::into));
+        self.changed();
+    }
     /// Shows days of the previous month in the first week.
     pub fn set_showing_leading_days(&self, v: bool) {
         self.set("showingLeadingDays", v);
@@ -261,6 +297,21 @@ impl JXMonthView {
     }
     pub fn set_flagged_dates(&self, dates: impl IntoIterator<Item = NaiveDate>) {
         *self.data.flagged.borrow_mut() = dates.into_iter().collect();
+        self.component.repaint();
+    }
+    pub fn flagged_dates(&self) -> BTreeSet<NaiveDate> {
+        self.data.flagged.borrow().clone()
+    }
+    pub fn add_flagged_dates(&self, dates: impl IntoIterator<Item = NaiveDate>) {
+        self.data.flagged.borrow_mut().extend(dates);
+        self.component.repaint();
+    }
+    pub fn remove_flagged_dates(&self, dates: impl IntoIterator<Item = NaiveDate>) {
+        let mut f = self.data.flagged.borrow_mut();
+        dates.into_iter().for_each(|d| {
+            f.remove(&d);
+        });
+        drop(f);
         self.component.repaint();
     }
     pub fn is_unselectable_date(&self, d: NaiveDate) -> bool {
@@ -437,7 +488,7 @@ impl Metrics {
         let (px, py) = (scale(v.p().box_padding_x.get()), scale(v.p().box_padding_y.get()));
         let traversable = v.is_traversable();
 
-        let mut w = WEEKDAYS.iter().map(|d| bold_fm.string_width(&d[..3])).max().unwrap_or(0);
+        let mut w = v.days_of_the_week().iter().map(|d| bold_fm.string_width(d)).max().unwrap_or(0);
         w = w.max((1..=31).map(|d| fm.string_width(&d.to_string())).max().unwrap_or(0));
         // the month name must fit too
         let title = MONTHS.iter().map(|m| bold_fm.string_width(&format!("{m} 0000"))).max().unwrap_or(0) + if traversable { scale(2 * 24) } else { 0 };
@@ -482,6 +533,13 @@ impl Metrics {
             c = DAYS_IN_WEEK + self.week_number as i32 - 1 - c;
         }
         Rectangle::new(month.x + c * self.box_width, month.y + self.title_height + row * self.box_height, self.box_width, self.box_height)
+    }
+    /// Bounds of the text in the title.
+    fn title_bounds(&self, v: &JXMonthView, month: Rectangle, first: NaiveDate) -> Rectangle {
+        let bold = v.component.font_or_default().derive_style(Font::BOLD);
+        let fm = flatlaf::graphics::FontMetrics::new(&bold);
+        let w = fm.string_width(&format!("{} {}", MONTHS[first.month0() as usize], first.year()));
+        Rectangle::new(month.x + (month.width - w) / 2, month.y + (self.title_height - fm.height()) / 2, w, fm.height())
     }
     /// Bounds of the button for the previous (`false`) or next month (`true`).
     fn arrow(&self, c: Component, month: Rectangle, next: bool) -> Rectangle {
@@ -549,7 +607,8 @@ impl FlatMonthViewUI {
             g.set_color(bg);
             g.fill_rect(title.x, title.y, title.width, title.height);
         }
-        text(g, title, &format!("{} {}", MONTHS[month.month0() as usize], month.year()), &bold, p.month_string_foreground.color(), true);
+        let link = if v.is_title_link() { ui_manager::get_color("Hyperlink.linkColor") } else { None };
+        text(g, title, &format!("{} {}", MONTHS[month.month0() as usize], month.year()), &bold, link.or_else(|| p.month_string_foreground.color()), true);
         if v.is_traversable() {
             let ltr = c.is_left_to_right();
             for (icon, next) in [(&self.month_down_icon, !ltr), (&self.month_up_icon, ltr)] {
@@ -563,8 +622,9 @@ impl FlatMonthViewUI {
         // days of the week
         let first = v.first_day_of_week();
         let mut day = first;
+        let names = v.days_of_the_week();
         for col in 0..DAYS_IN_WEEK {
-            text(g, m.cell(v, b, 0, col), short_weekday(day), &bold, p.days_of_the_week_foreground.color(), true);
+            text(g, m.cell(v, b, 0, col), &names[day.num_days_from_sunday() as usize], &bold, p.days_of_the_week_foreground.color(), true);
             day = day.succ();
         }
 
@@ -645,6 +705,11 @@ impl FlatMonthViewUI {
                                 v.scroll_months(if next { 1 } else { -1 });
                                 return true;
                             }
+                        }
+                        if v.is_title_link() && m.title_bounds(v, b, add_months(v.first_displayed_day(), i)).contains(e.x, e.y) {
+                            let listeners = v.data.zoom.borrow().clone();
+                            listeners.iter().for_each(|l| l(v));
+                            return true;
                         }
                     }
                 }

@@ -60,6 +60,11 @@ impl Overlayable {
     pub fn containing(c: Component) -> Option<Overlayable> {
         c.ancestor_matching(|p| Overlayable::of(p).is_some()).and_then(Overlayable::of)
     }
+    /// All overlayables that contain a component or one of its ancestors, the innermost first
+    /// (`OverlayableUtils.getAllOverlayables()`).
+    pub fn all_containing(c: Component) -> Vec<Overlayable> {
+        std::iter::successors(Overlayable::containing(c), |o| Overlayable::containing(o.component)).collect()
+    }
     /// The component below the overlay components.
     pub fn actual_component(&self) -> Option<Component> {
         self.data.actual.get().filter(|c| c.is_alive())

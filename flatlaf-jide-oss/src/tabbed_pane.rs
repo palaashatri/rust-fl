@@ -21,7 +21,7 @@ use flatlaf::ui::component::Kind;
 use flatlaf::ui::event::{Event, KeyEvent, KeyEventKind, MouseButton, MouseEvent, MouseEventKind, MouseWheelEvent};
 use flatlaf::ui::flat_ui_utils::{self as fuu, EAST, NORTH, SOUTH, WEST};
 use flatlaf::ui::timer::{self, Timer};
-use flatlaf::ui::{add_event_handler, install_colors_and_font, install_opaque, set_ui_class, with_ui, ComponentUI};
+use flatlaf::ui::{add_event_handler, focus, install_colors_and_font, install_opaque, set_ui_class, with_ui, ComponentUI};
 use flatlaf::util::ui_scale::{scale, scale_f, scale_insets};
 use flatlaf::{ui_manager, Color, Component, Dimension, Font, Insets, Rectangle, Value};
 
@@ -89,6 +89,12 @@ pub(crate) struct Data {
     content_border_insets: Cell<Option<Insets>>,
     leading: Cell<Option<Component>>,
     trailing: Cell<Option<Component>>,
+    hide_trailing: Cell<bool>,
+    trailing_before_buttons: Cell<bool>,
+    /// popup menu that lists the tabs
+    list_popup: Cell<Option<Component>>,
+    /// components that had the focus, by component of a tab
+    last_focused: RefCell<Vec<(Component, Component)>>,
 }
 
 component_type! {
@@ -116,6 +122,7 @@ impl JideTabbedPane {
         let c = Component::tabbed_pane();
         c.set_tab_layout_policy(SCROLL_TAB_LAYOUT);
         let t = JideTabbedPane::attach(c, Data::default());
+        install_focus_listener();
         set_ui_class(c, "JideTabbedPaneUI", |_| Rc::new(FlatJideTabbedPaneUI::new()));
         t
     }
@@ -179,6 +186,14 @@ impl JideTabbedPane {
     property! {
         /// Whether clicking on a tab with the right mouse button selects the tab.
         is_right_click_select, set_right_click_select, select_on_right_click: bool
+    }
+    property! {
+        /// Whether the trailing component is shown only while there are buttons to scroll and to list tabs.
+        is_hide_trailing_while_no_buttons, set_hide_trailing_while_no_buttons, hide_trailing: bool
+    }
+    property! {
+        /// Whether the trailing component is before the buttons to scroll and to list tabs, instead of after them.
+        is_layout_trailing_before_buttons, set_layout_trailing_before_buttons, trailing_before_buttons: bool
     }
     property! {
         /// Insets of tabs; `None` uses UI default `JideTabbedPane.tabInsets`.
@@ -248,6 +263,30 @@ impl JideTabbedPane {
     /// Whether tabs are currently shown.
     pub fn is_tab_shown(&self) -> bool {
         self.is_show_tab_area() && !(self.is_hide_one_tab() && self.tab_count() <= 1)
+    }
+
+    /// The component in a tab that had the focus last.
+    pub fn last_focused_component(&self, tab_component: Component) -> Option<Component> {
+        self.data.last_focused.borrow().iter().find(|(t, c)| *t == tab_component && c.is_alive()).map(|l| l.1)
+    }
+    /// Shows the popup menu that lists all tabs.
+    pub fn show_tab_list_popup(&self) {
+        with_ui::<FlatJideTabbedPaneUI, _>(self.component, |ui| {
+            let g = ui.geometry(self);
+            let r = g.buttons.iter().find(|b| b.0 == AreaButton::List).map(|b| b.1);
+            ui.show_list(self, r.unwrap_or_else(|| Rectangle::new(g.view.right(), g.view.y, 0, g.view.height)));
+        });
+    }
+    pub fn is_tab_list_popup_visible(&self) -> bool {
+        self.tab_list_popup().is_some()
+    }
+    pub fn hide_tab_list_popup(&self) {
+        if let Some(p) = self.tab_list_popup() {
+            p.hide_popup();
+        }
+    }
+    fn tab_list_popup(&self) -> Option<Component> {
+        self.data.list_popup.get().filter(|p| p.is_alive() && p.is_popup_visible())
     }
 
     /// Component shown before the first tab.
@@ -352,6 +391,29 @@ impl JideTabbedPane {
             && (!self.is_show_close_button_on_selected_tab() || self.selected_tab() == Some(index))
             && self.tab(index).is_some_and(|t| t.tab_component.is_none())
     }
+}
+
+thread_local! {
+    static FOCUS_LISTENER: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Remembers the focused components of all tabbed panes.
+fn install_focus_listener() {
+    if FOCUS_LISTENER.replace(true) {
+        return;
+    }
+    focus::add_focus_listener(Rc::new(|_, new| {
+        let Some(focused) = new else { return };
+        let mut child = focused;
+        while let Some(p) = child.parent() {
+            if let Some(t) = JideTabbedPane::of(p).filter(|t| t.index_of_tab(child).is_some()) {
+                let mut l = t.data.last_focused.borrow_mut();
+                l.retain(|(t, c)| *t != child && t.is_alive() && c.is_alive());
+                l.push((child, focused));
+            }
+            child = p;
+        }
+    }));
 }
 
 /// Buttons in the tab area.
@@ -728,10 +790,18 @@ impl FlatJideTabbedPaneUI {
             let d = c.filter(|c| c.is_visible()).map(|c| c.preferred_size()).unwrap_or_default();
             if horizontal { (d.width, d.height) } else { (d.height, d.width) }
         };
-        let (lead, trail) = (edge(t.tab_leading_component()), edge(t.tab_trailing_component()));
+        let (lead, mut trail) = (edge(t.tab_leading_component()), edge(t.tab_trailing_component()));
         let total = if horizontal { b.width } else { b.height };
-        let (start, mut end) = (lead.0, (total - trail.0).max(lead.0));
         let mut lens: Vec<i32> = (0..count).map(|i| self.tab_length(t, i)).collect();
+        let sum = lens.iter().sum::<i32>() + area_start + area_end;
+        let fit = t.tab_resize_mode() == TabResizeMode::Fit;
+        // hide the trailing component
+        if t.is_hide_trailing_while_no_buttons() && !(t.is_scroll() && (t.is_show_tab_buttons() || !fit && sum > total - lead.0)) {
+            trail = (0, 0);
+        }
+        let before_buttons = t.is_layout_trailing_before_buttons();
+        let mut trail_end = total;
+        let (start, mut end) = (lead.0, (if before_buttons { total } else { total - trail.0 }).max(lead.0));
         let th = (0..count).map(|i| self.preferred_tab_size(t, i).1).max().unwrap_or(0);
 
         let mut g = Geometry::default();
@@ -747,15 +817,18 @@ impl FlatJideTabbedPaneUI {
             if t.is_show_close_button() && !t.is_show_close_button_on_tab() {
                 button(AreaButton::Close, 16, &mut end);
             }
-            let fit = t.tab_resize_mode() == TabResizeMode::Fit;
-            let sum = lens.iter().sum::<i32>() + area_start + area_end;
-            let scrolling = !fit && sum > end - start;
+            let space = end - start - if before_buttons { trail.0 } else { 0 };
+            let scrolling = !fit && sum > space;
             if t.is_show_tab_buttons() || scrolling {
                 button(AreaButton::List, 24, &mut end);
                 if !fit {
                     button(AreaButton::Forward, 16, &mut end);
                     button(AreaButton::Backward, 16, &mut end);
                 }
+            }
+            if before_buttons {
+                trail_end = end;
+                end = (end - trail.0).max(start);
             }
             g.extent = (end - start).max(0);
             if fit && sum > g.extent {
@@ -775,6 +848,7 @@ impl FlatJideTabbedPaneUI {
             }
             g.runs = vec![0];
         } else {
+            end = (total - trail.0).max(start);
             let avail = (end - start - area_start - area_end).max(0);
             (g.runs, pos) = split_runs(&lens, avail, !horizontal);
             let n = g.runs.len();
@@ -814,7 +888,7 @@ impl FlatJideTabbedPaneUI {
         g.view = rect(start, end - start, 0, band);
         g.buttons = buttons.into_iter().map(|(b, p, s)| (b, rect(p, s, area_inner, th))).collect();
         g.leading = t.tab_leading_component().map(|_| rect(0, lead.0, 0, lead.1));
-        g.trailing = t.tab_trailing_component().map(|_| rect(total - trail.0, trail.0, 0, trail.1));
+        g.trailing = t.tab_trailing_component().map(|_| rect(trail_end - trail.0, trail.0, 0, trail.1));
         g.content = match placement {
             LEFT => Rectangle::new(b.x + band, b.y, b.width - band, b.height),
             RIGHT => Rectangle::new(b.x, b.y, b.width - band, b.height),
@@ -1252,6 +1326,7 @@ impl FlatJideTabbedPaneUI {
                 }
             }));
         }
+        t.data.list_popup.set(Some(popup));
         popup.set_left_to_right_tree(c.is_left_to_right());
         popup.add_popup_menu_listener(|p, e| {
             if e == PopupMenuEvent::WillBecomeInvisible {

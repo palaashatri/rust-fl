@@ -200,6 +200,14 @@ impl JXDatePicker {
             self.component.fire(ListenerKind::Change);
         }
     }
+    /// Takes over the text of the editor. Returns `false` if it is not a valid date.
+    pub fn commit_edit(&self) -> bool {
+        self.data.editor.commit_edit()
+    }
+    /// Restores the text of the current date.
+    pub fn cancel_edit(&self) {
+        self.set_date(self.date());
+    }
     pub fn formats(&self) -> Vec<String> {
         self.data.formats.borrow().clone()
     }

@@ -105,6 +105,10 @@ impl Columns {
             item.on_action(move |i| this.set_visible(&c, i.is_selected()));
             popup.add(item);
         }
+        if self.table.client_property_bool(crate::table::HIDE_ACTIONS, false) {
+            popup.set_left_to_right_tree(self.table.is_left_to_right());
+            return popup;
+        }
         popup.add(Component::separator(HORIZONTAL));
 
         let scroll = Component::check_box_menu_item(&text("JXTable.column.horizontalScroll", "Horizontal Scroll"), self.table.prop_int("autoResizeMode") == AUTO_RESIZE_OFF);

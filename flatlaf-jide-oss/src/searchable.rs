@@ -96,6 +96,10 @@ pub struct SearchOptions {
     pub count_match: bool,
     /// Whether to hide the popup if the component loses the focus or its elements are changed.
     pub hide_popup_on_event: bool,
+    /// Whether to react to changed elements.
+    pub process_model_changes: bool,
+    /// Whether the popup of a combo box is shown while searching.
+    pub show_combo_box_popup: bool,
 }
 impl Default for SearchOptions {
     fn default() -> SearchOptions {
@@ -117,6 +121,8 @@ impl Default for SearchOptions {
             popup_timeout: 0,
             count_match: false,
             hide_popup_on_event: true,
+            process_model_changes: true,
+            show_combo_box_popup: true,
         }
     }
 }
@@ -358,7 +364,9 @@ impl Searchable {
         *self.0.text.borrow_mut() = Some(String::new());
         self.create_popup();
         self.fire(SearchableEvent::Start);
-        self.0.target.set_searching(true);
+        if self.0.options.borrow().show_combo_box_popup {
+            self.0.target.set_searching(true);
+        }
         self.set_searching_text(text);
     }
     pub fn hide_popup(&self) {
@@ -482,7 +490,7 @@ impl Searchable {
         }
     }
     fn model_changed(&self) {
-        if self.0.busy.get() {
+        if self.0.busy.get() || !self.0.options.borrow().process_model_changes {
             return;
         }
         if self.0.options.borrow().hide_popup_on_event {
@@ -794,6 +802,14 @@ impl TableSearchable {
     /// Sets the columns of the model that are searched; an empty list searches all columns.
     pub fn set_search_columns(&self, columns: &[usize]) {
         *self.columns.borrow_mut() = columns.to_vec();
+    }
+    /// Searches in one column, or in all columns.
+    pub fn set_main_column(&self, column: Option<usize>) {
+        self.set_search_columns(column.as_slice());
+    }
+    /// The column that is searched, or `None` if all columns are searched.
+    pub fn main_column(&self) -> Option<usize> {
+        self.columns.borrow().first().copied()
     }
     pub fn search_columns(&self) -> Vec<usize> {
         self.columns.borrow().clone()

@@ -373,7 +373,7 @@ impl Document {
             if u.enabled && !u.active {
                 u.undone.clear();
                 // merge typed chars into one edit
-                let merge = u.group == 0 && u.done.last().is_some_and(|l| {
+                let merge = u.group == 0 && u.last_edit.is_some() && u.done.last().is_some_and(|l| {
                     !l.style_only && removed == 0 && l.removed.is_empty() && ins.len() == 1 && ins[0] != '\n' && l.offset + l.inserted.len() == offset && l.inserted.last().is_some_and(|c| c.is_whitespace() || !ins[0].is_whitespace())
                 });
                 if merge {

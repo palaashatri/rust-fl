@@ -7,6 +7,8 @@ use std::rc::Rc;
 use flatlaf::component_type;
 use flatlaf::swing::constants::{LEADING, RIGHT};
 use flatlaf::swing::renderer::{self, value_text};
+use flatlaf::swing::table_header::RESORTS_ON_DOUBLE_CLICK;
+use flatlaf::ui::focus;
 use flatlaf::swing::table::{self, ColumnClass, RowSorter, SortOrder, TableCellState, TableModel};
 use flatlaf::{Component, Dimension, Value};
 
@@ -18,6 +20,34 @@ use crate::filters::{RowEntry, RowFilter};
 use crate::highlighter::{ComponentAdapter, Highlighter, Highlighters};
 use crate::renderer::{table_context, table_renderer, ComponentProvider};
 use crate::rollover::{self, Rollover};
+
+const AUTO_STARTS_EDIT: &str = "JTable.autoStartsEdit";
+pub(crate) const HIDE_ACTIONS: &str = "__flatlaf.swingx.hideColumnControlActions";
+
+thread_local! {
+    static FOCUS_LISTENER: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Stops editing if the focus moves from an editor to a component outside the table, but in the same window.
+fn install_focus_listener() {
+    if FOCUS_LISTENER.replace(true) {
+        return;
+    }
+    focus::add_focus_listener(Rc::new(|old, new| {
+        let (Some(old), Some(new)) = (old.filter(|c| c.is_alive()), new) else { return };
+        let mut c = Some(old);
+        while let Some(x) = c {
+            if let Some(t) = JXTable::of(x).filter(|t| t.is_table_editing()) {
+                let outside = x != new && !x.is_ancestor_of(new) && x.window() == new.window();
+                if outside && t.is_terminate_edit_on_focus_lost() && !t.stop_cell_editing() {
+                    t.cancel_cell_editing();
+                }
+                return;
+            }
+            c = x.parent();
+        }
+    }));
+}
 
 pub(crate) struct Data {
     highlighters: Highlighters,
@@ -31,6 +61,8 @@ pub(crate) struct Data {
     visible_rows: Cell<usize>,
     visible_columns: Cell<Option<usize>>,
     column_control: Cell<bool>,
+    keep_order_on_updates: Cell<bool>,
+    keep_editing_on_focus_lost: Cell<bool>,
     /// sets fields of the adapter for nodes of a tree table
     #[allow(clippy::type_complexity)]
     pub adapter_hook: RefCell<Option<Rc<dyn Fn(&mut ComponentAdapter)>>>,
@@ -60,6 +92,8 @@ impl JXTable {
                 visible_rows: Cell::new(20),
                 visible_columns: Cell::new(None),
                 column_control: Cell::new(false),
+                keep_order_on_updates: Cell::new(false),
+                keep_editing_on_focus_lost: Cell::new(false),
                 adapter_hook: RefCell::new(None),
             },
         );
@@ -101,6 +135,13 @@ impl JXTable {
             },
         );
         crate::find::install(c);
+        c.on_change(|c| {
+            // a cell was edited
+            if let Some(t) = JXTable::of(c).filter(|t| t.is_sorts_on_updates()) {
+                t.sort();
+            }
+        });
+        install_focus_listener();
         t.set_sortable(true);
         t.init_columns();
         t
@@ -198,7 +239,64 @@ impl JXTable {
         }
     }
 
+    /// Changes the order of the columns. Columns whose title is not in the list are moved to the end.
+    pub fn set_column_sequence(&self, titles: &[&str]) {
+        let mut rest = self.component.table_columns();
+        let mut columns = Vec::new();
+        for t in titles {
+            if let Some(i) = rest.iter().position(|c| renderer::value_text(&c.header_value.borrow()) == *t) {
+                columns.push(rest.remove(i));
+            }
+        }
+        columns.append(&mut rest);
+        self.component.set_table_columns(columns);
+    }
+    /// Space between columns.
+    pub fn column_margin(&self) -> i32 {
+        self.component.prop("intercellSpacing").as_dimension().map_or(0, |d| d.width)
+    }
+    pub fn set_column_margin(&self, margin: i32) {
+        let height = self.component.prop("intercellSpacing").as_dimension().map_or(0, |d| d.height);
+        self.component.set_prop("intercellSpacing", Dimension::new(margin, height));
+        self.component.revalidate();
+        self.component.repaint();
+    }
+    /// Whether the menu of the column control contains actions, e.g. to pack columns, and not only the columns.
+    pub fn is_column_control_actions_visible(&self) -> bool {
+        !self.component.client_property_bool(HIDE_ACTIONS, false)
+    }
+    pub fn set_column_control_actions_visible(&self, visible: bool) {
+        self.component.put_client_property(HIDE_ACTIONS, if visible { Value::Null } else { Value::Bool(true) });
+    }
+
     //---- sorting ----
+
+    /// Whether rows are sorted and filtered again if a cell was edited. Default is `true`.
+    pub fn is_sorts_on_updates(&self) -> bool {
+        !self.data.keep_order_on_updates.get()
+    }
+    pub fn set_sorts_on_updates(&self, v: bool) {
+        self.data.keep_order_on_updates.set(!v);
+    }
+    /// Sorts and filters the rows again, e.g. after values in the model were changed.
+    pub fn sort(&self) {
+        if let Some(s) = self.component.row_sorter() {
+            self.component.set_sort_keys(s.sort_keys());
+        }
+    }
+    /// The (visible) column by which the rows are sorted first.
+    pub fn sorted_column(&self) -> Option<usize> {
+        (0..self.component.column_count()).find(|i| self.sort_order(*i).is_some())
+    }
+    /// Whether each click of a double click on a column header changes the sort order. By default, only the first one does.
+    pub fn is_resorts_on_double_click(&self) -> bool {
+        self.component.table_header().is_some_and(|h| h.client_property_bool(RESORTS_ON_DOUBLE_CLICK, false))
+    }
+    pub fn set_resorts_on_double_click(&self, v: bool) {
+        if let Some(h) = self.component.table_header() {
+            h.put_client_property(RESORTS_ON_DOUBLE_CLICK, v);
+        }
+    }
 
     /// Whether the user can sort rows. Disabling it restores the order of the model.
     pub fn set_sortable(&self, sortable: bool) {
@@ -254,6 +352,21 @@ impl JXTable {
     }
 
     //---- cells ----
+
+    /// Whether typing starts editing of the focused cell. Default is `true`.
+    pub fn is_auto_start_edit_on_keystroke(&self) -> bool {
+        self.component.client_property_bool(AUTO_STARTS_EDIT, true)
+    }
+    pub fn set_auto_start_edit_on_keystroke(&self, v: bool) {
+        self.component.put_client_property(AUTO_STARTS_EDIT, v);
+    }
+    /// Whether editing is stopped if the focus moves out of the table. An invalid value is discarded then. Default is `true`.
+    pub fn is_terminate_edit_on_focus_lost(&self) -> bool {
+        !self.data.keep_editing_on_focus_lost.get()
+    }
+    pub fn set_terminate_edit_on_focus_lost(&self, v: bool) {
+        self.data.keep_editing_on_focus_lost.set(!v);
+    }
 
     pub fn set_editable(&self, editable: bool) {
         self.component.set_table_editable(editable);

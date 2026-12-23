@@ -69,6 +69,12 @@ impl FlatJidePainter {
         }
     }
 
+    /// Same painter, but all states have the given background.
+    pub(crate) fn with_background(&self, c: Color) -> FlatJidePainter {
+        let c = Some(c);
+        FlatJidePainter { focused_background: c, selected_background: c, selected_and_focused_background: c, panel_background: c, ..*self }
+    }
+
     /// Paints the background of a button, or of the part `rect` of a split button that has the bounds `full`.
     pub(crate) fn paint(&self, g: &mut Graphics2D, style: ButtonStyle, full: Rectangle, rect: Rectangle, state: State) {
         match style {

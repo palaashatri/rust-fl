@@ -109,7 +109,7 @@ pub use prompt::{
     add_buddy, add_buddy_gap, buddies, buddy_button, is_buddy, outer_margin, prompt, remove_all_buddies, remove_buddy, set_buddies, set_outer_margin, set_prompt, update_prompt, BuddyPosition,
     FocusBehavior, JXFormattedTextField, JXTextArea, JXTextField, Prompt,
 };
-pub use search_field::JXSearchField;
+pub use search_field::{JXSearchField, LayoutStyle, SearchMode};
 pub use separator::{JXColorSelectionButton, JXRadioGroup, JXTitledSeparator};
 pub use status_bar::{Constraint, JXStatusBar};
 pub use table::JXTable;

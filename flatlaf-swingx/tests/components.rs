@@ -8,8 +8,10 @@ use flatlaf::graphics::Image;
 use flatlaf::laf::themes::FlatLightLaf;
 use flatlaf::swing::constants::{CENTER, LEADING, LEFT, RIGHT, TRAILING, VERTICAL};
 use flatlaf::swing::layout::BorderLayout;
+use flatlaf::swing::window;
 use flatlaf::ui::border::FlatEmptyBorder;
-use flatlaf::{Color, Component, Dimension, Insets, Rectangle};
+use flatlaf::ui::event::{Event, KeyEvent, KeyEventKind, MouseButton, MouseEvent, MouseEventKind};
+use flatlaf::{Color, Component, Dimension, Insets, Rectangle, Value};
 use flatlaf_swingx::painter::{MattePainter, Painter};
 use flatlaf_swingx::*;
 
@@ -1151,4 +1153,193 @@ fn editor_pane_paragraphs() {
     p.set_text("<h1>Heading 1</h1><h2>Heading 2</h2><p>Text with <b>bold</b>, <i>italic</i> and <a href='x'>link</a>.</p><ul><li>item</li><li>item with a long text that is wrapped at the end of the line<ol><li>one</li><li>two</li></ol></li></ul><hr><pre>mono\n  spaced</pre><p align=center>center</p>");
     p.component().set_caret_visible(false);
     shot("editor", &image(p.component(), 330, 360));
+}
+
+#[test]
+fn search_field_options() {
+    use flatlaf_swingx::search::RecentSearches;
+    use flatlaf_swingx::{LayoutStyle, SearchMode};
+    setup();
+    let f = JXSearchField::new("Search");
+    let c = f.component();
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.add_to(c, "Center");
+    let w = window::frame("Test");
+    window::set_content_pane(w, p);
+    w.set_size(300, 60);
+    window::show(w);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let l = log.clone();
+    f.on_search(move |s| l.borrow_mut().push(s.to_string()));
+    // find, clear and popup button; the x location is compared with the center
+    let buttons = || {
+        w.validate();
+        [f.find_button(), f.cancel_button(), f.popup_button()].map(|b| {
+            if !b.is_visible() || !b.parent().unwrap().is_visible() {
+                "-"
+            } else if b.location_in_root().x < 150 {
+                "left"
+            } else {
+                "right"
+            }
+        })
+    };
+    // same as in Java
+    assert_eq!(buttons(), ["left", "-", "-"]);
+    c.set_text("abc");
+    assert_eq!(buttons(), ["left", "right", "-"]);
+    f.set_layout_style(LayoutStyle::Vista);
+    assert_eq!(buttons(), ["-", "right", "-"]);
+    f.set_search_mode(SearchMode::Regular);
+    assert_eq!(buttons(), ["right", "-", "-"]);
+    f.set_layout_style(LayoutStyle::Mac);
+    let menu = Component::new_popup_menu();
+    f.set_find_popup_menu(Some(menu));
+    assert_eq!(buttons(), ["-", "right", "left"]);
+    f.set_use_separate_popup_button(true);
+    c.set_text("");
+    assert_eq!(buttons(), ["left", "-", "right"]);
+    f.set_layout_style(LayoutStyle::Vista);
+    assert_eq!(buttons(), ["right", "-", "right"]);
+    assert!(f.find_button().location_in_root().x < f.popup_button().location_in_root().x);
+    f.set_find_popup_menu(None);
+    f.set_use_separate_popup_button(false);
+    f.set_layout_style(LayoutStyle::Mac);
+
+    // regular mode searches only on request
+    assert!(log.borrow().is_empty());
+    c.set_text("one");
+    f.find_button().do_click();
+    assert!(log.borrow().is_empty() && c.has_focus());
+    f.find_button().do_click();
+    assert_eq!(log.take(), ["one"]);
+    f.cancel_button().do_click();
+    assert!(c.text().is_empty() && log.borrow().is_empty());
+    c.set_enabled(false);
+    assert!(!f.find_button().is_enabled() && !f.cancel_button().is_enabled());
+    c.set_enabled(true);
+    c.set_editable(false);
+    assert!(f.find_button().is_enabled() && !f.cancel_button().is_enabled());
+    c.set_editable(true);
+
+    // recent searches in a file
+    let file = std::env::temp_dir().join(format!("flatlaf-recent-{}", std::process::id())).join("searches.txt");
+    f.set_recent_searches_store(Some(Rc::new(RecentSearches::with_file(&file))));
+    assert_eq!(buttons(), ["-", "-", "left"]);
+    f.set_find_popup_menu(None);
+    for s in ["one", "two"] {
+        c.set_text(s);
+        assert!(flatlaf::swing::input::key_event(w, &KeyEvent { kind: KeyEventKind::Pressed, key: "ENTER".into(), ch: None, modifiers: 0, consumed: false }));
+    }
+    assert_eq!(f.recent_searches().unwrap(), ["two", "one"]);
+    assert_eq!(RecentSearches::with_file(&file).texts(), ["two", "one"]);
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn month_view_options() {
+    setup();
+    let day = |m, d| NaiveDate::from_ymd_opt(2024, m, d).unwrap();
+    let m = JXMonthView::new();
+    m.set_first_displayed_day(day(3, 1));
+    let size = m.preferred_size();
+    m.set_flagged_dates([day(3, 1)]);
+    m.add_flagged_dates([day(3, 4)]);
+    assert_eq!(m.flagged_dates().len(), 2);
+    m.remove_flagged_dates([day(3, 1)]);
+    assert_eq!(m.flagged_dates().into_iter().collect::<Vec<_>>(), [day(3, 4)]);
+
+    assert_eq!(m.days_of_the_week(), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    m.set_days_of_the_week(Some(["long name", "b", "c", "d", "e", "f", "g"]));
+    assert!(m.preferred_size().width > size.width);
+    m.set_days_of_the_week(None);
+    assert_eq!(m.preferred_size(), size);
+
+    // the title is a link
+    let zoomed = Rc::new(Cell::new(0));
+    let z = zoomed.clone();
+    m.on_zoom(move |_| z.set(z.get() + 1));
+    m.set_traversable(true);
+    let size = m.preferred_size();
+    m.set_size(size.width, size.height);
+    let click = |x, y| {
+        let e = MouseEvent { kind: MouseEventKind::Pressed, x, y, window_x: x, window_y: y, button: MouseButton::Left, modifiers: 0, click_count: 1, popup_trigger: false };
+        flatlaf::ui::dispatch_event(m.component(), &Event::Mouse(e));
+    };
+    click(size.width / 2, 14);
+    assert_eq!(zoomed.get(), 0);
+    m.set_zoomable(true);
+    assert_eq!(m.preferred_size(), size);
+    click(size.width / 2, 14);
+    assert_eq!(zoomed.get(), 1);
+}
+
+#[test]
+fn table_options() {
+    use flatlaf::swing::table::{DefaultTableModel, SortOrder};
+    setup();
+    let rows = [["b", "1", "x"], ["a", "2", "y"]].iter().map(|r| r.map(Value::str).to_vec()).collect();
+    let t = JXTable::new(Rc::new(DefaultTableModel::new(&["A", "B", "C"], rows)));
+    let c = t.component();
+    let text = |r, col| t.string_at(r, col);
+    // same as in Java
+    assert_eq!(t.sorted_column(), None);
+    t.set_sort_order(0, SortOrder::Ascending);
+    assert_eq!((t.sorted_column(), text(0, 0).as_str()), (Some(0), "a"));
+    c.set_cell_value(Value::str("z"), 0, 0);
+    assert_eq!(text(0, 0), "b");
+    t.set_sorts_on_updates(false);
+    c.set_cell_value(Value::str("a"), 1, 0);
+    assert_eq!((text(0, 0), text(1, 0)), ("b".into(), "a".into()));
+    t.sort();
+    assert_eq!(text(0, 0), "a");
+    t.set_column_sequence(&["C", "A"]);
+    assert_eq!(c.table_columns().iter().map(|c| c.model_index).collect::<Vec<_>>(), [2, 0, 1]);
+    assert_eq!(t.column_margin(), 0);
+    t.set_column_margin(9);
+    assert_eq!(t.column_margin(), 9);
+
+    // editing stops if the focus moves to another component
+    let field = Component::text_field("", 5);
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.add_to(Component::scroll_pane(c), "Center");
+    p.add_to(field, "South");
+    let w = window::frame("Test");
+    window::set_content_pane(w, p);
+    w.set_size(300, 200);
+    window::show(w);
+    for terminate in [true, false] {
+        t.set_terminate_edit_on_focus_lost(terminate);
+        c.request_focus();
+        assert!(c.edit_cell_at(0, 2));
+        let e = c.table_editor_component().unwrap();
+        e.request_focus();
+        e.set_text(if terminate { "new" } else { "no" });
+        field.request_focus();
+        assert_eq!((c.is_table_editing(), text(0, 2).as_str()), (!terminate, "new"));
+    }
+}
+
+#[test]
+fn tree_utilities() {
+    use flatlaf::swing::tree::{DefaultTreeModel, TreeModel};
+    use flatlaf_swingx::utilities::{set_tree_enabled, tree_nodes, TreeOrder};
+    let m = DefaultTreeModel::new("r");
+    for s in ["a", "b"] {
+        let n = m.add(0, s);
+        m.add(n, format!("{s}1"));
+        m.add(n, format!("{s}2"));
+    }
+    let names = |from, o| tree_nodes(&m, from, o).into_iter().map(|n| flatlaf::swing::renderer::value_text(&m.value(n))).collect::<Vec<_>>().join(" ");
+    // same as in Java
+    assert_eq!(names(None, TreeOrder::Preorder), "r a a1 a2 b b1 b2");
+    assert_eq!(names(None, TreeOrder::BreadthFirst), "r a b a1 a2 b1 b2");
+    assert_eq!(names(None, TreeOrder::Postorder), "a1 a2 a b1 b2 b r");
+    assert_eq!(names(m.child(0, 1), TreeOrder::Preorder), "b b1 b2");
+
+    let p = Component::panel(BorderLayout::new(0, 0));
+    let b = Component::button("x");
+    p.add_to(b, "Center");
+    set_tree_enabled(p, false);
+    assert!(!p.is_enabled() && !b.is_enabled());
 }

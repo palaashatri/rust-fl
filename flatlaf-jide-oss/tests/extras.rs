@@ -433,3 +433,214 @@ fn tab_options() {
     press(&t);
     assert_eq!(t.selected_tab(), Some(3));
 }
+
+#[test]
+fn tab_focus_and_buttons() {
+    setup();
+    let t = JideTabbedPane::new();
+    let mut fields = Vec::new();
+    for i in 0..3 {
+        let p = Component::panel(FlowLayout::new(FlowAlign::Leading, 5, 5));
+        for _ in 0..2 {
+            let f = Component::text_field("", 5);
+            p.add(f);
+            fields.push(f);
+        }
+        t.add_tab(&format!("Tab {i}"), p);
+    }
+    let out = Component::button("out");
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.add_to(t.component(), "Center");
+    p.add_to(out, "South");
+    let w = show(p, 400, 200);
+    let page = |i| t.tab_component(i).unwrap();
+
+    // same as in Java: the first component of a tab gets the focus, also if another one had it before
+    fields[1].request_focus();
+    t.set_selected_tab(Some(1));
+    assert_eq!(focus::focus_owner(), Some(fields[2]));
+    fields[3].request_focus();
+    t.set_selected_tab(Some(0));
+    assert_eq!(focus::focus_owner(), Some(fields[0]));
+    assert_eq!((t.last_focused_component(page(1)), t.last_focused_component(page(0))), (Some(fields[3]), Some(fields[0])));
+    assert_eq!(t.last_focused_component(page(2)), None);
+    out.request_focus();
+    t.set_selected_tab(Some(1));
+    assert_eq!(focus::focus_owner(), Some(out));
+
+    // events and selection
+    let changes = Rc::new(Cell::new(0));
+    let n = changes.clone();
+    t.on_change(move |_| n.set(n.get() + 1));
+    t.set_tab_change_events_enabled(false);
+    t.set_selected_tab(Some(0));
+    assert_eq!((changes.get(), t.selected_tab()), (0, Some(0)));
+    t.set_tab_change_events_enabled(true);
+    t.set_tab_selection_locked(true);
+    t.set_selected_tab(Some(2));
+    assert_eq!((changes.get(), t.selected_tab()), (0, Some(0)));
+    t.set_tab_selection_locked(false);
+    t.set_selected_tab(Some(2));
+    assert_eq!((changes.get(), t.selected_tab()), (1, Some(2)));
+
+    // trailing component; its left and right side
+    let trail = Component::label("Trailing");
+    t.set_tab_trailing_component(Some(trail));
+    let x = || {
+        w.validate();
+        let r = trail.bounds();
+        (r.width > 0).then_some((r.x, r.x + r.width))
+    };
+    let width = t.width();
+    assert_eq!(x().unwrap().1, width);
+    t.set_hide_trailing_while_no_buttons(true);
+    assert_eq!(x(), None);
+    t.set_show_tab_buttons(true);
+    assert_eq!(x().unwrap().1, width);
+    // two buttons for scrolling and one for the list
+    t.set_layout_trailing_before_buttons(true);
+    assert_eq!(x().unwrap().1, width - 16 - 16 - 24);
+    t.set_hide_trailing_while_no_buttons(false);
+    t.set_show_tab_buttons(false);
+    assert_eq!(x().unwrap().1, width);
+
+    assert!(!t.is_tab_list_popup_visible());
+    t.show_tab_list_popup();
+    assert!(t.is_tab_list_popup_visible());
+    t.hide_tab_list_popup();
+    assert!(!t.is_tab_list_popup_visible());
+}
+
+#[test]
+fn popup_options() {
+    setup();
+    let owner = Component::button("owner");
+    let p = Component::panel(FlowLayout::new(FlowAlign::Trailing, 0, 0));
+    p.add(owner);
+    show(p, 300, 200);
+    owner.request_focus();
+    let popup = JidePopup::new();
+    let field = Component::text_field("", 5);
+    popup.content_pane().add(field);
+    popup.set_default_focus_component(Some(field));
+    popup.set_preferred_popup_size(Some(flatlaf::Dimension::new(150, 90)));
+    popup.show_popup(owner);
+    let b = popup.popup_bounds().unwrap();
+    assert_eq!((b.width, b.height), (150, 90));
+    popup.set_preferred_popup_size(None);
+    popup.pack_popup();
+    assert_eq!(popup.popup_bounds().unwrap().width, popup.component().preferred_size().width);
+    popup.hide_popup();
+    assert_eq!(focus::focus_owner(), Some(owner));
+
+    popup.set_return_focus_to_owner(false);
+    popup.show_popup(owner);
+    popup.hide_popup();
+    assert_ne!(focus::focus_owner(), Some(owner));
+
+    popup.set_ensure_in_one_screen(false);
+    popup.show_popup_at(owner, 5000, 5000);
+    assert!(popup.popup_bounds().unwrap().x >= 5000);
+    popup.hide_popup();
+
+    popup.add_excluded_component(owner);
+    assert!(popup.is_excluded_component(owner));
+    popup.remove_all_excluded_components();
+    assert!(!popup.is_excluded_component(owner));
+}
+
+/// Whether a component contains pixels with a color.
+fn contains(c: Component, rgb: u32) -> bool {
+    let d = c.preferred_size();
+    c.set_size(d.width, d.height);
+    let i = Image::paint(d.width as u32, d.height as u32, |g| {
+        g.set_color(Color::WHITE);
+        g.fill_rect(0, 0, d.width, d.height);
+        c.paint(g);
+    });
+    pixels(&i.unwrap()).contains(&(0xff000000 | rgb))
+}
+
+#[test]
+fn label_and_button_colors() {
+    // same as in Java
+    setup();
+    let l = StyledLabel::new("abc def ghi");
+    l.add_style_range(StyleRange::new(0, 3).color(Color::RED).background(Color::GREEN).line_color(Color::BLUE).style(StyleRange::UNDERLINED));
+    let has = |c: Component| [0xff0000, 0xff00, 0xff].map(|rgb| contains(c, rgb));
+    assert_eq!(has(l.component()), [true; 3]);
+    l.set_ignore_color_settings(true);
+    assert_eq!(has(l.component()), [false, true, false]);
+
+    for (style, own) in [(ButtonStyle::Toolbar, true), (ButtonStyle::Toolbox, true), (ButtonStyle::Flat, false), (ButtonStyle::Hyperlink, false)] {
+        let b = JideButton::new("text");
+        b.set_button_style(style);
+        b.set_background_of_state(ButtonState::Default, Some(Color::RED));
+        b.set_foreground_of_state(ButtonState::Default, Some(Color::BLUE));
+        assert_eq!(has(b.component()), [false, false, true], "{style:?}");
+        b.set_background_of_state(ButtonState::Rollover, Some(Color::GREEN));
+        assert_eq!(b.background_of_state(ButtonState::Rollover), Some(Color::GREEN));
+        b.set_rollover(true);
+        assert_eq!(contains(b.component(), 0xff00), own, "{style:?}");
+    }
+
+    let b = JideButton::new("link");
+    b.set_foreground(Some(Color::BLUE));
+    b.set_button_style(ButtonStyle::Hyperlink);
+    let count = |b: &JideButton| {
+        let d = b.preferred_size();
+        b.set_size(d.width, d.height);
+        let i = Image::paint(d.width as u32, d.height as u32, |g| b.component().paint(g)).unwrap();
+        pixels(&i).chunks(d.width as usize).map(|r| r.iter().filter(|p| **p == 0xff0000ff).count()).max().unwrap()
+    };
+    let plain = count(&b);
+    b.set_always_show_hyperlink(true);
+    assert!(count(&b) > 2 * plain, "{plain}");
+}
+
+#[test]
+fn component_utilities() {
+    use flatlaf_jide_oss::ui_utils::*;
+    setup();
+    // same as in Java
+    let index = |s, c| find_displayed_mnemonic_index(s, c);
+    assert_eq!([index("Save As", 'S'), index("save as", 'A'), index("xyz", 'Q'), index("aBcb", 'b')], [Some(0), Some(1), None, Some(1)]);
+
+    let field = Component::text_field("abc", 5);
+    let inner = Overlayable::new(field);
+    let outer = Overlayable::new(inner.component());
+    let all: Vec<_> = Overlayable::all_containing(field).iter().map(|o| o.component()).collect();
+    assert_eq!(all, [inner.component(), outer.component()]);
+
+    let b = Component::button("b");
+    let p = Component::panel(BorderLayout::new(0, 0));
+    p.add_to(outer.component(), "Center");
+    p.add_to(b, "South");
+    show(p, 200, 100);
+    b.request_focus();
+    assert!(!is_ancestor_of_focus_owner(outer.component()));
+    assert!(composite_request_focus(outer.component()));
+    assert_eq!(focus::focus_owner(), Some(field));
+    assert!(is_ancestor_of_focus_owner(outer.component()) && !composite_request_focus(Component::label("")));
+    set_request_focus_enabled_recursively(p, false);
+    assert!(!b.client_property_bool("requestFocusEnabled", true));
+
+    let rows = (0..100).map(|i| vec![flatlaf::Value::Int(i)]).collect();
+    let t = Component::table(Rc::new(flatlaf::swing::table::DefaultTableModel::new(&["A"], rows)));
+    let sp = Component::scroll_pane(t);
+    show(sp, 200, 100);
+    ensure_row_visible(t, 50);
+    let (v, r) = (flatlaf::swing::scroll::visible_rect(t), flatlaf::swing::table::cell_rect(t, 50, 0, true));
+    assert!(v.y > 0 && v.y <= r.y && r.bottom() <= v.bottom());
+
+    // edits are undone separately
+    let f = Component::text_field("", 5);
+    let u = DelayUndoManager::install(f);
+    f.replace_selection("a");
+    u.edit_separately(|| f.replace_selection("b"));
+    f.replace_selection("c");
+    u.undo();
+    assert_eq!(f.text(), "ab");
+    u.undo();
+    assert_eq!(f.text(), "a");
+}

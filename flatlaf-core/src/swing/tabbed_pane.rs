@@ -81,6 +81,8 @@ pub type TabCloseCallback = Rc<dyn Fn(Component, usize)>;
 struct TabModel {
     tabs: RefCell<Vec<Tab>>,
     selected: Cell<Option<usize>>,
+    selection_locked: Cell<bool>,
+    events_disabled: Cell<bool>,
 }
 
 pub(crate) fn init(c: Component) {
@@ -213,11 +215,25 @@ impl Component {
         let m = model(self);
         let index = index.filter(|i| *i < m.tabs.borrow().len());
         let old = m.selected.get();
-        if old == index {
+        if old == index || m.selection_locked.get() {
             return;
         }
         m.selected.set(index);
         self.selection_changed(old.and_then(|i| self.tab_component(i)));
+    }
+    /// While locked, [`set_selected_tab`](Self::set_selected_tab) does nothing.
+    pub fn set_tab_selection_locked(self, locked: bool) {
+        model(self).selection_locked.set(locked);
+    }
+    pub fn is_tab_selection_locked(self) -> bool {
+        model(self).selection_locked.get()
+    }
+    /// Whether listeners are invoked if another tab is selected. Default is `true`.
+    pub fn set_tab_change_events_enabled(self, enabled: bool) {
+        model(self).events_disabled.set(!enabled);
+    }
+    pub fn is_tab_change_events_enabled(self) -> bool {
+        !model(self).events_disabled.get()
     }
     pub fn selected_component(self) -> Option<Component> {
         self.selected_tab().and_then(|i| self.tab_component(i))
@@ -246,7 +262,9 @@ impl Component {
         self.revalidate();
         self.repaint();
         self.fire_property_change("selectedIndex", &Value::Null, &Value::Int(self.selected_tab().map_or(-1, |i| i as i32)));
-        self.fire(ListenerKind::Change);
+        if self.is_tab_change_events_enabled() {
+            self.fire(ListenerKind::Change);
+        }
     }
 
     fn update_tab(self, index: usize, f: impl FnOnce(&mut Tab)) {

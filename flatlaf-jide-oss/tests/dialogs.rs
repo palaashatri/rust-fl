@@ -680,6 +680,8 @@ fn dialog_size() {
     };
     let d = MultiplePageDialog::new(None, "Options", false, PageStyle::List, pages());
     let w = d.dialog().component();
+    let buttons = [button_names::OK, button_names::CANCEL, button_names::APPLY].map(|n| d.button(n).map(|b| b.text()));
+    assert_eq!(buttons, ["OK", "Cancel", "Apply"].map(|s| Some(s.to_string())));
     d.show();
     assert_eq!(w.size(), w.preferred_size());
     // same as in Java
