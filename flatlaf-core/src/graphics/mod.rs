@@ -34,6 +34,8 @@ pub enum Paint {
     RadialGradient { x: f32, y: f32, radius: f32, fractions: Vec<f32>, colors: Vec<Color> },
     /// Repeated image (like `java.awt.TexturePaint`). One tile starts at `(x,y)`.
     Texture { image: Image, x: f32, y: f32, width: f32, height: f32 },
+    /// A gradient that is repeated or reflected outside of its bounds (`CycleMethod`).
+    Cyclic { gradient: Box<Paint>, reflect: bool },
 }
 
 impl Paint {
@@ -255,6 +257,11 @@ impl<'a> Graphics2D<'a> {
             Paint::Gradient { color1, .. } => *color1,
             Paint::LinearGradient { colors, .. } | Paint::RadialGradient { colors, .. } => colors.first().copied().unwrap_or(Color::BLACK),
             Paint::Texture { image, .. } => image.pixel(0, 0).unwrap_or(Color::BLACK),
+            Paint::Cyclic { gradient, .. } => match &**gradient {
+                Paint::Gradient { color1, .. } => *color1,
+                Paint::LinearGradient { colors, .. } | Paint::RadialGradient { colors, .. } => colors.first().copied().unwrap_or(Color::BLACK),
+                _ => Color::BLACK,
+            },
         }
     }
     pub fn set_paint(&mut self, p: Paint) {
@@ -482,7 +489,13 @@ impl<'a> Graphics2D<'a> {
     /// Converts the paint, which must not be borrowed from `self` because the image is changed while painting.
     fn skia_paint<'p>(&self, paint: &'p Paint) -> tiny_skia::Paint<'p> {
         let alpha = self.state.alpha;
+        let (paint, spread) = match paint {
+            Paint::Cyclic { gradient, reflect: true } => (&**gradient, tiny_skia::SpreadMode::Reflect),
+            Paint::Cyclic { gradient, reflect: false } => (&**gradient, tiny_skia::SpreadMode::Repeat),
+            p => (p, tiny_skia::SpreadMode::Pad),
+        };
         let shader = match paint {
+            Paint::Cyclic { gradient, .. } => return self.skia_paint(gradient),
             Paint::Color(c) => tiny_skia::Shader::SolidColor(apply_alpha(*c, alpha).to_skia()),
             Paint::Gradient { x1, y1, color1, x2, y2, color2 } => {
                 let stops = vec![
@@ -493,7 +506,7 @@ impl<'a> Graphics2D<'a> {
                     tiny_skia::Point::from_xy(*x1, *y1),
                     tiny_skia::Point::from_xy(*x2, *y2),
                     stops,
-                    tiny_skia::SpreadMode::Pad,
+                    spread,
                     Transform::identity(),
                 )
                 .unwrap_or(tiny_skia::Shader::SolidColor(apply_alpha(*color1, alpha).to_skia()))
@@ -508,7 +521,7 @@ impl<'a> Graphics2D<'a> {
                     tiny_skia::Point::from_xy(*x1, *y1),
                     tiny_skia::Point::from_xy(*x2, *y2),
                     stops,
-                    tiny_skia::SpreadMode::Pad,
+                    spread,
                     Transform::identity(),
                 )
                 .unwrap_or(tiny_skia::Shader::SolidColor(apply_alpha(colors.first().copied().unwrap_or(Color::BLACK), alpha).to_skia()))
@@ -516,7 +529,7 @@ impl<'a> Graphics2D<'a> {
             Paint::RadialGradient { x, y, radius, fractions, colors } => {
                 let stops = fractions.iter().zip(colors.iter()).map(|(f, c)| tiny_skia::GradientStop::new(*f, apply_alpha(*c, alpha).to_skia())).collect();
                 let center = tiny_skia::Point::from_xy(*x, *y);
-                tiny_skia::RadialGradient::new(center, 0.0, center, *radius, stops, tiny_skia::SpreadMode::Pad, Transform::identity())
+                tiny_skia::RadialGradient::new(center, 0.0, center, *radius, stops, spread, Transform::identity())
                     .unwrap_or(tiny_skia::Shader::SolidColor(apply_alpha(colors.last().copied().unwrap_or(Color::BLACK), alpha).to_skia()))
             }
             Paint::Texture { image, x, y, width, height } => {

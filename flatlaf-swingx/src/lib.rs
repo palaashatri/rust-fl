@@ -30,6 +30,7 @@ pub mod filters;
 mod find;
 pub mod geom;
 mod header;
+pub mod graph;
 pub mod highlighter;
 mod hyperlink;
 pub mod icons;
@@ -39,6 +40,9 @@ mod link;
 mod list;
 mod month_view;
 mod multi_split;
+pub mod image_view;
+pub mod multi_thumb;
+pub mod gradient;
 pub mod paint_utils;
 mod paintable;
 pub mod painter;
@@ -77,6 +81,10 @@ pub use layout::{HorizontalLayout, StackLayout, VerticalLayout, WrapLayout};
 pub use link::{HyperlinkAction, LinkModel};
 pub use list::JXList;
 pub use month_view::{FlatMonthViewUI, FlatMonthViewUIStyle, JXMonthView, SelectionMode};
+pub use gradient::{gradient_to_string, CycleMethod, GradientParts, GradientPreviewPanel, JXGradientChooser};
+pub use multi_thumb::{JXMultiThumbSlider, MultiThumbModel, Thumb, ThumbDataEvent, ThumbEvent};
+pub use graph::{GraphView, JXGraph};
+pub use image_view::JXImageView;
 pub use multi_split::{default_model, DividerPainter, JXMultiSplitPane, MinimumSizeMode, MultiSplitLayout, NodeKind, SplitNode};
 pub use paintable::{
     background_painter, foreground_painter, is_paint_border_insets, set_background_painter, set_foreground_painter, set_paint_border_insets, JXButton, JXLabel, JXPanel, ScrollableSizeHint, TextAlignment,

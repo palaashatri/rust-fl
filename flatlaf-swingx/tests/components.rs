@@ -429,3 +429,253 @@ fn multi_split_pane() {
     mouse(MouseEventKind::Pressed, 100, 100);
     assert!(p.active_divider().is_none());
 }
+
+/// Writes an image into the directory `SHOTS`, for looking at it.
+fn shot(name: &str, i: &Image) {
+    if let Ok(d) = std::env::var("SHOTS") {
+        std::fs::write(format!("{d}/{name}.png"), i.encode_png().unwrap()).unwrap();
+    }
+}
+
+fn mouse(c: Component, kind: flatlaf::ui::event::MouseEventKind, x: i32, y: i32) {
+    use flatlaf::ui::event::*;
+    let e = MouseEvent { kind, x, y, window_x: x, window_y: y, button: MouseButton::Left, modifiers: 0, click_count: 1, popup_trigger: false };
+    flatlaf::ui::dispatch_event(c, &Event::Mouse(e));
+}
+
+#[test]
+fn graph() {
+    use flatlaf::ui::event::{Event, MouseEventKind::*, MouseWheelEvent};
+    setup();
+    let g = JXGraph::new();
+    assert_eq!(g.preferred_size(), Dimension::new(400, 400));
+    let id = g.add_plot(Color::rgb(255, 0, 0), |x| (x * 6.0).sin());
+    let i = image(g.component(), 400, 400);
+    shot("graph", &i);
+    for (x, y, c) in [(3, 0, 0xb6b6b6), (10, 3, 0xdcdcdc), (40, 3, 0xb6b6b6), (3, 120, 0xb6b6b6), (3, 200, 0), (200, 3, 0), (160, 197, 0), (197, 160, 0), (3, 3, 0xffffff)] {
+        assert_pixel(&i, x, y, c, "graph");
+    }
+    let red = |i: &Image| (0..160000).filter(|n| i.pixel(n % 400, n / 400).is_some_and(|c| c.red() > 200 && c.green() < 80)).count();
+    assert!(red(&i) > 300);
+    g.remove_plot(id);
+    assert_eq!(red(&image(g.component(), 400, 400)), 0);
+
+    let near = |a: GraphView, b: (f64, f64, f64, f64)| {
+        for (a, b) in [(a.x, b.0), (a.y, b.1), (a.width, b.2), (a.height, b.3)] {
+            assert!((a - b).abs() < 1e-6, "{a} {b}");
+        }
+    };
+    g.set_size(400, 400);
+    let c = g.component();
+    mouse(c, Pressed, 100, 100);
+    mouse(c, Dragged, 140, 100);
+    near(g.view(), (-1.2, -1.0, 2.0, 2.0));
+    mouse(c, Dragged, 140, 120);
+    mouse(c, Released, 140, 120);
+    near(g.view(), (-1.2, -0.9, 2.0, 2.0));
+    let wheel = |d: f64| flatlaf::ui::dispatch_event(c, &Event::Wheel(MouseWheelEvent { x: 100, y: 300, modifiers: 0, delta_x: 0.0, delta_y: d, precise: false }));
+    wheel(1.0);
+    near(g.view(), (-1.3, -1.0, 2.2, 2.2));
+    assert!((g.major().0 - 0.22).abs() < 1e-9);
+    wheel(-1.0);
+    wheel(-1.0);
+    near(g.view(), (-1.109090909, -0.809090909, 1.818181818, 1.818181818));
+    g.reset_view();
+    near(g.view(), (-1.0, -1.0, 2.0, 2.0));
+    assert_eq!((g.x_to_pixel(0.5), g.y_to_pixel(0.5), g.pixel_to_x(300.0), g.pixel_to_y(100.0)), (300.0, 100.0, 0.5, 0.5));
+    assert_eq!(JXGraph::with_view(GraphView::new(0.0, 0.0, 10.0, 4.0)).origin(), (5.0, 2.0));
+    // functions with gaps, and a view without size
+    g.add_plot(Color::rgb(0, 0, 255), |x| 1.0 / x);
+    g.add_plot(Color::rgb(0, 0, 255), f64::sqrt);
+    image(c, 100, 100);
+    g.set_view(GraphView::new(0.0, 0.0, 0.0, 1.0));
+    image(c, 100, 100);
+}
+
+#[test]
+fn image_view() {
+    use flatlaf::ui::event::MouseEventKind::*;
+    setup();
+    let v = JXImageView::new();
+    let c = v.component();
+    let (r, b) = (0xffff0000, 0xff0000ff);
+    let img = Image::from_argb(2, 3, &[r, b, b, b, b, b]).unwrap();
+    assert_pixel(&image(c, 100, 100), 3, 3, 0xfafafa, "checker");
+    v.set_image(Some(img.clone()));
+    v.zoom_in();
+    v.zoom_in();
+    v.set_scale(10.0);
+    let i = image(c, 100, 100);
+    assert_pixel(&i, 43, 38, 0xff0000, "image");
+    assert_pixel(&i, 57, 60, 0x0000ff, "image");
+    assert_pixel(&i, 39, 50, 0xffffff, "image");
+    v.rotate_clockwise_action().perform();
+    assert_eq!(v.image().unwrap().to_argb(), [b, b, r, b, b, b]);
+    v.rotate(false);
+    assert_eq!(v.image().unwrap().to_argb(), img.to_argb());
+    v.rotate(false);
+    assert_eq!(v.image().unwrap().to_argb(), [b, b, b, r, b, b]);
+
+    c.set_size(100, 100);
+    mouse(c, Pressed, 10, 10);
+    mouse(c, Dragged, 15, 7);
+    mouse(c, Released, 15, 7);
+    assert_eq!(v.image_location(), Some((55.0, 47.0)));
+    v.set_editable(false);
+    mouse(c, Pressed, 10, 10);
+    mouse(c, Dragged, 15, 7);
+    assert_eq!(v.image_location(), Some((55.0, 47.0)));
+
+    let f = std::env::temp_dir().join(format!("flatlaf-image-view-{}.png", std::process::id()));
+    v.save(&f).unwrap();
+    let v2 = JXImageView::new();
+    v2.set_image_file(&f).unwrap();
+    assert_eq!((v2.image().unwrap().to_argb(), v2.scale(), v2.export_name()), (vec![b, b, b, r, b, b], 1.0, f.file_stem().unwrap().to_string_lossy().into_owned()));
+    std::fs::remove_file(&f).unwrap();
+    assert!(v2.set_image_file(&f).is_err());
+    let names: Vec<_> = [v.open_action(), v.save_action(), v.rotate_clockwise_action(), v.rotate_counter_clockwise_action(), v.zoom_in_action(), v.zoom_out_action()].iter().map(|a| a.name()).collect();
+    assert_eq!(names, ["Open", "Save", "Rotate Clockwise", "Rotate CounterClockwise", "Zoom In", "Zoom Out"]);
+}
+
+#[test]
+fn multi_thumb_model() {
+    let m = MultiThumbModel::new();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let l = log.clone();
+    m.on_change(move |e| l.borrow_mut().push(e));
+    assert_eq!([m.add(0.5, "a"), m.add(0.1, "b"), m.add(0.3, "c")], [0, 1, 2]);
+    m.insert(0.9, "d", 1);
+    m.set_position(0, 0.7);
+    m.set_value(0, "x");
+    m.remove(0);
+    use ThumbDataEvent::*;
+    assert_eq!(log.take(), [Added(0), Added(1), Added(2), Added(1), PositionChanged(0), ValueChanged(0), Removed(0)]);
+    assert_eq!(m.sorted_thumbs().iter().map(|t| t.value).collect::<Vec<_>>(), ["b", "c", "d"]);
+}
+
+#[test]
+fn multi_thumb_slider() {
+    use flatlaf::ui::event::MouseEventKind::*;
+    setup();
+    let s = JXMultiThumbSlider::<i32>::new();
+    assert_eq!(s.preferred_size(), Dimension::new(60, 16));
+    s.model().add(0.2, 1);
+    s.model().add(0.8, 2);
+    s.set_size(300, 40);
+    assert_eq!([0, 1].map(|i| s.thumb_bounds(i).unwrap()), [Rectangle::new(58, 0, 10, 10), Rectangle::new(232, 0, 10, 10)]);
+    s.set_size(200, 40);
+    let log = Rc::new(RefCell::new(String::new()));
+    let l = log.clone();
+    s.on_thumb_event(move |e| *l.borrow_mut() += &format!("{e:?} "));
+    let c = s.component();
+    mouse(c, Pressed, 42, 5);
+    mouse(c, Dragged, 102, 5);
+    assert_eq!(s.thumb_bounds(0), Some(Rectangle::new(97, 0, 10, 10)));
+    mouse(c, Dragged, 400, 5);
+    mouse(c, Released, 400, 5);
+    mouse(c, Pressed, 100, 20);
+    mouse(c, Dragged, 120, 20);
+    assert_eq!(
+        log.take(),
+        "Selected(Some(0)) Pressed { x: 42, y: 5 } Moved { index: 0, position: 0.5105263 } Moved { index: 0, position: 1.0 } Selected(None) Pressed { x: 100, y: 20 } "
+    );
+    // the same thumb remains selected
+    s.set_selected_index(Some(1));
+    s.model().insert(0.5, 3, 0);
+    assert_eq!(s.selected_index(), Some(2));
+    s.model().remove(1);
+    assert_eq!(s.selected_index(), Some(1));
+    s.model().remove(1);
+    assert_eq!(s.selected_index(), None);
+    s.model().set_maximum(10.0);
+    s.model().set_position(0, 5.0);
+    assert_eq!(s.thumb_bounds(0).unwrap().x, 95);
+}
+
+#[test]
+fn gradients() {
+    use flatlaf::graphics::Paint;
+    setup();
+    let (r, b) = (Color::rgb(255, 0, 0), Color::rgb(0, 0, 255));
+    let linear = Paint::LinearGradient { x1: 10.0, y1: 10.0, x2: 90.0, y2: 90.0, fractions: vec![0.0, 1.0], colors: vec![r, b] };
+    assert_eq!(gradient_to_string(&linear), "LinearGradientPaint[#ffff0000:0.0, #ff0000ff:1.0, ]");
+    let g = GradientParts::from_paint(&linear).unwrap();
+    assert_eq!(g.to_paint(), linear);
+    let repeated = GradientParts { cycle: CycleMethod::Repeat, start: (0.0, 0.0), end: (20.0, 0.0), ..g.clone() };
+    let reflected = GradientParts { cycle: CycleMethod::Reflect, ..repeated.clone() };
+    assert_eq!(GradientParts::from_paint(&reflected.to_paint()), Some(reflected.clone()));
+    let paint = |p: Paint| {
+        Image::paint(80, 10, |g| {
+            g.set_paint(p.clone());
+            g.fill_rect(0, 0, 80, 10);
+        })
+        .unwrap()
+    };
+    let (i, j) = (paint(repeated.to_paint()), paint(reflected.to_paint()));
+    for (x, a, b) in [(1, 0xec0013, 0xec0013), (18, 0x1300ec, 0x1300ec), (21, 0xec0013, 0x1300ec), (38, 0x1300ec, 0xec0013), (41, 0xec0013, 0xec0013)] {
+        assert_pixel(&i, x, 5, a, "repeat");
+        assert_pixel(&j, x, 5, b, "reflect");
+    }
+    let radial = GradientParts { radial: true, ..g };
+    assert!(matches!(radial.to_paint(), Paint::RadialGradient { x, y, radius, .. } if x == 10.0 && y == 10.0 && (radius - 113.137).abs() < 0.01));
+}
+
+#[test]
+fn gradient_chooser() {
+    use flatlaf::ui::event::MouseEventKind::*;
+    setup();
+    let g = JXGradientChooser::new();
+    assert_eq!(gradient_to_string(&g.gradient()), "LinearGradientPaint[#ff000000:0.0, #ffff0000:0.5, #ffffffff:1.0, ]");
+    let d = g.preferred_size();
+    shot("gradient0", &image(g.component(), d.width, d.height));
+    assert!((255..285).contains(&d.width) && (340..372).contains(&d.height), "{d:?}");
+
+    g.set_size(d.width, d.height);
+    g.component().validate();
+    let find = |name: &str| -> Component {
+        fn all(c: Component, v: &mut Vec<Component>) {
+            for c in c.children() {
+                v.push(c);
+                all(c, v);
+            }
+        }
+        let mut v = Vec::new();
+        all(g.component(), &mut v);
+        v.into_iter().find(|c| c.text() == name).unwrap_or_else(|| panic!("{name}"))
+    };
+    let (add, delete) = (find("Add"), find("Delete"));
+    let changes = Rc::new(Cell::new(0));
+    let n = changes.clone();
+    g.on_change(move |_| n.set(n.get() + 1));
+    assert!(!delete.is_enabled());
+    add.do_click();
+    assert!(delete.is_enabled() && changes.get() > 0);
+    assert_eq!(gradient_to_string(&g.gradient()), "LinearGradientPaint[#ff000000:0.0, #ff000000:0.2, #ffff0000:0.5, #ffffffff:1.0, ]");
+    let s = g.slider();
+    mouse(s.component(), Pressed, 24 + s.width() / 5 - 24, 5);
+    mouse(s.component(), Dragged, s.width() - 1, 5);
+    mouse(s.component(), Released, s.width() - 1, 5);
+    assert_eq!(gradient_to_string(&g.gradient()), "LinearGradientPaint[#ff000000:0.0, #ffff0000:0.5, #ffffffff:1.0, #ff000000:1.0, ]");
+    shot("gradient1", &image(g.component(), d.width, d.height));
+    g.component().validate();
+    delete.do_click();
+    assert!(!delete.is_enabled());
+    find("Reverse").do_click();
+    find("Repeat").do_click();
+    assert_eq!(gradient_to_string(&g.gradient()), "LinearGradientPaint[#ffffffff:0.0, #ffff0000:0.5, #ff000000:1.0, ]");
+    assert!(matches!(g.gradient(), flatlaf::graphics::Paint::Cyclic { reflect: false, .. }));
+
+    let radial = GradientParts { radial: true, cycle: CycleMethod::Reflect, start: (30.0, 40.0), end: (60.0, 40.0), stops: vec![(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgba(0, 0, 255, 100))] };
+    g.set_gradient(&radial.to_paint());
+    assert_eq!(GradientParts::from_paint(&g.gradient()), Some(radial.clone()));
+    assert!(find("Reflect").is_selected() && !find("Reverse").is_selected());
+    shot("gradient2", &image(g.component(), d.width, d.height));
+    // drag center and radius
+    let p = g.preview().component();
+    for (from, to) in [((30, 40), (40, 45)), ((70, 45), (80, 45))] {
+        mouse(p, Pressed, from.0, from.1);
+        mouse(p, Dragged, to.0, to.1);
+        mouse(p, Released, to.0, to.1);
+    }
+    assert_eq!(GradientParts::from_paint(&g.gradient()), Some(GradientParts { start: (40.0, 45.0), end: (80.0, 45.0), ..radial }));
+}

@@ -91,7 +91,7 @@ fn change(c: Component, f: impl FnOnce(&Painters)) {
 }
 
 /// Whether a component must not paint its background at the moment.
-fn is_content_only(c: Component) -> bool {
+pub(crate) fn is_content_only(c: Component) -> bool {
     find(c).is_some_and(|p| p.content_only.get())
 }
 
