@@ -35,6 +35,8 @@ style_fields! {
         "leafIcon" leaf_icon: Option<Rc<dyn Icon>> = None,
         "openIcon" open_icon: Option<Rc<dyn Icon>> = None,
         "closedIcon" closed_icon: Option<Rc<dyn Icon>> = None,
+        "expandedIcon" expanded_icon: Option<Rc<dyn Icon>> = None,
+        "collapsedIcon" collapsed_icon: Option<Rc<dyn Icon>> = None,
         "selectionBackground" selection_background: Option<crate::defaults::value::UIColor> = None,
         "selectionForeground" selection_foreground: Option<crate::defaults::value::UIColor> = None,
     }
@@ -188,6 +190,11 @@ pub struct TreeDropLocation {
     pub index: Option<usize>,
 }
 
+/// Invoked before a node is expanded (`true`) or collapsed (`false`); returns whether to do so.
+pub type TreeWillExpandListener = Rc<dyn Fn(Component, NodeId, bool) -> bool>;
+/// Invoked after a node was expanded (`true`) or collapsed (`false`).
+pub type TreeExpansionListener = Rc<dyn Fn(Component, NodeId, bool)>;
+
 /// Data and state of a tree.
 pub struct TreeState {
     model: RefCell<Rc<dyn TreeModel>>,
@@ -205,6 +212,8 @@ pub struct TreeState {
     editing: Cell<Option<NodeId>>,
     editor: Cell<Option<Component>>,
     typed: RefCell<(String, Option<Instant>)>,
+    will_expand: RefCell<Vec<TreeWillExpandListener>>,
+    expansion: RefCell<Vec<TreeExpansionListener>>,
 }
 
 pub(crate) fn init(c: Component) {
@@ -224,6 +233,8 @@ pub(crate) fn init(c: Component) {
         editing: Cell::new(None),
         editor: Cell::new(None),
         typed: RefCell::default(),
+        will_expand: RefCell::default(),
+        expansion: RefCell::default(),
     }));
 }
 
@@ -312,6 +323,23 @@ impl Component {
         }
         true
     }
+    /// Adds a function that can prevent that nodes are expanded or collapsed.
+    pub fn on_tree_will_expand(self, f: impl Fn(Component, NodeId, bool) -> bool + 'static) {
+        state(self).will_expand.borrow_mut().push(Rc::new(f));
+    }
+    /// Adds a function that is invoked after a node was expanded or collapsed.
+    pub fn on_tree_expansion(self, f: impl Fn(Component, NodeId, bool) + 'static) {
+        state(self).expansion.borrow_mut().push(Rc::new(f));
+    }
+    fn tree_will_expand(self, node: NodeId, expand: bool) -> bool {
+        let listeners = state(self).will_expand.borrow().clone();
+        listeners.iter().all(|l| l(self, node, expand))
+    }
+    fn tree_expansion_changed(self, node: NodeId, expanded: bool) {
+        self.fire(ListenerKind::Change);
+        let listeners = state(self).expansion.borrow().clone();
+        listeners.iter().for_each(|l| l(self, node, expanded));
+    }
     /// Expands a node and all its ancestors. Fires change listeners.
     pub fn expand_node(self, node: NodeId) {
         let m = self.tree_model();
@@ -319,6 +347,12 @@ impl Component {
             return;
         }
         let s = state(self);
+        let mut closed: Vec<NodeId> = std::iter::successors(Some(node), |n| m.parent(*n)).filter(|n| !s.expanded.borrow().contains(n)).collect();
+        closed.reverse();
+        // ancestors first
+        if !closed.iter().all(|n| self.tree_will_expand(*n, true)) {
+            return;
+        }
         let mut n = Some(node);
         while let Some(i) = n {
             s.expanded.borrow_mut().insert(i);
@@ -326,13 +360,14 @@ impl Component {
             n = m.parent(i);
         }
         self.tree_changed();
-        self.fire(ListenerKind::Change);
+        closed.into_iter().for_each(|n| self.tree_expansion_changed(n, true));
     }
     pub fn collapse_node(self, node: NodeId) {
         let s = state(self);
-        if !s.expanded.borrow_mut().remove(&node) {
+        if !s.expanded.borrow().contains(&node) || !self.tree_will_expand(node, false) {
             return;
         }
+        s.expanded.borrow_mut().remove(&node);
         // remove selected descendants from selection and select collapsed node instead
         let m = self.tree_model();
         let is_descendant = |n: NodeId| std::iter::successors(m.parent(n), |p| m.parent(*p)).any(|p| p == node);
@@ -355,7 +390,7 @@ impl Component {
             *s.selection.borrow_mut() = sel;
             self.fire(ListenerKind::Selection);
         }
-        self.fire(ListenerKind::Change);
+        self.tree_expansion_changed(node, false);
     }
     pub fn expand_row(self, row: usize) {
         if let Some(n) = self.node_of_row(row) {
@@ -753,6 +788,12 @@ pub fn label_start(r: Component) -> i32 {
 }
 
 //---- expand control ----
+
+/// Icon of the expand control of a node.
+pub fn expand_control_icon(c: Component, node: NodeId) -> Option<Rc<dyn Icon>> {
+    let (prop, key) = if c.is_node_expanded(node) { ("expandedIcon", "Tree.expandedIcon") } else { ("collapsedIcon", "Tree.collapsedIcon") };
+    c.prop(prop).as_icon().or_else(|| ui_manager::get_icon(key))
+}
 
 pub fn has_expand_control(c: Component, row: &Row) -> bool {
     let m = c.tree_model();

@@ -187,8 +187,7 @@ impl FlatTreeUI {
         let (_, right) = child_indent();
         let x = if c.is_left_to_right() { b.x - right + 1 } else { b.right() + right - 1 };
         let y = b.y + b.height / 2;
-        let key = if c.is_node_expanded(r.node) { "Tree.expandedIcon" } else { "Tree.collapsedIcon" };
-        if let Some(i) = ui_manager::get_icon(key) {
+        if let Some(i) = expand_control_icon(c, r.node) {
             with_tree_icon_color(color, || i.paint_icon(Some(c), g, centered_x(c, x, i.icon_width()), y - i.icon_height() / 2));
         }
     }

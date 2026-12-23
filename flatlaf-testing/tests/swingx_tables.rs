@@ -237,6 +237,55 @@ fn tree_table() {
 }
 
 #[test]
+fn tree_table_expansion() {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+    setup();
+    let m = tree_table_model();
+    let t = JXTreeTable::new(m.clone());
+    t.component().set_size(200, 100);
+    t.component().validate();
+    let log: Rc<RefCell<Vec<(usize, bool)>>> = Rc::default();
+    let l = log.clone();
+    t.on_expansion(move |_, n, expanded| l.borrow_mut().push((n, expanded)));
+    let allow = Rc::new(Cell::new(false));
+    let a = allow.clone();
+    t.on_will_expand(move |_, _, _| a.get());
+    t.expand_row(0);
+    assert_eq!((t.row_count(), t.is_row_expanded(0)), (2, false));
+    allow.set(true);
+    // ancestors are expanded first
+    assert!(!t.is_node_visible(4));
+    t.scroll_node_to_visible(4);
+    assert!(t.is_node_visible(4) && t.is_row_expanded(0));
+    assert_eq!(*log.borrow(), [(1, true), (3, true)]);
+    assert_eq!((t.node_at(5, 5), t.node_at(5, 5000)), (Some(1), None));
+    allow.set(false);
+    t.collapse_row(0);
+    assert!(t.is_row_expanded(0));
+    allow.set(true);
+    t.collapse_row(0);
+    assert_eq!((t.row_count(), log.borrow().last().copied()), (2, Some((1, false))));
+
+    let n = m.insert(1, 0, vec![Value::str("n")]);
+    assert_eq!((m.path_to_root(n), m.child(1, 0), m.is_leaf(n)), (vec![0, 1, n], Some(n), true));
+    m.set_allows_children(n, true);
+    assert!(!m.is_leaf(n));
+
+    let icon = flatlaf::icons::FlatIcon::new("x", 30, 10, Some(flatlaf::Color::rgb(255, 0, 0)), |_, g| g.fill_rect(0, 0, 30, 10));
+    let red = |t: &JXTreeTable| {
+        let c = t.component();
+        let i = flatlaf::graphics::Image::paint(200, 40, |g| c.paint(g)).unwrap();
+        (0..200).filter(|x| i.pixel(*x, 10) == Some(flatlaf::Color::rgb(255, 0, 0))).count()
+    };
+    assert_eq!(red(&t), 0);
+    t.set_closed_icon(Some(Rc::new(icon)));
+    assert!(red(&t) > 20);
+    t.set_closed_icon(None);
+    assert_eq!(red(&t), 0);
+}
+
+#[test]
 fn tree_table_editing() {
     setup();
     let m = tree_table_model();

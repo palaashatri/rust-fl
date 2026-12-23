@@ -7,13 +7,13 @@ use std::rc::Rc;
 
 use flatlaf::component_type;
 use flatlaf::graphics::Graphics2D;
-use flatlaf::icons::with_tree_icon_color;
+use flatlaf::icons::{with_tree_icon_color, Icon};
 use flatlaf::swing::renderer;
 use flatlaf::swing::table::{self, ColumnClass, DefaultCellEditor, TableCellEditor, TableModel};
-use flatlaf::swing::tree::{self, DefaultTreeModel, NodeId, TreeCellState, TreeModel};
+use flatlaf::swing::tree::{self, DefaultTreeModel, NodeId, TreeCellRenderer, TreeCellState, TreeModel};
 use flatlaf::ui::event::{Event, MouseEventKind};
 use flatlaf::ui::{ComponentUI, Kind, LayoutManager};
-use flatlaf::{ui_manager, Component, Dimension, Rectangle, Value};
+use flatlaf::{Component, Dimension, Rectangle, Value};
 
 use crate::date_picker::date_cell;
 use crate::table::{cell_text, group_digits, JXTable};
@@ -39,7 +39,7 @@ pub trait TreeTableModel: TreeModel {
 
 /// Model that stores nodes with a value for each column (`DefaultTreeTableModel`).
 pub struct DefaultTreeTableModel {
-    columns: Vec<String>,
+    columns: RefCell<Vec<String>>,
     tree: DefaultTreeModel,
     rows: RefCell<Vec<(NodeId, Vec<Value>)>>,
     editable: bool,
@@ -48,16 +48,33 @@ pub struct DefaultTreeTableModel {
 impl DefaultTreeTableModel {
     /// Creates a model with a root node (which has ID 0).
     pub fn new(columns: &[&str], root: Vec<Value>) -> DefaultTreeTableModel {
-        DefaultTreeTableModel { columns: columns.iter().map(|c| c.to_string()).collect(), tree: DefaultTreeModel::new(""), rows: RefCell::new(vec![(0, root)]), editable: true }
+        DefaultTreeTableModel { columns: RefCell::new(columns.iter().map(|c| c.to_string()).collect()), tree: DefaultTreeModel::new(""), rows: RefCell::new(vec![(0, root)]), editable: true }
     }
+    /// Whether cells can be edited; a cell is editable if the node has a value for its column.
     pub fn with_editable(self, editable: bool) -> DefaultTreeTableModel {
         DefaultTreeTableModel { editable, ..self }
     }
+    pub fn set_column_names(&self, columns: &[&str]) {
+        *self.columns.borrow_mut() = columns.iter().map(|c| c.to_string()).collect();
+    }
     /// Adds a node; [`JXTreeTable::tree_table_changed`] must be invoked if the model is already shown.
     pub fn add(&self, parent: NodeId, values: Vec<Value>) -> NodeId {
-        let n = self.tree.add(parent, "");
+        self.insert(parent, self.tree.child_count(parent), values)
+    }
+    pub fn insert(&self, parent: NodeId, index: usize, values: Vec<Value>) -> NodeId {
+        let n = self.tree.insert(parent, index, "");
         self.rows.borrow_mut().push((n, values));
         n
+    }
+    /// Marks a node as folder, even if it has no children.
+    pub fn set_allows_children(&self, node: NodeId, v: bool) {
+        self.tree.set_allows_children(node, v);
+    }
+    /// The nodes from the root to the given one.
+    pub fn path_to_root(&self, node: NodeId) -> Vec<NodeId> {
+        let mut v: Vec<NodeId> = std::iter::successors(Some(node), |n| self.tree.parent(*n)).collect();
+        v.reverse();
+        v
     }
     /// Removes a node and all its descendants.
     pub fn remove(&self, node: NodeId) {
@@ -84,6 +101,9 @@ impl TreeModel for DefaultTreeTableModel {
     fn child(&self, node: NodeId, index: usize) -> Option<NodeId> {
         self.tree.child(node, index)
     }
+    fn is_leaf(&self, node: NodeId) -> bool {
+        self.tree.is_leaf(node)
+    }
     fn value(&self, node: NodeId) -> Value {
         self.value_at(node, 0)
     }
@@ -91,10 +111,10 @@ impl TreeModel for DefaultTreeTableModel {
 
 impl TreeTableModel for DefaultTreeTableModel {
     fn column_count(&self) -> usize {
-        self.columns.len()
+        self.columns.borrow().len()
     }
     fn column_name(&self, column: usize) -> String {
-        self.columns.get(column).cloned().unwrap_or_default()
+        self.columns.borrow().get(column).cloned().unwrap_or_default()
     }
     fn value_at(&self, node: NodeId, column: usize) -> Value {
         self.rows.borrow().iter().find(|r| r.0 == node).and_then(|r| r.1.get(column).cloned()).unwrap_or(Value::Null)
@@ -350,6 +370,75 @@ impl JXTreeTable {
     pub fn collapse_all(&self) {
         self.change_rows(crate::tree::collapse_all);
     }
+    pub fn is_row_expanded(&self, row: usize) -> bool {
+        self.node_of_row(row).is_some_and(|n| self.is_expanded(n))
+    }
+    pub fn expand_row(&self, row: usize) {
+        self.node_of_row(row).into_iter().for_each(|n| self.expand_node(n));
+    }
+    pub fn collapse_row(&self, row: usize) {
+        self.node_of_row(row).into_iter().for_each(|n| self.collapse_node(n));
+    }
+    /// Whether all ancestors of a node are expanded.
+    pub fn is_node_visible(&self, node: NodeId) -> bool {
+        self.tree_table_model().parent(node).is_none_or(|p| self.is_expanded(p))
+    }
+    /// Expands the ancestors of a node and scrolls to its row.
+    pub fn scroll_node_to_visible(&self, node: NodeId) {
+        if let Some(p) = self.tree_table_model().parent(node).filter(|p| !self.is_expanded(*p)) {
+            self.expand_node(p);
+        }
+        if let Some(r) = self.row_of_node(node) {
+            let c = self.component;
+            flatlaf::swing::scroll::scroll_rect_to_visible(c, table::cell_rect(c, r, 0, true));
+        }
+    }
+    /// Node at a location in the table.
+    pub fn node_at(&self, x: i32, y: i32) -> Option<NodeId> {
+        self.node_of_row(table::cell_at(self.component, flatlaf::Point::new(x, y))?.0)
+    }
+    /// Adds a function that can prevent that nodes are expanded (`true`) or collapsed (`false`).
+    pub fn on_will_expand(&self, f: impl Fn(&JXTreeTable, NodeId, bool) -> bool + 'static) {
+        let c = self.component;
+        self.data.tree.on_tree_will_expand(move |_, n, expand| JXTreeTable::of(c).is_none_or(|t| f(&t, n, expand)));
+    }
+    /// Adds a function that is invoked after a node was expanded (`true`) or collapsed (`false`).
+    pub fn on_expansion(&self, f: impl Fn(&JXTreeTable, NodeId, bool) + 'static) {
+        let c = self.component;
+        self.data.tree.on_tree_expansion(move |_, n, expanded| JXTreeTable::of(c).into_iter().for_each(|t| f(&t, n, expanded)));
+    }
+    /// Sets the renderer for the nodes, which gets the text of the cell as value.
+    pub fn set_tree_renderer(&self, r: Option<TreeCellRenderer>) {
+        self.data.tree.set_tree_renderer(r);
+        self.component.repaint();
+    }
+    fn set_icon(&self, prop: &'static str, icon: Option<Rc<dyn Icon>>) {
+        self.data.tree.set_prop(prop, icon.map_or(Value::Null, Value::Icon));
+        self.component.repaint();
+    }
+    /// Icon of the control of expanded nodes; `None` for that of the look and feel.
+    pub fn set_expanded_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("expandedIcon", icon);
+    }
+    pub fn set_collapsed_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("collapsedIcon", icon);
+    }
+    /// Icon of expanded nodes; `None` for that of the look and feel.
+    pub fn set_open_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("openIcon", icon);
+    }
+    pub fn set_closed_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("closedIcon", icon);
+    }
+    pub fn set_leaf_icon(&self, icon: Option<Rc<dyn Icon>>) {
+        self.set_icon("leafIcon", icon);
+    }
+    pub fn is_root_visible(&self) -> bool {
+        self.data.tree.prop_bool("rootVisible")
+    }
+    pub fn shows_root_handles(&self) -> bool {
+        self.data.tree.prop_bool("showsRootHandles")
+    }
     /// The root node is not visible by default.
     pub fn set_root_visible(&self, visible: bool) {
         self.change_rows(|t| t.set_prop("rootVisible", visible));
@@ -424,8 +513,7 @@ impl ComponentUI for TreeCellUI {
         if tree::paints_expand_control(tree, &r) {
             let (_, right) = tree::child_indent();
             let x = if c.is_left_to_right() { b.x - right + 1 } else { b.right() + right - 1 };
-            let key = if tree.is_node_expanded(r.node) { "Tree.expandedIcon" } else { "Tree.collapsedIcon" };
-            if let Some(i) = ui_manager::get_icon(key) {
+            if let Some(i) = tree::expand_control_icon(tree, r.node) {
                 with_tree_icon_color(icon_color, || i.paint_icon(Some(tree), g, tree::centered_x(tree, x, i.icon_width()), (c.height() - i.icon_height()) / 2));
             }
         }
