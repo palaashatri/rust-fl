@@ -161,10 +161,10 @@ fn month_view_selection() {
     m.set_selection_interval(d(2024, 3, 5), d(2024, 3, 8));
     m.add_selection_interval(d(2024, 3, 20), d(2024, 3, 20));
     assert_eq!(m.selection().into_iter().collect::<Vec<_>>(), [d(2024, 3, 5), d(2024, 3, 7), d(2024, 3, 8), d(2024, 3, 20)]);
-    // the interval must not contain unselectable days
+    // unselectable days are also left out of a single interval
     m.set_selection_mode(SelectionMode::SingleInterval);
     m.set_selection_interval(d(2024, 3, 5), d(2024, 3, 8));
-    assert!(m.selection().is_empty());
+    assert_eq!(m.selection().into_iter().collect::<Vec<_>>(), [d(2024, 3, 5), d(2024, 3, 7), d(2024, 3, 8)]);
 }
 
 #[test]

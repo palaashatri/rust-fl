@@ -17,6 +17,9 @@ use flatlaf_swingx::{load_tips, utilities};
 fn setup() {
     flatlaf_swingx::install();
     FlatLightLaf::setup();
+    // same sizes on all platforms
+    flatlaf_fonts_inter::install_lazy();
+    flatlaf::ui_manager::put("defaultFont", flatlaf::Font::new(flatlaf_fonts_inter::FAMILY, 0, 13.0));
 }
 
 fn items() -> Vec<Value> {

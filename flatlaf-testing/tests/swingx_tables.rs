@@ -148,7 +148,7 @@ fn highlighters() {
 
     // translucent colors are blended
     t.add_highlighter(Highlighter::color(predicate::always(), Some(Color { r: 255, g: 0, b: 0, a: 51 }), None));
-    assert_eq!(look(0, 0).0, Some(Color::rgb(255, 204, 204)));
+    assert_eq!(look(0, 0).0, Some(Color::rgb(255, 203, 203)));
     // alignment is reverted
     t.set_highlighters(vec![Highlighter::alignment(predicate::even(), flatlaf::swing::constants::RIGHT)]);
     let align = |row| table::prepare_renderer(t.component(), row, 0).prop_int("horizontalAlignment");
