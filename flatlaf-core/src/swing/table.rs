@@ -575,6 +575,7 @@ impl Component {
             sorter.sort(&*self.table_model());
         }
         structure_changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
     }
     pub fn table_columns(self) -> Vec<Rc<TableColumn>> {
         state(self).columns.borrow().clone()

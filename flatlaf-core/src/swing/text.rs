@@ -86,6 +86,7 @@ pub struct TextState {
     mark: Cell<usize>,
     caret_visible: Cell<bool>,
     selection_visible: Cell<bool>,
+    highlights: RefCell<Vec<(String, Vec<(usize, usize, crate::Color)>)>>,
     blink_on: Cell<bool>,
     blink_timer: Timer,
     magic_x: Cell<Option<i32>>,
@@ -648,6 +649,7 @@ impl TextState {
             mark: Cell::new(0),
             caret_visible: Cell::new(false),
             selection_visible: Cell::new(false),
+            highlights: RefCell::default(),
             blink_on: Cell::new(true),
             blink_timer: Timer::new(),
             magic_x: Cell::new(None),
@@ -981,6 +983,7 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let sel_bg = p.selection_color.color();
     let echo = if c.kind() == Kind::PasswordField { char::from_u32(p.echo_char.get() as u32).filter(|c| *c != '\0') } else { None };
     let doc = s.doc.borrow().clone();
+    let highlights: Vec<(usize, usize, crate::Color)> = s.highlights.borrow().iter().flat_map(|h| h.1.iter().copied()).collect();
 
     for r in &l.rows {
         let ry = o.y + r.y;
@@ -999,11 +1002,11 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
                 g.fill_rect(x1 as i32, ry + r.ascent - a, (x2 - x1).ceil() as i32, a + d);
             }
         }
-        // selection
-        let (a, b) = (ss.max(r.start), se.min(r.end));
-        if ss < se && a <= b && ss <= r.end && se > r.start || (ss < se && ss <= r.start && se > r.end) {
-            if let Some(bg) = sel_bg {
-                g.set_color(bg);
+        // highlights and selection
+        for (from, to, color) in highlights.iter().copied().chain(sel_bg.map(|c| (ss, se, c))) {
+            let (a, b) = (from.max(r.start), to.min(r.end));
+            if from < to && a <= b && from <= r.end && to > r.start {
+                g.set_color(color);
                 if r.bidi.is_some() {
                     for sp in &r.spans {
                         if sp.start < b && sp.end > a {
@@ -1479,6 +1482,21 @@ impl Component {
             }
             self.repaint();
         }
+    }
+    /// Sets the backgrounds of parts of the text (`Highlighter.addHighlight()`): start, end and color.
+    /// Highlights with other keys are not changed. The locations do not follow changes of the text.
+    pub fn set_text_highlights(self, key: &str, highlights: Vec<(usize, usize, crate::Color)>) {
+        if let Some(s) = state(self) {
+            let mut h = s.highlights.borrow_mut();
+            h.retain(|h| h.0 != key);
+            if !highlights.is_empty() {
+                h.push((key.into(), highlights));
+            }
+        }
+        self.repaint();
+    }
+    pub fn text_highlights(self, key: &str) -> Vec<(usize, usize, crate::Color)> {
+        state(self).and_then(|s| s.highlights.borrow().iter().find(|h| h.0 == key).map(|h| h.1.clone())).unwrap_or_default()
     }
     /// Shows/hides the selection (`Caret.setSelectionVisible()`).
     pub fn set_selection_visible(self, v: bool) {

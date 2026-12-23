@@ -124,18 +124,21 @@ impl Component {
         *m.items.borrow_mut() = items;
         m.selection.clear();
         changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
     }
     pub fn insert_list_item(self, i: usize, v: impl Into<Value>) {
         let m = model(self);
         m.items.borrow_mut().insert(i, v.into());
         m.selection.insert_rows(i, 1);
         changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
     }
     pub fn remove_list_item(self, i: usize) {
         let m = model(self);
         m.items.borrow_mut().remove(i);
         m.selection.remove_rows(i, 1);
         changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
     }
     /// Sets the cell renderer; `None` uses the default renderer.
     pub fn set_list_renderer(self, r: Option<ListCellRenderer>) {

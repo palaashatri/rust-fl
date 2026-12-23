@@ -113,6 +113,7 @@ impl Component {
         let first = items.first().cloned().unwrap_or(Value::Null);
         *model(self).items.borrow_mut() = items;
         items_changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
         select_value(self, first);
     }
     pub fn insert_combo_item(self, i: usize, v: impl Into<Value>) {
@@ -124,6 +125,7 @@ impl Component {
             it.len() == 1
         };
         items_changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
         // DefaultComboBoxModel.addElement() selects first item
         if first && m.selected.borrow().is_null() {
             select_value(self, v);
@@ -137,6 +139,7 @@ impl Component {
         let sel = self.selected_index();
         m.items.borrow_mut().remove(i);
         items_changed(self);
+        self.fire_property_change("model", &Value::Null, &Value::Null);
         if sel == Some(i) {
             // DefaultComboBoxModel.removeElementAt()
             let v = self.combo_item(if i == 0 { 0 } else { i - 1 }).unwrap_or(Value::Null);

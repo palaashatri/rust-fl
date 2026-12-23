@@ -283,6 +283,7 @@ impl Component {
         s.rows.borrow_mut().take();
         self.revalidate();
         self.repaint();
+        self.fire_property_change("model", &Value::Null, &Value::Null);
     }
     pub fn set_tree_renderer(self, r: Option<TreeCellRenderer>) {
         *state(self).renderer.borrow_mut() = r;

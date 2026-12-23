@@ -757,7 +757,9 @@ version = "3.8.0"
 dependencies = [
  "chrono",
  "flatlaf",
+ "flatlaf-fonts-inter",
  "flatlaf-winit",
+ "regex",
 ]
 
 [[package]]
