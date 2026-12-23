@@ -282,6 +282,8 @@ pub struct TableColumn {
     pub min_width: Cell<i32>,
     pub max_width: Cell<i32>,
     pub resizable: Cell<bool>,
+    /// Whether cells are editable if the table and its model allow it.
+    pub editable: Cell<bool>,
     pub header_value: RefCell<Value>,
     /// Horizontal alignment used by the default header renderer.
     pub header_alignment: Cell<Option<i32>>,
@@ -299,6 +301,7 @@ impl TableColumn {
             min_width: Cell::new(15),
             max_width: Cell::new(i32::MAX),
             resizable: Cell::new(true),
+            editable: Cell::new(true),
             header_value: RefCell::new(Value::str(title)),
             header_alignment: Cell::new(None),
             renderer: RefCell::new(None),
@@ -340,6 +343,8 @@ pub struct RowSorter {
     keys: RefCell<Vec<(usize, SortOrder)>>,
     comparators: RefCell<HashMap<usize, Comparator>>,
     not_sortable: RefCell<Vec<usize>>,
+    /// sort orders used by `toggle_sort_order()`; empty for ascending and descending
+    cycle: RefCell<Vec<Option<SortOrder>>>,
     filter: RefCell<Option<Rc<dyn Fn(usize) -> bool>>>,
     group: RefCell<Option<Rc<dyn Fn(usize) -> i32>>>,
     /// view row to model row
@@ -361,6 +366,17 @@ impl RowSorter {
     /// The function gets the row in the model.
     pub fn set_row_group(&self, f: Option<Rc<dyn Fn(usize) -> i32>>) {
         *self.group.borrow_mut() = f;
+    }
+    pub fn is_sortable(&self, column: usize) -> bool {
+        !self.not_sortable.borrow().contains(&column)
+    }
+    /// Sort orders used one after the other if a column header is clicked; `None` is unsorted.
+    pub fn set_sort_order_cycle(&self, cycle: &[Option<SortOrder>]) {
+        *self.cycle.borrow_mut() = cycle.to_vec();
+    }
+    pub fn sort_order_cycle(&self) -> Vec<Option<SortOrder>> {
+        let c = self.cycle.borrow();
+        if c.is_empty() { vec![Some(SortOrder::Ascending), Some(SortOrder::Descending)] } else { c.clone() }
     }
     pub fn set_sortable(&self, column: usize, sortable: bool) {
         let mut n = self.not_sortable.borrow_mut();
@@ -626,7 +642,7 @@ impl Component {
         self.repaint();
     }
     pub fn is_cell_editable(self, row: usize, column: usize) -> bool {
-        state(self).editable.get() && self.table_model().is_cell_editable(self.convert_row_to_model(row), self.convert_column_to_model(column))
+        state(self).editable.get() && self.table_column(column).is_none_or(|c| c.editable.get()) && self.table_model().is_cell_editable(self.convert_row_to_model(row), self.convert_column_to_model(column))
     }
     pub fn row_selection(self) -> Rc<SelectionModel> {
         state(self).rows_selection.clone()
@@ -801,20 +817,22 @@ pub fn toggle_sort_order(c: Component, column: usize) {
     const MAX_SORT_KEYS: usize = 3;
     let (Some(sorter), Some(col)) = (c.row_sorter(), c.table_column(column)) else { return };
     let mc = col.model_index;
-    if sorter.not_sortable.borrow().contains(&mc) {
+    if !sorter.is_sortable(mc) {
         return;
     }
     let mut keys = sorter.sort_keys();
-    match keys.iter().position(|k| k.0 == mc) {
-        Some(0) => {
-            keys[0].1 = if keys[0].1 == SortOrder::Ascending { SortOrder::Descending } else { SortOrder::Ascending };
-        }
-        i => {
-            if let Some(i) = i {
-                keys.remove(i);
-            }
-            keys.insert(0, (mc, SortOrder::Ascending));
-        }
+    let cycle = sorter.sort_order_cycle();
+    let i = keys.iter().position(|k| k.0 == mc);
+    // the order starts again if the rows were not sorted by this column first
+    let old = (i == Some(0)).then(|| keys[0].1);
+    let next = match (i, cycle.iter().position(|o| *o == old)) {
+        (Some(0), Some(p)) => cycle[(p + 1) % cycle.len()],
+        (None, Some(p)) => cycle[(p + 1) % cycle.len()],
+        _ => cycle[0],
+    };
+    keys.retain(|k| k.0 != mc);
+    if let Some(o) = next {
+        keys.insert(0, (mc, o));
     }
     keys.truncate(MAX_SORT_KEYS);
     c.set_sort_keys(keys);
@@ -901,6 +919,13 @@ pub fn prepare_renderer(t: Component, row: usize, column: usize) -> Component {
     if let Some(d) = decorator {
         d(t, r, st);
     }
+    r
+}
+
+/// Renderer component of a column for any value (not selected).
+pub fn renderer_for_value(t: Component, column: usize, value: &Value) -> Component {
+    let r = cell_renderer(t, value, TableCellState { row: Some(0), column, selected: false, focused: false });
+    renderer::attach(r, t);
     r
 }
 

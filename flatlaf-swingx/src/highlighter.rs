@@ -6,11 +6,14 @@ use std::rc::Rc;
 
 use flatlaf::icons::Icon;
 use flatlaf::swing::renderer::value_text;
-use flatlaf::ui::border::Border;
+use flatlaf::ui::border::{Border, CompoundBorder};
 use flatlaf::ui::Kind;
 use flatlaf::util::font::Font;
 use flatlaf::{ui_manager, Color, Component, Value};
 use regex::Regex;
+
+use crate::paint_utils;
+use crate::renderer::StringValue;
 
 /// Describes the cell that is painted (`ComponentAdapter`).
 #[derive(Clone)]
@@ -133,6 +136,37 @@ pub mod predicate {
             highlight_column.is_none_or(|c| c == a.model_column()) && regex.is_match(&value_text(&test_column.map_or_else(|| a.value(), |c| a.value_at(c))))
         })
     }
+    /// Row and column of the model (`SearchPredicate` with a row and column).
+    pub fn cell(row: usize, model_column: usize) -> HighlightPredicate {
+        p(move |a| a.row == row && a.model_column() == model_column)
+    }
+    /// Texts that match a pattern (`SearchPredicate`). The row is a row of the view.
+    /// All rows or columns are searched if `row` or `model_column` is `None`.
+    pub fn search(pattern: Option<Regex>, row: Option<usize>, model_column: Option<usize>) -> HighlightPredicate {
+        p(move |a| {
+            pattern.as_ref().is_some_and(|p| row.is_none_or(|r| r == a.row) && model_column.is_none_or(|c| c == a.model_column()) && p.is_match(&value_text(&a.value)))
+        })
+    }
+    /// The renderer component is wider than the cell (`IS_TEXT_TRUNCATED`).
+    pub fn is_text_truncated() -> HighlightPredicate {
+        Rc::new(|r, a| {
+            let c = a.component;
+            let width = match c.kind() {
+                Kind::Table => flatlaf::swing::table::cell_rect(c, a.row, a.column, false).width,
+                Kind::Tree => return false,
+                _ => c.width(),
+            };
+            r.preferred_size().width > width
+        })
+    }
+    /// Numbers that are less than zero (`BIG_DECIMAL_NEGATIVE` and `INTEGER_NEGATIVE`).
+    pub fn is_negative() -> HighlightPredicate {
+        p(|a| match &a.value {
+            Value::Int(i) => *i < 0,
+            Value::Float(f) => *f < 0.0,
+            v => v.as_object::<f64>().is_some_and(|f| *f < 0.0),
+        })
+    }
     pub fn not(x: HighlightPredicate) -> HighlightPredicate {
         Rc::new(move |r, a| !x(r, a))
     }
@@ -172,10 +206,10 @@ impl Highlighter {
         Highlighter::new(predicate, move |r, a| {
             let (bg, fg) = if a.selected { (selected_background, selected_foreground) } else { (background, foreground) };
             if let Some(c) = bg {
-                set_background(r, blend(r.background(), c));
+                set_background(r, paint_utils::blend(r.background(), c));
             }
             if let Some(c) = fg {
-                r.set_foreground(Some(blend(r.foreground(), c)));
+                r.set_foreground(Some(paint_utils::blend(r.foreground(), c)));
             }
         })
     }
@@ -192,6 +226,42 @@ impl Highlighter {
     /// Replaces the border (`BorderHighlighter`).
     pub fn border(predicate: HighlightPredicate, border: Rc<dyn Border>) -> Highlighter {
         Highlighter::new(predicate, move |r, _| r.set_border(Some(border.clone())))
+    }
+    /// Adds a border outside or inside of the existing one (`BorderHighlighter`).
+    pub fn compound_border(predicate: HighlightPredicate, border: Rc<dyn Border>, inner: bool) -> Highlighter {
+        Highlighter::new(predicate, move |r, _| {
+            let b = Some(border.clone());
+            r.set_border(match r.border() {
+                Some(old) if inner => Some(Rc::new(CompoundBorder::new(Some(old), b))),
+                Some(old) => Some(Rc::new(CompoundBorder::new(b, Some(old)))),
+                None => b,
+            });
+        })
+    }
+    /// Applies highlighters one after the other (`CompoundHighlighter`).
+    pub fn compound(predicate: HighlightPredicate, highlighters: Vec<Highlighter>) -> Highlighter {
+        Highlighter::new(predicate, move |r, a| highlighters.iter().for_each(|h| h.highlight(r, a)))
+    }
+    /// Enables or disables the renderer component (`EnabledHighlighter`).
+    pub fn enabled(predicate: HighlightPredicate, enabled: bool) -> Highlighter {
+        Highlighter::new(predicate, move |r, _| r.set_enabled(enabled))
+    }
+    /// Sets the tool tip (`ToolTipHighlighter`).
+    pub fn tool_tip(predicate: HighlightPredicate, text: StringValue) -> Highlighter {
+        Highlighter::new(predicate, move |r, a| r.set_tooltip_text(Some(&text(&a.value))))
+    }
+    /// Sets the orientation (`ComponentOrientationHighlighter`).
+    pub fn orientation(predicate: HighlightPredicate, left_to_right: bool) -> Highlighter {
+        Highlighter::new(predicate, move |r, _| r.set_left_to_right_tree(left_to_right))
+    }
+    /// Black or white text, depending on the background
+    /// (`HighlighterFactory.createComputedForegroundHighlighter()`).
+    pub fn computed_foreground(predicate: HighlightPredicate) -> Highlighter {
+        Highlighter::new(predicate, |r, _| {
+            if let Some(c) = r.background() {
+                r.set_foreground(Some(paint_utils::compute_foreground(c)));
+            }
+        })
     }
     pub fn font(predicate: HighlightPredicate, font: Font) -> Highlighter {
         Highlighter::new(predicate, move |r, _| r.set_font(Some(font.clone())))
@@ -231,6 +301,20 @@ pub fn simple_striping_rows(rows: usize) -> Highlighter {
         }
     })
 }
+/// Background colors for [`color_striping`] (`HighlighterFactory`).
+pub mod colors {
+    use flatlaf::Color;
+
+    pub const BEIGE: Color = Color::rgb(245, 245, 220);
+    pub const LINE_PRINTER: Color = Color::rgb(0xcc, 0xcc, 0xff);
+    pub const CLASSIC_LINE_PRINTER: Color = Color::rgb(0xcc, 0xff, 0xcc);
+    pub const FLORAL_WHITE: Color = Color::rgb(255, 250, 240);
+    pub const QUICKSILVER: Color = Color::rgb(0xf0, 0xf0, 0xe0);
+    pub const GENERIC_GRAY: Color = Color::rgb(229, 229, 229);
+    pub const LEDGER: Color = Color::rgb(0xf5, 0xff, 0xf5);
+    pub const NOTEPAD: Color = Color::rgb(0xff, 0xff, 0xcc);
+}
+
 pub fn color_striping(color: Color) -> Highlighter {
     Highlighter::color(predicate::row_group(1), Some(color), None)
 }
@@ -240,7 +324,7 @@ pub fn alternate_striping(base: Color, alternate: Color, rows: usize) -> Highlig
     Highlighter::new(predicate::always(), move |r, a| {
         if !a.selected {
             let c = if odd(r, a) { alternate } else { base };
-            set_background(r, blend(r.background(), c));
+            set_background(r, paint_utils::blend(r.background(), c));
         }
     })
 }
@@ -256,12 +340,6 @@ fn set_background(r: Component, c: Color) {
     r.set_opaque(true);
 }
 
-fn blend(old: Option<Color>, c: Color) -> Color {
-    let Some(old) = old.filter(|_| c.a < 255) else { return c };
-    let f = |o: u8, n: u8| ((o as u32 * (255 - c.a as u32) + n as u32 * c.a as u32) / 255) as u8;
-    Color { r: f(old.r, c.r), g: f(old.g, c.g), b: f(old.b, c.b), a: 255 }
-}
-
 /// Properties of a renderer component that may be changed by highlighters.
 #[derive(Clone)]
 struct Look {
@@ -270,6 +348,9 @@ struct Look {
     font: Option<Font>,
     border: Option<Rc<dyn Border>>,
     opaque: bool,
+    enabled: bool,
+    left_to_right: bool,
+    tool_tip: Option<String>,
     alignment: Option<i32>,
 }
 
@@ -281,6 +362,9 @@ impl Look {
             font: r.font(),
             border: r.border(),
             opaque: r.is_opaque(),
+            enabled: r.is_enabled(),
+            left_to_right: r.is_left_to_right(),
+            tool_tip: r.tooltip_text(),
             alignment: has_alignment(r).then(|| r.prop_int(ALIGNMENT)),
         }
     }
@@ -297,6 +381,8 @@ fn same_border(a: &Option<Rc<dyn Border>>, b: &Option<Rc<dyn Border>>) -> bool {
 #[derive(Default)]
 pub(crate) struct Highlighters {
     pub list: RefCell<Vec<Highlighter>>,
+    /// marks the text that was found by a search
+    pub found: RefCell<Option<Highlighter>>,
     /// Look of renderer components before and after they were changed.
     changed: RefCell<Vec<(Component, Look, Look)>>,
 }
@@ -324,18 +410,105 @@ impl Highlighters {
         if before.opaque != after.opaque && now.opaque == after.opaque {
             r.set_opaque(before.opaque);
         }
+        if before.enabled != after.enabled && now.enabled == after.enabled {
+            r.set_enabled(before.enabled);
+        }
+        if before.left_to_right != after.left_to_right && now.left_to_right == after.left_to_right {
+            r.set_left_to_right_tree(before.left_to_right);
+        }
+        if before.tool_tip != after.tool_tip && now.tool_tip == after.tool_tip {
+            r.set_tooltip_text(before.tool_tip.as_deref());
+        }
         if let Some(a) = before.alignment.filter(|a| Some(*a) != after.alignment && now.alignment == after.alignment) {
             r.set_prop(ALIGNMENT, a);
         }
     }
     pub fn apply(&self, r: Component, a: &ComponentAdapter) {
+        self.apply_with(r, a, &[]);
+    }
+    /// Also applies the highlighters of a column.
+    pub fn apply_with(&self, r: Component, a: &ComponentAdapter, column: &[Highlighter]) {
         self.reset(r);
-        let list = self.list.borrow().clone();
+        let mut list = self.list.borrow().clone();
+        list.extend_from_slice(column);
+        list.extend(self.found.borrow().clone());
         if list.is_empty() {
             return;
         }
         let before = Look::of(r);
         list.iter().for_each(|h| h.highlight(r, a));
         self.changed.borrow_mut().push((r, before, Look::of(r)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::renderer::string_values;
+
+    /// Compares colors and other properties with those of SwingX for Java.
+    #[test]
+    fn effects() {
+        let c = Color::rgba;
+        let all = predicate::always;
+        let highlighters: Vec<(&str, Vec<Highlighter>)> = vec![
+            ("ShadingColorHighlighter", vec![Highlighter::shading(all())]),
+            (
+                "ColorHighlighter",
+                vec![Highlighter::colors(all(), Some(c(255, 0, 0, 100)), Some(c(0, 0, 255, 50)), Some(c(0, 255, 0, 77)), None), color_striping(colors::LEDGER)],
+            ),
+            ("Computed", vec![Highlighter::computed_foreground(all())]),
+            ("EnabledHighlighter", vec![Highlighter::enabled(all(), false)]),
+            ("AlignmentHighlighter", vec![Highlighter::alignment(all(), flatlaf::swing::constants::RIGHT)]),
+            ("ToolTipHighlighter", vec![Highlighter::tool_tip(all(), string_values::to_string())]),
+            ("ComponentOrientationHighlighter", vec![Highlighter::orientation(all(), false)]),
+        ];
+        let java = include_str!("../tests/data/java_models.txt");
+        let table = Component::table(Rc::new(flatlaf::swing::table::DefaultTableModel::new(&["a"], Vec::new())));
+        let mut count = 0;
+        for (name, list) in highlighters {
+            let lines = java.lines().filter(|l| l.starts_with(&format!("hl {name} ")));
+            for (n, line) in lines.enumerate() {
+                let r = Component::label("t");
+                r.set_prop(ALIGNMENT, flatlaf::swing::constants::LEADING);
+                let white = n % 4 >= 2;
+                r.set_background(Some(if white { Color::rgb(255, 255, 255) } else { Color::rgb(200, 150, 100) }));
+                r.set_foreground(Some(if white { Color::rgb(0, 0, 0) } else { Color::rgb(20, 40, 60) }));
+                let a = ComponentAdapter {
+                    component: table,
+                    row: 1,
+                    column: 0,
+                    selected: n % 2 == 1,
+                    focused: false,
+                    editable: true,
+                    hierarchical: false,
+                    leaf: true,
+                    expanded: false,
+                    depth: 0,
+                    rollover: None,
+                    value: Value::str("x"),
+                };
+                let h = Highlighters::default();
+                h.list.borrow_mut().push(list[n / 4].clone());
+                let before = format!("{:?}", (r.background(), r.foreground(), r.is_enabled(), r.tooltip_text(), r.is_left_to_right(), r.prop_int(ALIGNMENT)));
+                h.apply(r, &a);
+                let hex = |c: Option<Color>| format!("{:08x}", c.unwrap().argb());
+                let actual = format!(
+                    "hl {name} {} {} {} {} {} {} {}",
+                    n % 4,
+                    hex(r.background()),
+                    hex(r.foreground()),
+                    r.is_enabled(),
+                    r.prop_int(ALIGNMENT),
+                    r.tooltip_text().unwrap_or("null".into()),
+                    r.is_left_to_right()
+                );
+                assert_eq!(actual, line);
+                h.reset(r);
+                assert_eq!(before, format!("{:?}", (r.background(), r.foreground(), r.is_enabled(), r.tooltip_text(), r.is_left_to_right(), r.prop_int(ALIGNMENT))));
+                count += 1;
+            }
+        }
+        assert_eq!(count, 32);
     }
 }

@@ -17,6 +17,47 @@ const HANDLER_KEY: &str = "__flatlaf.swingx.columnControl";
 struct Columns {
     table: Component,
     all: RefCell<Vec<Rc<TableColumn>>>,
+    /// index in the model of columns that the user can not hide
+    not_hideable: RefCell<Vec<usize>>,
+}
+
+const COLUMNS_KEY: &str = "__flatlaf.swingx.columns";
+
+fn columns(table: Component) -> Rc<Columns> {
+    if let Value::Object(o) = table.client_property(COLUMNS_KEY) {
+        if let Ok(c) = o.downcast::<Columns>() {
+            c.sync();
+            return c;
+        }
+    }
+    let c = Rc::new(Columns { table, all: RefCell::new(table.table_columns()), not_hideable: RefCell::default() });
+    table.put_client_property(COLUMNS_KEY, Value::Object(c.clone()));
+    c
+}
+/// Must be invoked after columns were created for another model.
+pub(crate) fn forget_columns(table: Component) {
+    table.put_client_property(COLUMNS_KEY, Value::Null);
+}
+/// All columns including the hidden ones.
+pub(crate) fn all_columns(table: Component) -> Vec<Rc<TableColumn>> {
+    columns(table).all.borrow().clone()
+}
+pub(crate) fn is_column_visible(table: Component, c: &Rc<TableColumn>) -> bool {
+    columns(table).is_visible(c)
+}
+pub(crate) fn set_column_visible(table: Component, c: &Rc<TableColumn>, visible: bool) {
+    columns(table).set_visible(c, visible);
+}
+pub(crate) fn is_column_hideable(table: Component, model_column: usize) -> bool {
+    !columns(table).not_hideable.borrow().contains(&model_column)
+}
+pub(crate) fn set_column_hideable(table: Component, model_column: usize, hideable: bool) {
+    let c = columns(table);
+    let mut n = c.not_hideable.borrow_mut();
+    n.retain(|i| *i != model_column);
+    if !hideable {
+        n.push(model_column);
+    }
 }
 
 impl Columns {
@@ -51,13 +92,14 @@ impl Columns {
         }
     }
     fn pack(&self, column: usize) {
-        pack_column(self.table, column);
+        pack_column(self.table, column, PACK_MARGIN);
     }
     fn popup(self: &Rc<Self>) -> Component {
         self.sync();
         let text = |key: &str, default: &str| ui_manager::get_string(key).unwrap_or_else(|| default.to_string());
         let popup = Component::new_popup_menu();
-        for c in self.all.borrow().iter() {
+        let not_hideable = self.not_hideable.borrow().clone();
+        for c in self.all.borrow().iter().filter(|c| !not_hideable.contains(&c.model_index)) {
             let item = Component::check_box_menu_item(&value_text(&c.header_value.borrow()), self.is_visible(c));
             let (this, c) = (self.clone(), c.clone());
             item.on_action(move |i| this.set_visible(&c, i.is_selected()));
@@ -90,6 +132,7 @@ impl Columns {
     }
 }
 
+pub(crate) const PACK_MARGIN: i32 = 4;
 const RESIZE_MODE_KEY: &str = "__flatlaf.swingx.resizeMode";
 
 /// Whether the table is as wide as its columns and can be scrolled horizontally.
@@ -109,14 +152,14 @@ pub(crate) fn set_horizontal_scroll_enabled(t: Component, enabled: bool) {
 }
 
 /// Sets the width of a column to the largest preferred width of its cells and its header.
-pub(crate) fn pack_column(t: Component, column: usize) {
+/// The unscaled margin is added at both sides.
+pub(crate) fn pack_column(t: Component, column: usize, margin: i32) {
     if let Some(c) = t.table_column(column) {
         let mut w = t.table_header().map_or(0, |h| table_header::header_renderer(h, column).0.preferred_size().width);
         for row in 0..t.row_count() {
             w = w.max(table::prepare_renderer(t, row, column).preferred_size().width);
         }
-        // SwingX adds a margin at both sides
-        let w = w + flatlaf::util::ui_scale::scale(2 * 4);
+        let w = w + flatlaf::util::ui_scale::scale(2 * margin);
         c.set_preferred_width(w);
         c.set_width(w);
         t.revalidate();
@@ -138,8 +181,7 @@ pub fn set_column_control_visible(table: Component, visible: bool) {
     if !table.client_property(HANDLER_KEY).is_null() {
         return;
     }
-    let columns = Rc::new(Columns { table, all: RefCell::new(table.table_columns()) });
-    table.put_client_property(HANDLER_KEY, Value::Object(columns.clone()));
+    table.put_client_property(HANDLER_KEY, true);
 
     let button = Component::button("");
     button.set_icon(ui_manager::get_icon("ColumnControlButton.actionIcon"));
@@ -151,7 +193,7 @@ pub fn set_column_control_visible(table: Component, visible: bool) {
         Rc::new(move |b, e| {
             if let Event::Mouse(e) = e {
                 if e.kind == MouseEventKind::Pressed && e.is_left() && b.is_enabled() {
-                    let popup = columns.popup();
+                    let popup = columns(table).popup();
                     let w = popup.preferred_size().width;
                     popup.show_popup(b, if b.is_left_to_right() { b.width() - w } else { 0 }, b.height());
                 }

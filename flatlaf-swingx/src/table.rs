@@ -1,25 +1,33 @@
 //! Table with additional features (`JXTable`).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use flatlaf::component_type;
 use flatlaf::swing::constants::{LEADING, RIGHT};
 use flatlaf::swing::renderer::{self, value_text};
 use flatlaf::swing::table::{self, ColumnClass, RowSorter, SortOrder, TableCellState, TableModel};
-use flatlaf::swing::table_header;
-use flatlaf::ui::event::{Event, MouseEventKind};
 use flatlaf::{Component, Dimension, Value};
 
 use crate::calendar::format_date;
-use crate::column_control::{pack_column, set_column_control_visible, set_horizontal_scroll_enabled};
+use crate::column::{self, ColumnData, ColumnFactory, TableColumnExt};
+use crate::column_control::{forget_columns, pack_column, set_column_control_visible, set_horizontal_scroll_enabled};
 use crate::date_picker::DateCell;
+use crate::filters::{RowEntry, RowFilter};
 use crate::highlighter::{ComponentAdapter, Highlighter, Highlighters};
+use crate::renderer::{table_context, table_renderer, ComponentProvider};
+use crate::rollover::{self, Rollover};
 
 pub(crate) struct Data {
     highlighters: Highlighters,
-    rollover_enabled: Cell<bool>,
-    rollover: Cell<Option<(usize, usize)>>,
+    rollover: Rc<Rollover>,
+    /// additional properties of columns, by index in the model
+    pub ext: RefCell<HashMap<usize, Rc<ColumnData>>>,
+    providers: RefCell<HashMap<ColumnClass, Rc<dyn ComponentProvider>>>,
+    factory: RefCell<Rc<dyn ColumnFactory>>,
+    cycle: RefCell<Vec<Option<SortOrder>>>,
+    filter: RefCell<Option<RowFilter>>,
     visible_rows: Cell<usize>,
     visible_columns: Cell<Option<usize>>,
     column_control: Cell<bool>,
@@ -38,12 +46,17 @@ impl JXTable {
     pub fn new(model: Rc<dyn TableModel>) -> JXTable {
         let c = Component::table(model);
         c.set_prop("fillsViewportHeight", true);
+        let rollover = Rollover::new(true);
         let t = JXTable::attach(
             c,
             Data {
                 highlighters: Highlighters::default(),
-                rollover_enabled: Cell::new(true),
-                rollover: Cell::new(None),
+                rollover: rollover.clone(),
+                ext: RefCell::default(),
+                providers: RefCell::default(),
+                factory: RefCell::new(column::default_factory()),
+                cycle: RefCell::default(),
+                filter: RefCell::default(),
                 visible_rows: Cell::new(20),
                 visible_columns: Cell::new(None),
                 column_control: Cell::new(false),
@@ -65,7 +78,10 @@ impl JXTable {
         }
         c.set_table_cell_decorator(Some(Rc::new(|c, r, st| {
             if let Some(t) = JXTable::of(c) {
-                t.data.highlighters.apply(r, &t.adapter(st));
+                let a = t.adapter(st);
+                let ext = t.data.ext.borrow().get(&a.model_column()).cloned();
+                let extra = ext.map(|e| e.highlighters.borrow().clone()).unwrap_or_default();
+                t.data.highlighters.apply_with(r, &a, &extra);
             }
         })));
         c.set_table_scroll_pane_hook(Some(Rc::new(move |_| {
@@ -73,19 +89,17 @@ impl JXTable {
                 set_column_control_visible(t.component, true);
             }
         })));
-        flatlaf::ui::add_event_handler(
+        rollover::install(
             c,
-            Rc::new(|c, e| {
-                if let (Event::Mouse(m), Some(t)) = (e, JXTable::of(c)) {
-                    let cell = match m.kind {
-                        MouseEventKind::Exited => None,
-                        _ => table::cell_at(c, flatlaf::Point::new(m.x, m.y)),
-                    };
-                    t.set_rollover(cell);
-                }
-                false
-            }),
+            rollover,
+            |c, x, y| table::cell_at(c, flatlaf::Point::new(x, y)),
+            |c, (row, column)| {
+                let p = JXTable::of(c)?.provider(column)?;
+                let st = TableCellState { row: Some(row), column, selected: c.is_cell_selected(row, column), focused: false };
+                Some((p, table_context(c, &c.cell_value(row, column), st)))
+            },
         );
+        crate::find::install(c);
         t.set_sortable(true);
         t.init_columns();
         t
@@ -96,14 +110,26 @@ impl JXTable {
         self.component.set_table_model(m);
         self.init_columns();
     }
-    /// `ColumnFactory.configureColumnWidths()`
     fn init_columns(&self) {
-        if let Some(h) = self.component.table_header() {
-            for (i, c) in self.component.table_columns().iter().enumerate() {
-                c.set_preferred_width(table_header::header_renderer(h, i).0.preferred_size().width.max(75));
+        forget_columns(self.component);
+        self.data.ext.borrow_mut().clear();
+        self.data.filter.take();
+        let f = self.data.factory.borrow().clone();
+        for i in 0..self.component.table_model().column_count() {
+            if let Some(c) = self.column_ext(i) {
+                f.configure_column(self, &c);
             }
         }
+        for (i, c) in self.component.table_columns().iter().enumerate() {
+            let w = f.column_width(self, i);
+            c.set_preferred_width(w);
+        }
         self.update_viewport_size();
+    }
+    /// Configures columns and their widths. Existing columns are configured again.
+    pub fn set_column_factory(&self, f: Rc<dyn ColumnFactory>) {
+        *self.data.factory.borrow_mut() = f;
+        self.init_columns();
     }
     fn update_viewport_size(&self) {
         let n = self.data.visible_columns.get().unwrap_or(usize::MAX);
@@ -126,6 +152,20 @@ impl JXTable {
 
     //---- columns ----
 
+    /// Additional properties of a column (index in the model), also if it is hidden.
+    pub fn column_ext(&self, model_column: usize) -> Option<TableColumnExt> {
+        TableColumnExt::new(self, model_column)
+    }
+    /// All columns including the hidden ones.
+    pub fn columns_ext(&self) -> Vec<TableColumnExt> {
+        crate::column_control::all_columns(self.component).iter().filter_map(|c| self.column_ext(c.model_index)).collect()
+    }
+    pub(crate) fn column_data(&self) -> &RefCell<HashMap<usize, Rc<ColumnData>>> {
+        &self.data.ext
+    }
+    pub(crate) fn column_factory(&self) -> Rc<dyn ColumnFactory> {
+        self.data.factory.borrow().clone()
+    }
     /// Shows a button, above the vertical scroll bar, that opens a popup menu to show or hide columns.
     pub fn set_column_control_visible(&self, visible: bool) {
         self.data.column_control.set(visible);
@@ -143,7 +183,8 @@ impl JXTable {
     }
     /// Sets the width of a column so that its header and all its cells fit.
     pub fn pack_column(&self, column: usize) {
-        pack_column(self.component, column);
+        let margin = self.data.factory.borrow().pack_margin();
+        pack_column(self.component, column, margin);
         self.update_viewport_size();
     }
     pub fn pack_all(&self) {
@@ -162,6 +203,11 @@ impl JXTable {
     pub fn set_sortable(&self, sortable: bool) {
         if sortable != self.is_sortable() {
             self.component.set_row_sorter(sortable.then(|| Rc::new(RowSorter::new())));
+            if let Some(s) = self.component.row_sorter() {
+                s.set_sort_order_cycle(&self.data.cycle.borrow());
+                self.data.ext.borrow().iter().for_each(|(c, e)| e.configure_sorter(&s, *c));
+            }
+            self.update_filter();
         }
     }
     pub fn is_sortable(&self) -> bool {
@@ -176,6 +222,30 @@ impl JXTable {
     }
     pub fn toggle_sort_order(&self, column: usize) {
         table::toggle_sort_order(self.component, column);
+    }
+    /// Sort orders used one after the other if a column header is clicked; `None` is unsorted.
+    pub fn set_sort_order_cycle(&self, cycle: &[Option<SortOrder>]) {
+        *self.data.cycle.borrow_mut() = cycle.to_vec();
+        if let Some(s) = self.component.row_sorter() {
+            s.set_sort_order_cycle(cycle);
+        }
+    }
+    /// Shows only the rows accepted by a filter. Requires that rows can be sorted.
+    pub fn set_row_filter(&self, f: Option<RowFilter>) {
+        *self.data.filter.borrow_mut() = f;
+        self.update_filter();
+    }
+    fn update_filter(&self) {
+        let c = self.component;
+        let f = self.data.filter.borrow().clone();
+        c.set_row_filter(f.map(|f| {
+            Rc::new(move |row: usize| {
+                let Some(t) = JXTable::of(c) else { return true };
+                let m = c.table_model();
+                let value = |column: usize| m.value_at(row, column);
+                f(&RowEntry { row, columns: m.column_count(), value: &value, text: &|column| t.model_text(row, column) })
+            }) as Rc<dyn Fn(usize) -> bool>
+        }));
     }
     /// Restores the order of the model.
     pub fn reset_sort_order(&self) {
@@ -194,10 +264,32 @@ impl JXTable {
         self.component.set_prop("showHorizontalLines", horizontal_lines);
         self.component.set_prop("showVerticalLines", vertical_lines);
     }
-    /// Text shown in a cell.
+    /// Text shown in a cell; empty for check boxes.
     pub fn string_at(&self, row: usize, column: usize) -> String {
-        let class = self.component.table_model().column_class(self.component.convert_column_to_model(column));
-        cell_text(&self.component.cell_value(row, column), class)
+        self.model_text(self.component.convert_row_to_model(row), self.component.convert_column_to_model(column))
+    }
+    fn model_text(&self, row: usize, column: usize) -> String {
+        let m = self.component.table_model();
+        let v = m.value_at(row, column);
+        match (self.model_provider(column), m.column_class(column)) {
+            (Some(p), _) => p.string(&v),
+            (_, ColumnClass::Boolean) => String::new(),
+            (_, class) => cell_text(&v, class),
+        }
+    }
+    /// Uses a provider for the renderer components and the texts of cells in columns
+    /// that have the given class and no own provider.
+    pub fn set_default_provider(&self, class: ColumnClass, p: Rc<dyn ComponentProvider>) {
+        self.component.set_default_table_renderer(class, Some(table_renderer(p.clone())));
+        self.data.providers.borrow_mut().insert(class, p);
+        self.component.repaint();
+    }
+    fn provider(&self, column: usize) -> Option<Rc<dyn ComponentProvider>> {
+        self.model_provider(self.component.convert_column_to_model(column))
+    }
+    fn model_provider(&self, column: usize) -> Option<Rc<dyn ComponentProvider>> {
+        let p = self.data.ext.borrow().get(&column).and_then(|e| e.provider.borrow().clone());
+        p.or_else(|| self.data.providers.borrow().get(&self.component.table_model().column_class(column)).cloned())
     }
 
     //---- highlighters ----
@@ -213,6 +305,10 @@ impl JXTable {
     pub fn highlighters(&self) -> Vec<Highlighter> {
         self.data.highlighters.list.borrow().clone()
     }
+    pub(crate) fn set_match_highlighter(&self, h: Option<Highlighter>) {
+        *self.data.highlighters.found.borrow_mut() = h;
+        self.component.repaint();
+    }
     fn adapter(&self, st: TableCellState) -> ComponentAdapter {
         let c = self.component;
         let row = st.row.unwrap_or(0);
@@ -227,7 +323,7 @@ impl JXTable {
             leaf: true,
             expanded: false,
             depth: 0,
-            rollover: self.data.rollover.get(),
+            rollover: self.data.rollover.cell(),
             value: c.cell_value(row, st.column),
         };
         let hook = self.data.adapter_hook.borrow().clone();
@@ -237,42 +333,44 @@ impl JXTable {
         a
     }
 
-    /// Whether the row and column at the mouse location are available to highlighters.
+    /// Whether the row and column at the mouse location are available to highlighters,
+    /// and links can be clicked.
     pub fn set_rollover_enabled(&self, enabled: bool) {
-        self.data.rollover_enabled.set(enabled);
-        self.set_rollover(None);
+        self.data.rollover.set_enabled(self.component, enabled);
+    }
+    pub fn is_rollover_enabled(&self) -> bool {
+        self.data.rollover.is_enabled()
     }
     /// Row and column at the mouse location.
     pub fn rollover(&self) -> Option<(usize, usize)> {
-        self.data.rollover.get()
-    }
-    fn set_rollover(&self, cell: Option<(usize, usize)>) {
-        let cell = cell.filter(|_| self.data.rollover_enabled.get());
-        if self.data.rollover.replace(cell) != cell && !self.data.highlighters.list.borrow().is_empty() {
-            self.component.repaint();
-        }
+        self.data.rollover.cell()
     }
     pub(crate) fn set_adapter_hook(&self, f: impl Fn(&mut ComponentAdapter) + 'static) {
         *self.data.adapter_hook.borrow_mut() = Some(Rc::new(f));
     }
 }
 
-/// Numbers have grouping separators and dates use the medium format.
+/// Numbers in number columns have grouping separators, and dates use the medium format.
 pub(crate) fn cell_text(value: &Value, class: ColumnClass) -> String {
-    if let Some(d) = value.as_object::<DateCell>() {
-        return format_date("MMM d, yyyy", d.0);
+    match class {
+        ColumnClass::Number => format_number(value).unwrap_or_else(|| format_value(value)),
+        _ => format_value(value),
     }
-    match (class, value) {
-        (ColumnClass::Number, Value::Int(i)) => group_digits(&i.to_string()),
-        (ColumnClass::Number, Value::Float(f)) => {
-            // at most 3 fraction digits
-            let s = format!("{f:.3}");
-            let s = s.trim_end_matches('0').trim_end_matches('.');
-            let (i, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
-            group_digits(i) + &frac.map(|f| format!(".{f}")).unwrap_or_default()
-        }
-        _ => value_text(value),
-    }
+}
+pub(crate) fn format_value(value: &Value) -> String {
+    value.as_object::<DateCell>().map_or_else(|| value_text(value), |d| format_date("MMM d, yyyy", d.0))
+}
+/// `NumberFormat.getInstance()`: grouping separators and at most three fraction digits.
+pub(crate) fn format_number(value: &Value) -> Option<String> {
+    let f = match value {
+        Value::Int(i) => return Some(group_digits(&i.to_string())),
+        Value::Float(f) => *f as f64,
+        v => *v.as_object::<f64>()?,
+    };
+    let s = format!("{f:.3}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    let (i, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
+    Some(group_digits(i) + &frac.map(|f| format!(".{f}")).unwrap_or_default())
 }
 
 /// Inserts separators between groups of three digits.

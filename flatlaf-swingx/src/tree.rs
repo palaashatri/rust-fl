@@ -1,20 +1,23 @@
 //! Tree with additional features (`JXTree`).
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use flatlaf::component_type;
 use flatlaf::swing::renderer;
 use flatlaf::swing::tree::{self, NodeId, TreeCellRenderer, TreeCellState, TreeModel};
-use flatlaf::ui::event::{Event, MouseEventKind};
-use flatlaf::{ui_manager, Component};
+use flatlaf::icons::Icon;
+use flatlaf::{ui_manager, Component, Value};
 
 use crate::highlighter::{ComponentAdapter, Highlighter, Highlighters};
+use crate::renderer::{tree_context, ComponentProvider};
+use crate::rollover::{self, Rollover};
+use crate::table::format_value;
 
 pub(crate) struct Data {
     highlighters: Highlighters,
-    rollover_enabled: Cell<bool>,
-    rollover: Cell<Option<usize>>,
+    rollover: Rc<Rollover>,
+    provider: RefCell<Option<Rc<dyn ComponentProvider>>>,
 }
 
 component_type! {
@@ -25,7 +28,8 @@ component_type! {
 impl JXTree {
     pub fn new(model: Rc<dyn TreeModel>) -> JXTree {
         let c = Component::tree(model);
-        let t = JXTree::attach(c, Data { highlighters: Highlighters::default(), rollover_enabled: Cell::new(false), rollover: Cell::new(None) });
+        let rollover = Rollover::new(false);
+        let t = JXTree::attach(c, Data { highlighters: Highlighters::default(), rollover: rollover.clone(), provider: RefCell::default() });
         c.set_tree_cell_decorator(Some(Rc::new(|c, r, st| {
             if renderer::is_default_renderer(r) {
                 set_default_icon(r, st);
@@ -34,19 +38,19 @@ impl JXTree {
                 t.data.highlighters.apply(r, &t.adapter(st));
             }
         })));
-        flatlaf::ui::add_event_handler(
+        rollover::install(
             c,
-            Rc::new(|c, e| {
-                if let (Event::Mouse(m), Some(t)) = (e, JXTree::of(c)) {
-                    let row = match m.kind {
-                        MouseEventKind::Exited => None,
-                        _ => tree::closest_row(c, m.y).filter(|r| tree::row_bounds(c, *r).is_some_and(|b| b.contains(m.x, m.y))),
-                    };
-                    t.set_rollover(row);
-                }
-                false
-            }),
+            rollover,
+            |c, x, y| tree::closest_row(c, y).filter(|r| tree::row_bounds(c, *r).is_some_and(|b| b.contains(x, y))).map(|r| (r, 0)),
+            |c, (row, _)| {
+                let p = JXTree::of(c)?.data.provider.borrow().clone()?;
+                let node = c.node_of_row(row)?;
+                let m = c.tree_model();
+                let st = TreeCellState { node, row, selected: c.is_node_selected(node), expanded: c.is_node_expanded(node), leaf: m.is_leaf(node), focused: false };
+                Some((p, tree_context(c, &m.value(node), st)))
+            },
         );
+        crate::find::install(c);
         t
     }
 
@@ -55,6 +59,22 @@ impl JXTree {
     }
     pub fn collapse_all(&self) {
         collapse_all(self.component);
+    }
+
+    /// Uses a provider for the renderer components and the texts of nodes;
+    /// `None` restores the default renderer.
+    pub fn set_provider(&self, p: Option<Rc<dyn ComponentProvider>>) {
+        self.component.set_tree_renderer(p.clone().map(crate::renderer::tree_renderer));
+        *self.data.provider.borrow_mut() = p;
+        self.component.tree_changed();
+    }
+    /// Text shown in a row.
+    pub fn string_at(&self, row: usize) -> String {
+        let v = self.component.node_of_row(row).map_or(Value::Null, |n| self.component.tree_model().value(n));
+        match self.data.provider.borrow().as_ref() {
+            Some(p) => p.string(&v),
+            None => format_value(&v),
+        }
     }
 
     pub fn set_highlighters(&self, highlighters: Vec<Highlighter>) {
@@ -67,6 +87,10 @@ impl JXTree {
     }
     pub fn highlighters(&self) -> Vec<Highlighter> {
         self.data.highlighters.list.borrow().clone()
+    }
+    pub(crate) fn set_match_highlighter(&self, h: Option<Highlighter>) {
+        *self.data.highlighters.found.borrow_mut() = h;
+        self.component.repaint();
     }
     fn adapter(&self, st: TreeCellState) -> ComponentAdapter {
         let c = self.component;
@@ -82,25 +106,21 @@ impl JXTree {
             leaf: st.leaf,
             expanded: st.expanded,
             depth: depth(&*m, st.node),
-            rollover: self.data.rollover.get().map(|r| (r, 0)),
+            rollover: self.data.rollover.cell(),
             value: m.value(st.node),
         }
     }
 
-    /// Whether the row at the mouse location is available to highlighters.
+    /// Whether the row at the mouse location is available to highlighters, and links can be clicked.
     pub fn set_rollover_enabled(&self, enabled: bool) {
-        self.data.rollover_enabled.set(enabled);
-        self.set_rollover(None);
+        self.data.rollover.set_enabled(self.component, enabled);
+    }
+    pub fn is_rollover_enabled(&self) -> bool {
+        self.data.rollover.is_enabled()
     }
     /// Row at the mouse location.
     pub fn rollover_row(&self) -> Option<usize> {
-        self.data.rollover.get()
-    }
-    fn set_rollover(&self, row: Option<usize>) {
-        let row = row.filter(|_| self.data.rollover_enabled.get());
-        if self.data.rollover.replace(row) != row && !self.data.highlighters.list.borrow().is_empty() {
-            self.component.repaint();
-        }
+        self.data.rollover.cell().map(|c| c.0)
     }
 }
 
@@ -116,12 +136,16 @@ pub fn default_tree_renderer() -> TreeCellRenderer {
 /// Sets the icon of the look and feel if there is no icon.
 pub(crate) fn set_default_icon(r: Component, st: TreeCellState) {
     if r.icon().is_none() {
-        r.set_icon(ui_manager::get_icon(match (st.leaf, st.expanded) {
-            (true, _) => "Tree.leafIcon",
-            (_, true) => "Tree.openIcon",
-            _ => "Tree.closedIcon",
-        }));
+        r.set_icon(default_icon(st.leaf, st.expanded));
     }
+}
+/// Icon of the look and feel for nodes.
+pub(crate) fn default_icon(leaf: bool, expanded: bool) -> Option<Rc<dyn Icon>> {
+    ui_manager::get_icon(match (leaf, expanded) {
+        (true, _) => "Tree.leafIcon",
+        (_, true) => "Tree.openIcon",
+        _ => "Tree.closedIcon",
+    })
 }
 
 pub(crate) fn depth(m: &dyn TreeModel, node: NodeId) -> usize {

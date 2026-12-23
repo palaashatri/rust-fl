@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use chrono::{Datelike, Duration, NaiveDate, Weekday};
+use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, Weekday};
 use flatlaf::component_type;
 use flatlaf::ui::set_ui_class;
 use flatlaf::defaults::value::UIColor;
@@ -22,6 +22,7 @@ use flatlaf::util::ui_scale::scale;
 use flatlaf::{ui_manager, Color, Component, Dimension, Rectangle, Value};
 
 use crate::calendar::*;
+use crate::date_selection::{DateSelectionEvent, DateSelectionKind, DateSelectionModel};
 use crate::util::UiProps;
 
 /// Space between months.
@@ -67,18 +68,12 @@ struct Data {
     /// first day of the first displayed month
     first_displayed: Cell<NaiveDate>,
     today: Cell<NaiveDate>,
-    first_day_of_week: Cell<Weekday>,
-    minimal_days: Cell<u32>,
-    selection_mode: Cell<SelectionMode>,
-    selection: RefCell<BTreeSet<NaiveDate>>,
+    model: RefCell<(Rc<DateSelectionModel>, u64)>,
     /// selection before it was adjusted with mouse or keyboard
-    old_selection: RefCell<Option<BTreeSet<NaiveDate>>>,
+    old_selection: RefCell<Option<BTreeSet<NaiveDateTime>>>,
     anchor: Cell<Option<NaiveDate>>,
     lead: Cell<Option<NaiveDate>>,
     flagged: RefCell<BTreeSet<NaiveDate>>,
-    unselectable: RefCell<BTreeSet<NaiveDate>>,
-    lower_bound: Cell<Option<NaiveDate>>,
-    upper_bound: Cell<Option<NaiveDate>>,
     day_foregrounds: RefCell<Vec<(Weekday, Color)>>,
     commit: RefCell<Vec<Rc<dyn Fn(&JXMonthView, bool)>>>,
 }
@@ -117,21 +112,16 @@ impl JXMonthView {
                 ),
                 first_displayed: Cell::new(first_of_month(today)),
                 today: Cell::new(today),
-                first_day_of_week: Cell::new(Weekday::Sun),
-                minimal_days: Cell::new(1),
-                selection_mode: Cell::default(),
-                selection: RefCell::default(),
+                model: RefCell::new((Rc::new(DateSelectionModel::new(DateSelectionKind::Day)), 0)),
                 old_selection: RefCell::default(),
                 anchor: Cell::default(),
                 lead: Cell::default(),
                 flagged: RefCell::default(),
-                unselectable: RefCell::default(),
-                lower_bound: Cell::default(),
-                upper_bound: Cell::default(),
                 day_foregrounds: RefCell::default(),
                 commit: RefCell::default(),
             },
         );
+        m.set_selection_model(m.selection_model());
         c.set_focusable(true);
         set_ui_class(c, "MonthViewUI", |_| Rc::new(FlatMonthViewUI::new()));
         m
@@ -178,7 +168,7 @@ impl JXMonthView {
     pub fn scroll_months(&self, n: i32) {
         let first = add_months(self.first_displayed_day(), n);
         // do not show months that can not be selected
-        if n < 0 && self.data.lower_bound.get().is_some_and(|b| first < first_of_month(b)) || n > 0 && self.data.upper_bound.get().is_some_and(|b| first > b) {
+        if n < 0 && self.lower_bound().is_some_and(|b| first < first_of_month(b)) || n > 0 && self.upper_bound().is_some_and(|b| first > b) {
             return;
         }
         self.set_first_displayed_day(first);
@@ -191,16 +181,14 @@ impl JXMonthView {
         self.component.repaint();
     }
     pub fn first_day_of_week(&self) -> Weekday {
-        self.data.first_day_of_week.get()
+        self.selection_model().first_day_of_week()
     }
     pub fn set_first_day_of_week(&self, d: Weekday) {
-        self.data.first_day_of_week.set(d);
-        self.component.repaint();
+        self.selection_model().set_first_day_of_week(d);
     }
     /// Minimal number of days in the first week of a year; used for the week number.
     pub fn set_minimal_days_in_first_week(&self, n: u32) {
-        self.data.minimal_days.set(n);
-        self.component.repaint();
+        self.selection_model().set_minimal_days_in_first_week(n);
     }
 
     //---- options ----
@@ -276,44 +264,63 @@ impl JXMonthView {
         self.component.repaint();
     }
     pub fn is_unselectable_date(&self, d: NaiveDate) -> bool {
-        self.data.unselectable.borrow().contains(&d) || self.data.lower_bound.get().is_some_and(|b| d < b) || self.data.upper_bound.get().is_some_and(|b| d > b)
+        self.selection_model().is_unselectable(d.into())
     }
     pub fn set_unselectable_dates(&self, dates: impl IntoIterator<Item = NaiveDate>) {
-        *self.data.unselectable.borrow_mut() = dates.into_iter().collect();
-        self.remove_unselectable();
+        self.selection_model().set_unselectable_dates(dates.into_iter().map(NaiveDateTime::from));
     }
     /// First day that can be selected.
     pub fn set_lower_bound(&self, d: Option<NaiveDate>) {
-        self.data.lower_bound.set(d);
-        self.remove_unselectable();
+        self.selection_model().set_lower_bound(d.map(NaiveDateTime::from));
+    }
+    pub fn lower_bound(&self) -> Option<NaiveDate> {
+        self.selection_model().lower_bound().map(|d| d.date())
     }
     /// Last day that can be selected.
     pub fn set_upper_bound(&self, d: Option<NaiveDate>) {
-        self.data.upper_bound.set(d);
-        self.remove_unselectable();
+        self.selection_model().set_upper_bound(d.map(NaiveDateTime::from));
     }
-    fn remove_unselectable(&self) {
-        let sel: BTreeSet<_> = self.selection().into_iter().filter(|d| !self.is_unselectable_date(*d)).collect();
-        self.change_selection(sel);
-        self.component.repaint();
+    pub fn upper_bound(&self) -> Option<NaiveDate> {
+        self.selection_model().upper_bound().map(|d| d.date())
     }
 
     //---- selection ----
 
+    pub fn selection_model(&self) -> Rc<DateSelectionModel> {
+        self.data.model.borrow().0.clone()
+    }
+    pub fn set_selection_model(&self, m: Rc<DateSelectionModel>) {
+        let c = self.component;
+        let id = m.add_listener(move |_, e| {
+            if !c.is_alive() {
+                return;
+            }
+            if matches!(e, DateSelectionEvent::DatesAdded | DateSelectionEvent::DatesRemoved | DateSelectionEvent::DatesSet | DateSelectionEvent::SelectionCleared) {
+                c.fire(ListenerKind::Selection);
+            }
+            c.repaint();
+        });
+        let (old, old_id) = self.data.model.replace((m.clone(), id));
+        if !Rc::ptr_eq(&old, &m) {
+            old.remove_listener(old_id);
+        }
+        c.repaint();
+    }
     pub fn selection_mode(&self) -> SelectionMode {
-        self.data.selection_mode.get()
+        self.selection_model().selection_mode()
     }
     pub fn set_selection_mode(&self, m: SelectionMode) {
-        if self.data.selection_mode.replace(m) != m {
-            self.clear_selection();
+        if self.selection_mode() != m {
+            self.set_anchor(None, None);
+            self.selection_model().set_selection_mode(m);
         }
     }
     pub fn selection(&self) -> BTreeSet<NaiveDate> {
-        self.data.selection.borrow().clone()
+        self.selection_model().selection().into_iter().map(|d| d.date()).collect()
     }
     /// The first selected day.
     pub fn selection_date(&self) -> Option<NaiveDate> {
-        self.data.selection.borrow().first().copied()
+        self.selection_model().first().map(|d| d.date())
     }
     pub fn set_selection_date(&self, d: Option<NaiveDate>) {
         match d {
@@ -322,49 +329,26 @@ impl JXMonthView {
         }
     }
     pub fn clear_selection(&self) {
-        self.data.anchor.set(None);
-        self.data.lead.set(None);
-        self.change_selection(BTreeSet::new());
+        self.set_anchor(None, None);
+        self.selection_model().clear_selection();
     }
-    /// Days of an interval that can be selected in the current selection mode.
-    fn selectable(&self, a: NaiveDate, b: NaiveDate) -> BTreeSet<NaiveDate> {
-        let (from, to) = (a.min(b), a.max(b));
-        match self.selection_mode() {
-            SelectionMode::Single => BTreeSet::from([if self.is_unselectable_date(from) { return self.selection() } else { from }]),
-            m => {
-                let days = from.iter_days().take_while(|d| *d <= to);
-                if m == SelectionMode::SingleInterval {
-                    // the interval must not contain unselectable days
-                    if days.clone().any(|d| self.is_unselectable_date(d)) {
-                        return self.selection();
-                    }
-                }
-                days.filter(|d| !self.is_unselectable_date(*d)).collect()
-            }
-        }
+    fn set_anchor(&self, anchor: Option<NaiveDate>, lead: Option<NaiveDate>) {
+        self.data.anchor.set(anchor);
+        self.data.lead.set(lead);
     }
     pub fn set_selection_interval(&self, a: NaiveDate, b: NaiveDate) {
-        self.data.anchor.set(Some(a));
-        self.data.lead.set(Some(b));
-        self.change_selection(self.selectable(a, b));
+        self.set_anchor(Some(a), Some(b));
+        self.selection_model().set_interval(a.min(b).into(), a.max(b).into());
+        self.component.repaint();
     }
     /// Adds an interval to the selection if multiple intervals may be selected.
     pub fn add_selection_interval(&self, a: NaiveDate, b: NaiveDate) {
-        if self.selection_mode() != SelectionMode::MultipleInterval {
-            return self.set_selection_interval(a, b);
-        }
-        self.data.anchor.set(Some(a));
-        self.data.lead.set(Some(b));
-        let mut s = self.selection();
-        s.extend(self.selectable(a, b));
-        self.change_selection(s);
+        self.set_anchor(Some(a), Some(b));
+        self.selection_model().add_interval(a.min(b).into(), a.max(b).into());
+        self.component.repaint();
     }
-    fn change_selection(&self, s: BTreeSet<NaiveDate>) {
-        if *self.data.selection.borrow() != s {
-            *self.data.selection.borrow_mut() = s;
-            self.component.fire(ListenerKind::Selection);
-            self.component.repaint();
-        }
+    pub fn remove_selection_interval(&self, a: NaiveDate, b: NaiveDate) {
+        self.selection_model().remove_interval(a.min(b).into(), a.max(b).into());
     }
 
     /// Adds a listener that is invoked when the user commits (`true`) or cancels (`false`)
@@ -375,14 +359,16 @@ impl JXMonthView {
     /// Accepts the selection (key `ENTER` or releasing the mouse).
     pub fn commit_selection(&self) {
         *self.data.old_selection.borrow_mut() = None;
+        self.selection_model().set_adjusting(false);
         self.fire_commit(true);
     }
     /// Restores the selection that was committed last (key `ESCAPE`).
     pub fn cancel_selection(&self) {
         let old = self.data.old_selection.borrow_mut().take();
         if let Some(s) = old {
-            self.change_selection(s);
+            self.selection_model().restore(s);
         }
+        self.selection_model().set_adjusting(false);
         self.fire_commit(false);
     }
     fn fire_commit(&self, commit: bool) {
@@ -393,7 +379,8 @@ impl JXMonthView {
     fn start_adjusting(&self) {
         let mut old = self.data.old_selection.borrow_mut();
         if old.is_none() {
-            *old = Some(self.selection());
+            *old = Some(self.selection_model().selection());
+            self.selection_model().set_adjusting(true);
         }
     }
 
@@ -587,14 +574,14 @@ impl FlatMonthViewUI {
             let mut d = start_of_week(month, first);
             let mut row = 1;
             while d <= last {
-                text(g, m.cell(v, b, row, -1), &week_of_year(d, first, v.data.minimal_days.get()).to_string(), &font, p.week_of_the_year_foreground.color(), false);
+                text(g, m.cell(v, b, row, -1), &week_of_year(d, first, v.selection_model().minimal_days_in_first_week()).to_string(), &font, p.week_of_the_year_foreground.color(), false);
                 d += Duration::days(7);
                 row += 1;
             }
         }
 
         // days
-        let selection = v.data.selection.borrow();
+        let selection = v.selection();
         for (row, col, d) in v.days_of_month(month) {
             let r = m.cell(v, b, row + 1, col);
             let in_month = d.month() == month.month();
