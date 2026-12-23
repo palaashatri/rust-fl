@@ -17,7 +17,7 @@ use crate::{Color, Font};
 const EDGE_SPACING: i32 = 2;
 /// Space between the border and the title, and between the border and the contents.
 const TEXT_SPACING: i32 = 2;
-/// Horizontal inset of titles at the left or right side.
+/// Default horizontal inset of titles at the left or right side.
 const TEXT_INSET_H: i32 = 5;
 
 /// Horizontal position of the title.
@@ -45,7 +45,7 @@ pub enum TitlePosition {
 
 /// Paints a border and a title, which may be HTML. Border, font and color of the title are taken from the UI defaults
 /// `TitledBorder.border`, `TitledBorder.font` and `TitledBorder.titleColor` if not set.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct TitledBorder {
     title: RefCell<String>,
     border: RefCell<Option<Rc<dyn Border>>>,
@@ -53,6 +53,21 @@ pub struct TitledBorder {
     position: Cell<TitlePosition>,
     font: RefCell<Option<Font>>,
     color: Cell<Option<Color>>,
+    text_inset: Cell<i32>,
+}
+
+impl Default for TitledBorder {
+    fn default() -> TitledBorder {
+        TitledBorder {
+            title: RefCell::default(),
+            border: RefCell::default(),
+            justification: Cell::default(),
+            position: Cell::default(),
+            font: RefCell::default(),
+            color: Cell::default(),
+            text_inset: Cell::new(TEXT_INSET_H),
+        }
+    }
 }
 
 impl TitledBorder {
@@ -79,6 +94,11 @@ impl TitledBorder {
     }
     pub fn with_color(self, c: Color) -> TitledBorder {
         self.color.set(Some(c));
+        self
+    }
+    /// Space between the title and the left or right end of the border (default is 5).
+    pub fn with_text_inset(self, inset: i32) -> TitledBorder {
+        self.text_inset.set(inset);
         self
     }
     pub fn title(&self) -> String {
@@ -194,7 +214,7 @@ impl Border for TitledBorder {
         // horizontal position of title
         let on_line = matches!(position, TitlePosition::Top | TitlePosition::Bottom | TitlePosition::AboveTop | TitlePosition::BelowBottom);
         let (il, ir) = if on_line { (0, 0) } else { (i.left, i.right) };
-        let (il, ir) = (il + edge + TEXT_INSET_H, ir + edge + TEXT_INSET_H);
+        let (il, ir) = (il + edge + self.text_inset.get(), ir + edge + self.text_inset.get());
         let label_w = size.width.min(w - il - ir);
         let ltr = c.is_left_to_right();
         let label_x = match (self.justification.get(), ltr) {

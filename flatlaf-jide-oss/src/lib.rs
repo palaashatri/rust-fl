@@ -10,16 +10,20 @@ use flatlaf::laf::client_properties as cp;
 use flatlaf::{FlatLaf, UIDefaults, Value};
 
 mod auto_completion;
+mod borders;
 mod button;
+mod button_panel;
 mod check_box_list;
 mod check_box_tree;
 pub mod comparator;
 mod context;
+mod decorations;
 pub mod converter;
 pub mod grouper;
 pub mod hints;
 mod label;
 mod layouts;
+mod overlay;
 mod painter;
 mod popup;
 pub mod range;
@@ -32,17 +36,24 @@ mod split_button;
 mod split_pane;
 mod styled_label;
 mod tabbed_pane;
+mod text_components;
 mod tristate_check_box;
 pub mod utils;
 pub mod validation;
 
 pub use auto_completion::{AutoCompletion, AutoCompletionComboBox};
+pub use borders::{side, titled_border, IconBorder, PartialEtchedBorder, PartialGradientLineBorder, PartialLineBorder};
+pub use button_panel::{button_names, ButtonEvent, ButtonPanel, ButtonType, SizeConstraint, KEEP_PREFERRED_WIDTH};
 pub use button::{FlatJideButtonUI, JideButton};
 pub use check_box_list::{CheckBoxList, ALL_ENTRY};
 pub use check_box_tree::{check_box_tree_cell_renderer, CheckBoxTree};
 pub use context::{date_value, double_value, value_to_date, AnyNumber, AnyValue, Context, RegistrationEvent, Registry, TypeKey};
+pub use decorations::{
+    create_shadow, fill_gradient, Gripper, GripperUI, HeaderBox, MarqueePane, MeterProgressBar, MeterProgressBarUI, MeterStyle, PaintPanel, ScrollDirection, SeparatorType, TitledSeparator,
+};
 pub use label::{FlatJideLabelUI, JideLabel};
 pub use layouts::{JideBorderLayout, JideBoxLayout, FIX, FLEXIBLE, VARY};
+pub use overlay::{overlay_icon, overlay_label, InfiniteProgressPanel, OverlayIcon, OverlayLocation, Overlayable};
 pub use painter::{ButtonStyle, FlatJidePainter};
 pub use popup::{popup_menu, JidePopup};
 pub use range_slider::{FlatRangeSliderUI, RangeHandle, RangeSlider};
@@ -54,6 +65,7 @@ pub use split_button::{FlatJideSplitButtonUI, JideSplitButton};
 pub use split_pane::{DividerState, JideSplitPane};
 pub use styled_label::{StyleRange, StyledLabel, StyledLabelUI};
 pub use tabbed_pane::{CloseAction, FlatJideTabbedPaneUI, JideTabbedPane, TabResizeMode};
+pub use text_components::{AutoResizingTextArea, LabeledTextField, MultilineLabel, MultilineToggleButton};
 pub use tristate_check_box::{TristateCheckBox, TristateState};
 
 /// UI defaults for JIDE components (port of `FlatJideOssDefaultsAddon`).

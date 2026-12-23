@@ -64,6 +64,14 @@ impl KeyStroke {
         }
         Some(KeyStroke { modifiers, key: (*last).to_string(), on_release, typed: None })
     }
+    /// Whether this is the key stroke for a key event.
+    pub fn matches(&self, e: &crate::ui::event::KeyEvent) -> bool {
+        use crate::ui::event::KeyEventKind::*;
+        match e.kind {
+            Typed => self.typed.is_some() && self.typed == e.ch,
+            kind => self.typed.is_none() && self.on_release == (kind == Released) && self.key == e.key && self.modifiers == e.modifiers,
+        }
+    }
 }
 
 impl std::fmt::Display for KeyStroke {

@@ -142,28 +142,11 @@ impl FlatJideButtonUI {
             State::Default
         }
     }
-}
-
-impl ComponentUI for FlatJideButtonUI {
-    fn install_ui(&self, c: Component) {
-        button::install_defaults(c, "JideButton.");
-        c.install_prop("iconTextGap", ui_manager::get_int("JideButton.textIconGap"));
-        install_opaque(c, false);
-    }
-    fn update(&self, g: &mut Graphics2D, c: Component) {
-        self.paint(g, c);
-    }
-    fn paint(&self, g: &mut Graphics2D, c: Component) {
+    /// Paints icon and text.
+    pub(crate) fn paint_contents(&self, g: &mut Graphics2D, c: Component) {
         let style = JideButton::of(c).map(|b| b.button_style()).unwrap_or_default();
         let vertical = Self::is_vertical(c);
-        let state = Self::state(c);
-        let enabled = c.is_enabled();
-        // paint background
-        let full = c.local_bounds();
-        if state != State::Default && (enabled || style != ButtonStyle::Flat) || style == ButtonStyle::Toolbox {
-            self.painter.paint(g, style, full, full, state);
-        }
-        // paint icon and text
+        let (full, enabled) = (c.local_bounds(), c.is_enabled());
         let (w, h) = if vertical { (full.height, full.width) } else { (full.width, full.height) };
         let i = rotate_insets(c.insets(), vertical);
         let icon = button::icon_for_state(c);
@@ -180,6 +163,28 @@ impl ComponentUI for FlatJideButtonUI {
                 });
             }
         }
+    }
+}
+
+impl ComponentUI for FlatJideButtonUI {
+    fn install_ui(&self, c: Component) {
+        button::install_defaults(c, "JideButton.");
+        c.install_prop("iconTextGap", ui_manager::get_int("JideButton.textIconGap"));
+        install_opaque(c, false);
+    }
+    fn update(&self, g: &mut Graphics2D, c: Component) {
+        self.paint(g, c);
+    }
+    fn paint(&self, g: &mut Graphics2D, c: Component) {
+        let style = JideButton::of(c).map(|b| b.button_style()).unwrap_or_default();
+        let state = Self::state(c);
+        let enabled = c.is_enabled();
+        // paint background
+        let full = c.local_bounds();
+        if state != State::Default && (enabled || style != ButtonStyle::Flat) || style == ButtonStyle::Toolbox {
+            self.painter.paint(g, style, full, full, state);
+        }
+        self.paint_contents(g, c);
     }
     fn preferred_size(&self, c: Component) -> Option<Dimension> {
         let icon = button::icon_for_state(c);
