@@ -679,3 +679,151 @@ fn gradient_chooser() {
     }
     assert_eq!(GradientParts::from_paint(&g.gradient()), Some(GradientParts { start: (40.0, 45.0), end: (80.0, 45.0), ..radial }));
 }
+
+/// Button or label with a text.
+fn find(root: Component, text: &str) -> Component {
+    flatlaf_swingx::utilities::all_components(root).into_iter().find(|c| c.text() == text).unwrap_or_else(|| panic!("{text}"))
+}
+
+#[test]
+fn error_pane() {
+    use flatlaf::swing::{clipboard, window};
+    use flatlaf_swingx::error::*;
+    setup();
+    let io = || Rc::new(std::io::Error::other("io failed")) as Rc<dyn std::error::Error>;
+    let info = ErrorInfo::new("Title", "Something basic has failed.").with_details("The <b>details</b> of it").with_error(io());
+    let p = JXErrorPane::new(info.clone());
+    assert_eq!(p.details_as_text(), "The details of it");
+    let c = p.component();
+    assert!(!find(c, "Report Error").is_visible());
+    let reported = Rc::new(RefCell::new(String::new()));
+    let r = reported.clone();
+    p.set_reporter(Some(Rc::new(move |i: &ErrorInfo| *r.borrow_mut() = i.title.clone())));
+    assert!(find(c, "Report Error").is_visible());
+    find(c, "Report Error").do_click();
+    assert_eq!(*reported.borrow(), "Title");
+    let w = p.create_dialog(None);
+    w.validate();
+    shot("error0", &Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap());
+    let h = w.height();
+    find(c, "Details >>").do_click();
+    assert!(p.is_expanded());
+    w.validate();
+    assert!((w.height() - h - 300).abs() < 15, "{} {h}", w.height());
+    shot("error1", &Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap());
+    find(c, "Copy to Clipboard").do_click();
+    assert_eq!(clipboard::get_text().as_deref(), Some("The details of it"));
+    find(c, "Details <<").do_click();
+    assert_eq!(w.height(), h);
+
+    // details are created from the error
+    let p2 = JXErrorPane::new(ErrorInfo::new("A <b", "<html>1 &lt; <i>2</i></html>").with_error(io()).with_level(ErrorLevel::Warning).with_category("cat"));
+    let t = p2.details_as_text();
+    assert!(t.starts_with("A <b\nMessage: 1 < 2\nLevel: ") && t.ends_with("Category: cat\nError:\nio failed"), "{t:?}");
+    let d = p2.preferred_size();
+    p2.set_expanded(true);
+    let e = p2.preferred_size();
+    shot("error2", &image(p2.component(), e.width, e.height));
+    assert!(d.width < 480 && e.height > d.height + 200);
+    // no details
+    p2.set_error_info(ErrorInfo::new("Title", &"many words ".repeat(50)));
+    assert!(!p2.is_expanded() && !find(p2.component(), "Details >>").is_visible());
+    let e = p2.preferred_size();
+    assert!(e.width < 600 && e.height > 150, "{e:?}");
+
+    let closed = Rc::new(Cell::new(false));
+    let x = closed.clone();
+    let p3 = JXErrorPane::new(ErrorInfo::new("Title", "x").with_level(ErrorLevel::Fatal));
+    p3.set_fatal_action(move || x.set(true));
+    let w = p3.create_frame(None);
+    window::show(w);
+    find(p3.component(), "Exit Application").do_click();
+    assert!(closed.get() && !w.is_alive() || !w.is_visible());
+
+    let desktop = Component::desktop_pane();
+    desktop.set_size(800, 600);
+    let p4 = JXErrorPane::show_internal_frame(desktop, info);
+    let f = desktop.children()[0];
+    assert!(f.x() > 100 && f.is_visible());
+    find(p4.component(), "Close").do_click();
+    assert!(desktop.children().is_empty());
+}
+
+struct Passwords(RefCell<Vec<(String, Option<String>, String)>>);
+impl flatlaf_swingx::auth::PasswordStore for Passwords {
+    fn get(&self, user: &str, server: Option<&str>) -> Option<String> {
+        self.0.borrow().iter().find(|e| e.0 == user && e.1.as_deref() == server).map(|e| e.2.clone())
+    }
+    fn set(&self, user: &str, server: Option<&str>, password: &str) -> bool {
+        self.0.borrow_mut().push((user.into(), server.map(Into::into), password.into()));
+        true
+    }
+    fn remove(&self, user: &str) {
+        self.0.borrow_mut().retain(|e| e.0 != user);
+    }
+}
+
+#[test]
+fn login_pane() {
+    use flatlaf_swingx::auth::*;
+    setup();
+    let service = LoginService::new(|c| Ok(c.user_name == "ok" && c.password == "x" && c.server.as_deref() != Some("s1")));
+    service.set_synchronous(true);
+    let p = JXLoginPane::new(service.clone());
+    assert_eq!((p.save_mode(), p.status(), p.banner_text().as_str(), p.message().as_str()), (SaveMode::None, LoginStatus::NotStarted, "Login", ""));
+    let d = p.preferred_size();
+    assert!(d.width == 400 && (170..185).contains(&d.height), "{d:?}");
+
+    let passwords = Rc::new(Passwords(RefCell::default()));
+    passwords.set("other", Some("s2"), "secret");
+    let names = Rc::new(UserNameStore::new());
+    names.set_user_names(vec!["other".into()]);
+    let p = JXLoginPane::with(service.clone(), Some(passwords.clone()), Some(names.clone()), vec!["s1".into(), "s2".into()]);
+    assert_eq!((p.save_mode(), p.server().as_deref(), service.server().as_deref()), (SaveMode::Both, Some("s1"), Some("s1")));
+    let result = Rc::new(Cell::new(None));
+    let r = result.clone();
+    let w = p.show_dialog(None, move |s| r.set(Some(s)));
+    let c = flatlaf::swing::window::content_pane(w);
+    let paint = |name: &str| {
+        w.validate();
+        shot(name, &Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap());
+    };
+    p.set_message("Please log in");
+    paint("login0");
+    let h = w.height();
+    p.set_user_name("ok");
+    p.set_password("x");
+    p.set_remember(true);
+    let login = flatlaf_swingx::utilities::all_components(c).into_iter().rfind(|c| c.text() == "Login").unwrap();
+    login.do_click();
+    assert_eq!((p.status(), result.get()), (LoginStatus::Failed, None));
+    paint("login1");
+    assert!(w.height() > h + 60, "{h} {}", w.height());
+    // choose the other server
+    let combo = flatlaf_swingx::utilities::all_components(c).into_iter().rfind(|c| c.kind() == flatlaf::ui::component::Kind::ComboBox).unwrap();
+    combo.set_selected_index(Some(1));
+    combo.fire(flatlaf::ui::component::ListenerKind::Action);
+    // password is stored
+    p.set_user_name("other");
+    assert_eq!(p.password(), "secret");
+    p.set_user_name("ok");
+    p.set_password("x");
+    login.do_click();
+    assert_eq!((p.status(), result.get()), (LoginStatus::Succeeded, Some(LoginStatus::Succeeded)));
+    assert_eq!((names.user_names(), passwords.get("ok", Some("s2")).as_deref()), (vec!["other".to_string(), "ok".into()], Some("x")));
+
+    // asynchronous
+    service.set_synchronous(false);
+    let p = JXLoginPane::new(service.clone());
+    let r = result.clone();
+    let w = p.show_frame(move |s| r.set(Some(s)));
+    p.start_login();
+    assert_eq!(p.status(), LoginStatus::InProgress);
+    w.validate();
+    let c = flatlaf::swing::window::content_pane(w);
+    shot("login2", &Image::paint(c.width() as u32, c.height() as u32, |g| c.paint(g)).unwrap());
+    find(c, "Stop login").do_click();
+    assert_eq!(p.status(), LoginStatus::Cancelled);
+    find(c, "Cancel").do_click();
+    assert_eq!(result.get(), Some(LoginStatus::Cancelled));
+}

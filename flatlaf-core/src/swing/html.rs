@@ -26,16 +26,17 @@ pub fn is_html(s: &str) -> bool {
 //---- document tree --------------------------------------------------------
 
 #[derive(Debug)]
-enum Node {
+pub enum Node {
     Text(String),
     Element(Element),
 }
 
 #[derive(Debug, Default)]
-struct Element {
-    tag: String,
-    attrs: Vec<(String, String)>,
-    children: Vec<Node>,
+pub struct Element {
+    /// name in lower case
+    pub tag: String,
+    pub attrs: Vec<(String, String)>,
+    pub children: Vec<Node>,
 }
 
 impl Element {
@@ -49,6 +50,54 @@ const BLOCK_TAGS: &[&str] = &[
     "html", "body", "p", "div", "center", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "dir", "menu", "dl", "dt", "dd", "table", "tr", "td", "th", "tbody", "thead", "tfoot", "caption",
     "blockquote", "pre", "hr", "address", "form",
 ];
+
+/// Replaces characters that have a special meaning in HTML.
+pub fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// Converts HTML to plain text.
+pub fn to_text(html: &str) -> String {
+    fn add(e: &Element, pre: bool, out: &mut String) {
+        for n in &e.children {
+            match n {
+                Node::Text(t) if pre => out.push_str(t),
+                Node::Text(t) => {
+                    for (i, word) in t.split(|c: char| c.is_ascii_whitespace()).enumerate() {
+                        if i > 0 && !out.is_empty() && !out.ends_with(['\n', ' ']) {
+                            out.push(' ');
+                        }
+                        out.push_str(word);
+                    }
+                }
+                Node::Element(c) if matches!(c.tag.as_str(), "head" | "style" | "script") => {}
+                Node::Element(c) if c.tag == "br" => out.push('\n'),
+                Node::Element(c) => {
+                    let block = is_block(&c.tag) || matches!(c.tag.as_str(), "li" | "tr" | "pre");
+                    let new_line = |out: &mut String| {
+                        let len = out.trim_end_matches(' ').len();
+                        out.truncate(len);
+                        if block && !out.is_empty() && !out.ends_with('\n') {
+                            out.push('\n');
+                        }
+                    };
+                    if block {
+                        new_line(out);
+                    } else if matches!(c.tag.as_str(), "td" | "th") && !out.is_empty() && !out.ends_with('\n') {
+                        out.push('\t');
+                    }
+                    add(c, pre || c.tag == "pre", out);
+                    if block {
+                        new_line(out);
+                    }
+                }
+            }
+        }
+    }
+    let mut out = String::new();
+    add(&parse(html), false, &mut out);
+    out.trim_end().to_string()
+}
 
 fn is_block(tag: &str) -> bool {
     BLOCK_TAGS.contains(&tag)
@@ -67,7 +116,7 @@ fn implied_end(tag: &str) -> (&'static [&'static str], &'static [&'static str]) 
     }
 }
 
-fn parse(html: &str) -> Element {
+pub fn parse(html: &str) -> Element {
     let mut stack = vec![Element { tag: "root".into(), ..Default::default() }];
     fn close(stack: &mut Vec<Element>, len: usize) {
         while stack.len() > len.max(1) {

@@ -54,6 +54,18 @@ pub fn month_up_icon() -> FlatIcon {
     month_icon("FlatMonthUpIcon", EAST)
 }
 
+/// Red circle with a cross for failed logins.
+pub(crate) fn login_error_icon() -> FlatIcon {
+    let color = ui_manager::get_color("OptionPane.icon.errorColor").or_else(|| ui_manager::get_color("Actions.Red"));
+    FlatIcon::new("LoginErrorIcon", 16, 16, color, |_, g| {
+        g.fill(&Shape::ellipse(0.5, 0.5, 15.0, 15.0));
+        g.set_color(flatlaf::Color::WHITE);
+        g.set_stroke(Stroke::new(2.0));
+        g.draw_line_f(5.0, 5.0, 11.0, 11.0);
+        g.draw_line_f(11.0, 5.0, 5.0, 11.0);
+    })
+}
+
 /// Light bulb (`FlatTipOfTheDayIcon`).
 pub fn tip_of_the_day_icon() -> FlatIcon {
     let bulb = ui_manager::get_color("TipOfTheDay.icon.bulbColor");
