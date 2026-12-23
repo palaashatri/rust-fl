@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono.workspace = true
 flatlaf.workspace = true
 
 [dev-dependencies]

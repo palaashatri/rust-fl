@@ -755,6 +755,7 @@ dependencies = [
 name = "flatlaf-jide-oss"
 version = "3.8.0"
 dependencies = [
+ "chrono",
  "flatlaf",
  "flatlaf-winit",
 ]
