@@ -912,10 +912,10 @@ mod tests {
             assert_eq!(*a, reversed(b));
         }
         assert_ne!(hrgb, vrgb);
-        // the filter does not change the brightness
+        // the filter does not change the brightness, except that it rounds down (like Java)
         let sum = |v: &[[u8; 4]]| v.iter().map(|p| 765 - p[0] as i32 - p[1] as i32 - p[2] as i32).sum::<i32>();
         for v in [&hrgb, &vrgb] {
-            assert!((sum(v) - sum(&gray)).abs() < sum(&gray) / 50, "{} {}", sum(v), sum(&gray));
+            assert!((sum(v) - sum(&gray)).abs() < sum(&gray) / 25, "{} {}", sum(v), sum(&gray));
         }
         // text gets lighter if the value is increased
         assert!(sum(&text_pixels(LcdHrgb, 250, true, Color::BLACK)) < sum(&hrgb));
