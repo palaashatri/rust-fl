@@ -197,26 +197,30 @@ fn animations_and_timers() {
     use AnimationEvent::*;
     assert_eq!(*log.borrow(), [Started, Frame(3, 0), Frame(3, 1), Frame(3, 2), Frame(3, 3), Ended]);
 
-    let on = Rc::new(Cell::new(0));
+    let on = Rc::new(RefCell::new(Vec::new()));
     let o = on.clone();
-    let f = Flashable::new(move |v| o.set(o.get() * 10 + if v { 1 } else { 2 }));
+    let f = Flashable::new(move |v| o.borrow_mut().push(v));
     f.set_interval(10);
     f.start_flashing();
     for _ in 0..3 {
         wait(12);
     }
     f.stop_flashing();
-    assert_eq!(on.get(), 1212);
+    // alternating, and finally off; the number depends on the speed of the machine
+    let mut on = on.borrow().clone();
+    assert_eq!(on.pop(), Some(false));
+    assert!(on.len() >= 3 && on.iter().enumerate().all(|(i, v)| *v == (i % 2 == 0)), "{on:?}");
 
     // the action is repeated, and also invoked when the button is released
     let n = Rc::new(Cell::new(0));
     let m = n.clone();
     c.on_action(move |_| m.set(m.get() + 1));
-    auto_repeat::install_with_delays(c, 20, 60);
+    auto_repeat::install_with_delays(c, 20, 300);
     let p = center(c);
     input::mouse_pressed(w, p, MouseButton::Left, 0);
     wait(30);
     assert_eq!(n.get(), 0);
+    wait(300);
     for _ in 0..4 {
         wait(25);
     }
