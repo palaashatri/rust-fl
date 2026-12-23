@@ -2,7 +2,7 @@ name: dbg
 on: { push: { branches: [claude/snap-debug] } }
 jobs:
   w:
-    strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, fonts: '"Segoe UI" "Tahoma" "Arial" "Consolas" "Courier New" "Verdana"' }, { os: macos-latest, fonts: '"Helvetica Neue" "Arial" "Menlo" "Lucida Grande" ".AppleSystemUIFont"' }, { os: ubuntu-latest, fonts: '' } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, fonts: '"Segoe UI" "Tahoma" "Arial" "Consolas" "Courier New" "Verdana" "Segoe UI Semibold" "Segoe UI Light" "Calibri" "Times New Roman"' }, { os: macos-latest, fonts: '"Helvetica Neue" "Arial" "Menlo" "Lucida Grande" ".AppleSystemUIFont" "Monaco" "Times New Roman" "Courier New"' }, { os: ubuntu-latest, fonts: '' } ] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -10,6 +10,6 @@ jobs:
         run: |
           export PATH="$JAVA_HOME_17_X64/bin:$JAVA_HOME_17_arm64/bin:$PATH"
           [ "$RUNNER_OS" = Linux ] && { sudo apt-get update; sudo apt-get install -y fontconfig fonts-dejavu; } >/dev/null
-          javac -d dbg dbg/C.java && java -Djava.awt.headless=true -cp dbg C chars.txt dbg/ttf/*.?tf ${{ matrix.fonts }} && echo RES ok $(wc -l < chars.txt)
+          javac -d dbg dbg/C.java && java -Djava.awt.headless=true -cp dbg C chars.txt dbg/ttf/*.?tf ${{ matrix.fonts }} && cargo run --release -q -p flatlaf --example zz_chars chars.txt dbg/ttf
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.os }}", path: chars.txt }

@@ -10,7 +10,8 @@ authors.workspace = true
 [dependencies]
 indexmap.workspace = true
 tiny-skia.workspace = true
-fontdue.workspace = true
+skrifa.workspace = true
+ab_glyph_rasterizer.workspace = true
 fontdb.workspace = true
 ttf-parser.workspace = true
 harfrust.workspace = true
