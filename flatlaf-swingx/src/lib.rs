@@ -9,14 +9,19 @@ use std::sync::Arc;
 
 use flatlaf::laf::addons::{register_addon, FlatDefaultsAddon};
 
+pub mod action;
+pub mod auth;
+pub mod autocomplete;
 mod busy_label;
 mod calendar;
 pub mod calendar_utils;
 mod column;
 mod column_control;
+pub mod combobox;
 mod date_picker;
 mod date_selection;
 mod dialog;
+pub mod error;
 pub mod filters;
 mod find;
 mod header;
@@ -41,6 +46,7 @@ mod titled_panel;
 mod tree;
 mod tree_table;
 mod util;
+pub mod utilities;
 
 pub use busy_label::{Direction, FlatBusyLabelUI, FlatBusyLabelUIStyle, JXBusyLabel};
 pub use calendar::{format_date, parse_date, today};
@@ -63,7 +69,7 @@ pub use search_field::JXSearchField;
 pub use status_bar::{Constraint, JXStatusBar};
 pub use table::JXTable;
 pub use task_pane::{task_pane_container, FlatTaskPaneUI, FlatTaskPaneUIStyle, JXTaskPane};
-pub use tip_of_the_day::{FlatTipOfTheDayUI, FlatTipOfTheDayUIStyle, JXTipOfTheDay, Tip, TipContent};
+pub use tip_of_the_day::{load_tips, FlatTipOfTheDayUI, FlatTipOfTheDayUIStyle, JXTipOfTheDay, Tip, TipContent};
 pub use titled_panel::{FlatTitledPanelUI, FlatTitledPanelUIStyle, JXTitledPanel};
 pub use tree::{default_tree_renderer, JXTree};
 pub use tree_table::{DefaultTreeTableModel, FileSystemModel, JXTreeTable, TreeTableModel};

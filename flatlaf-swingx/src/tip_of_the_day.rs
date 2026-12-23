@@ -43,6 +43,22 @@ impl Tip {
     }
 }
 
+/// Reads tips from the text of a properties file (`TipLoader`): `tip.1.description`, `tip.1.name`,
+/// `tip.2.description` etc. The name is optional. Fails if a tip has only a name.
+pub fn load_tips(properties: &str) -> Result<Vec<Tip>, String> {
+    let p = flatlaf::defaults::properties::parse_properties(properties);
+    let mut tips = Vec::new();
+    loop {
+        let i = tips.len() + 1;
+        let get = |k: &str| p.iter().rev().find(|x| x.0 == format!("tip.{i}.{k}")).map(|x| x.1.clone());
+        match (get("name"), get("description")) {
+            (n, Some(d)) => tips.push(Tip::new(&n.unwrap_or_default(), &d)),
+            (Some(n), None) => return Err(format!("No description for name {n}")),
+            _ => return Ok(tips),
+        }
+    }
+}
+
 struct Data {
     tips: RefCell<Vec<Tip>>,
     current: Cell<usize>,
