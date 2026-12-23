@@ -38,7 +38,8 @@ flatlaf-demo = { path = "flatlaf-demo" }
 indexmap = "2"
 tiny-skia = "0.12"
 resvg = { version = "0.51", default-features = false, features = ["fontdb", "raster-images", "svgz"] }
-fontdue = "0.9"
+skrifa = "0.50"
+ab_glyph_rasterizer = "0.1"
 fontdb = "0.24"
 harfrust = "0.16"
 unicode-bidi = "0.3.18"

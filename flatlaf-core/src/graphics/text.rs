@@ -12,7 +12,7 @@ use std::sync::Arc;
 use tiny_skia::{Mask, Pixmap, Transform};
 
 use super::shape::Path2D;
-use crate::fonts::{self, FaceRef};
+use crate::fonts::{self, Coverage, FaceRef, TextMode};
 use crate::util::color::Color;
 use crate::util::font::Font;
 use crate::util::geom::RectF;
@@ -25,6 +25,8 @@ pub struct FontMetrics {
     px: f32,
     /// device pixels per pixel in user space
     scale: f32,
+    synthetic_bold: bool,
+    mode: TextMode,
     ascent_f: f32,
     descent_f: f32,
     leading_f: f32,
@@ -55,13 +57,16 @@ impl FontMetrics {
 
     /// Font metrics for painting with the given scale factor.
     pub fn with_scale(font: &Font, scale: f32) -> FontMetrics {
-        let face = fonts::face_for(font);
+        FontMetrics::with_antialiasing(font, scale, default_text_hints().antialiasing)
+    }
+
+    /// Font metrics for painting with the given scale factor and antialiasing.
+    /// The widths of some fonts depend on antialiasing.
+    pub fn with_antialiasing(font: &Font, scale: f32, antialiasing: TextAntialiasing) -> FontMetrics {
+        let (face, synthetic) = fonts::styled_face(font.family(), font.style()).map_or((None, 0), |f| (Some(f.0), f.1));
         let px = font.size2d();
-        let (a, d, l) = match face.as_ref().and_then(|f| f.horizontal_line_metrics(px)) {
-            Some(m) => (m.ascent, -m.descent, m.line_gap),
-            None => (px * 0.8, px * 0.2, 0.0),
-        };
-        FontMetrics { font: font.clone(), face, px, scale, ascent_f: a, descent_f: d, leading_f: l }
+        let (a, d, l) = face.as_ref().map_or((0.8, 0.2, 0.0), |f| f.line_metrics());
+        FontMetrics { font: font.clone(), face, px, scale, synthetic_bold: synthetic & Font::BOLD != 0, mode: antialiasing.mode(), ascent_f: a * px, descent_f: d * px, leading_f: l * px }
     }
 
     pub fn font(&self) -> &Font {
@@ -94,20 +99,17 @@ impl FontMetrics {
 
     /// Advance of a char (rounded like Java without fractional metrics).
     pub fn char_width(&self, c: char) -> i32 {
-        (round_advance(self.char_advance(c)) / self.scale).round() as i32
+        let size = self.text_size();
+        glyph_face(self.face.as_ref(), c).map_or(0, |f| (size.advance(&f, f.glyph(c)) / self.scale).round() as i32)
     }
 
     /// Text layout in device pixels.
     fn layout(&self, s: &str) -> Rc<Layout> {
-        layout(self.face.as_ref(), s, self.px * self.scale, None)
+        layout(self.face.as_ref(), s, self.text_size(), None)
     }
 
-    /// Advance in device pixels.
-    fn char_advance(&self, c: char) -> f32 {
-        match glyph_face(self.face.as_ref(), c) {
-            Some(f) => f.metrics(c, self.px * self.scale).advance_width,
-            None => 0.0,
-        }
+    fn text_size(&self) -> TextSize {
+        TextSize { px: self.px, scale: self.scale, synthetic_bold: self.synthetic_bold, mode: self.mode }
     }
 
     /// Width of a string in pixels.
@@ -170,19 +172,43 @@ impl FontMetrics {
     }
 }
 
-/// Rounds a glyph advance to pixels (first to 1/64 pixel, like FreeType).
-fn round_advance(a: f32) -> f32 {
-    ((a * 64.0).round() / 64.0 + 0.5).floor()
+/// Font size and other properties that have an influence on the advances of glyphs.
+#[derive(Clone, Copy)]
+struct TextSize {
+    /// font size in user space
+    px: f32,
+    /// device pixels per pixel in user space
+    scale: f32,
+    /// whether the face is not bold, but should be
+    synthetic_bold: bool,
+    mode: TextMode,
+}
+
+impl TextSize {
+    /// Font size in device pixels.
+    fn device_px(self) -> f32 {
+        self.px * self.scale
+    }
+
+    /// Advance in device pixels, rounded like Java does.
+    fn advance(self, face: &FaceRef, glyph: u16) -> f32 {
+        if face.is_rounded_in_user_space() {
+            face.advance(glyph, self.px, self.mode) * self.scale
+        } else {
+            let advance = face.advance(glyph, self.device_px(), self.mode);
+            let is_space = glyph == face.glyph(' ') || glyph == face.glyph('\u{a0}');
+            if self.synthetic_bold && advance > 0.0 && !is_space { advance + self.device_px() / 32.0 } else { advance }
+        }
+    }
 }
 
 struct LayoutGlyph {
-    c: char,
-    /// glyph of shaped text
-    id: Option<u16>,
+    /// index in the face
+    id: u16,
     x: f32,
     /// offset upwards from the baseline
     dy: f32,
-    face: Option<FaceRef>,
+    face: FaceRef,
 }
 
 /// Location of a char.
@@ -223,19 +249,19 @@ pub fn is_complex_char(c: char) -> bool {
 
 /// Lays out text. `rtl` is the base direction; `None` uses the direction of the first
 /// char with a strong direction.
-fn layout(face: Option<&FaceRef>, s: &str, px: f32, rtl: Option<bool>) -> Rc<Layout> {
+fn layout(face: Option<&FaceRef>, s: &str, size: TextSize, rtl: Option<bool>) -> Rc<Layout> {
     if rtl != Some(true) && !s.chars().any(is_complex_char) {
-        return Rc::new(simple_layout(face, s, px));
+        return Rc::new(simple_layout(face, s, size));
     }
-    type Key = (usize, u32, Option<bool>, String);
+    type Key = (usize, [u32; 2], bool, TextMode, Option<bool>, String);
     thread_local! {
         static CACHE: RefCell<HashMap<Key, Rc<Layout>>> = RefCell::new(HashMap::new());
     }
-    let key = (face.map_or(0, |f| Arc::as_ptr(f) as usize), (px * 64.0).round() as u32, rtl, s.to_string());
+    let key = (face.map_or(0, |f| f.key()), [size.px, size.scale].map(f32::to_bits), size.synthetic_bold, size.mode, rtl, s.to_string());
     if let Some(l) = CACHE.with_borrow(|c| c.get(&key).cloned()) {
         return l;
     }
-    let l = Rc::new(complex_layout(face, s, px, rtl));
+    let l = Rc::new(complex_layout(face, s, size, rtl));
     CACHE.with_borrow_mut(|c| {
         if c.len() > 1000 {
             c.clear();
@@ -245,17 +271,20 @@ fn layout(face: Option<&FaceRef>, s: &str, px: f32, rtl: Option<bool>) -> Rc<Lay
     l
 }
 
-fn simple_layout(face: Option<&FaceRef>, s: &str, px: f32) -> Layout {
+fn simple_layout(face: Option<&FaceRef>, s: &str, size: TextSize) -> Layout {
     let mut l = Layout { glyphs: Vec::with_capacity(s.len()), chars: Vec::with_capacity(s.len()), width: 0.0, simple: true };
     let mut x = 0.0f32;
     // no kerning (like Java)
     for c in s.chars() {
         let gf = glyph_face(face, c);
-        let advance = match &gf {
-            Some(f) if c != '\t' && !c.is_control() => round_advance(f.metrics(c, px).advance_width),
-            _ => 0.0,
-        };
-        l.glyphs.push(LayoutGlyph { c, id: None, x, dy: 0.0, face: gf });
+        let mut advance = 0.0;
+        if let Some(f) = gf.filter(|_| !c.is_control()) {
+            let id = f.glyph(c);
+            advance = size.advance(&f, id);
+            if !c.is_whitespace() {
+                l.glyphs.push(LayoutGlyph { id, x, dy: 0.0, face: f });
+            }
+        }
         l.chars.push(LayoutChar { x, advance, rtl: false });
         x += advance;
     }
@@ -263,7 +292,7 @@ fn simple_layout(face: Option<&FaceRef>, s: &str, px: f32) -> Layout {
     l
 }
 
-fn complex_layout(face: Option<&FaceRef>, s: &str, px: f32, rtl: Option<bool>) -> Layout {
+fn complex_layout(face: Option<&FaceRef>, s: &str, size: TextSize, rtl: Option<bool>) -> Layout {
     let chars: Vec<char> = s.chars().collect();
     let mut l = Layout { glyphs: Vec::new(), chars: chars.iter().map(|_| LayoutChar { x: 0.0, advance: 0.0, rtl: false }).collect(), width: 0.0, simple: false };
     // use the face of the base char for marks if possible
@@ -299,7 +328,7 @@ fn complex_layout(face: Option<&FaceRef>, s: &str, px: f32, rtl: Option<bool>) -
             parts.reverse();
         }
         for (a, b) in parts {
-            x = shape_run(&chars, a, b, run.rtl, &faces[a], px, x, &mut l);
+            x = shape_run(&chars, a, b, run.rtl, &faces[a], size, x, &mut l);
         }
     }
     l.width = x;
@@ -320,7 +349,7 @@ fn is_common_script(s: harfrust::Script) -> bool {
 
 /// Shapes `chars[a..b]`, which have the same direction, script and face.
 #[allow(clippy::too_many_arguments)]
-fn shape_run(chars: &[char], a: usize, b: usize, rtl: bool, face: &Option<FaceRef>, px: f32, mut x: f32, l: &mut Layout) -> f32 {
+fn shape_run(chars: &[char], a: usize, b: usize, rtl: bool, face: &Option<FaceRef>, size: TextSize, mut x: f32, l: &mut Layout) -> f32 {
     let mut buffer = harfrust::Buffer::new();
     for (i, c) in chars[a..b].iter().enumerate() {
         buffer.push(if c.is_control() { ' ' } else { *c } as u32, i as u32);
@@ -339,14 +368,19 @@ fn shape_run(chars: &[char], a: usize, b: usize, rtl: bool, face: &Option<FaceRe
         // simple layout in visual order
         for i in 0..b - a {
             let i = if rtl { b - 1 - i } else { a + i };
-            let advance = face.as_ref().map_or(0.0, |f| round_advance(f.metrics(chars[i], px).advance_width));
-            l.glyphs.push(LayoutGlyph { c: chars[i], id: None, x, dy: 0.0, face: face.clone() });
+            let mut advance = 0.0;
+            if let Some(f) = face {
+                let id = f.glyph(chars[i]);
+                advance = size.advance(f, id);
+                l.glyphs.push(LayoutGlyph { id, x, dy: 0.0, face: f.clone() });
+            }
             l.chars[i] = LayoutChar { x, advance, rtl };
             x += advance;
         }
         return x;
     }
-    let f = px / font.map_or(1000.0, |f| f.units_per_em().max(1) as f32);
+    let Some(face) = face else { return x };
+    let f = size.device_px() / font.map_or(1000.0, |f| f.units_per_em().max(1) as f32);
     let (infos, positions) = (buffer.glyph_infos(), buffer.glyph_positions());
     let mut i = 0;
     while i < infos.len() {
@@ -361,8 +395,11 @@ fn shape_run(chars: &[char], a: usize, b: usize, rtl: bool, face: &Option<FaceRe
         let start = x;
         for k in i..e {
             let p = &positions[k];
-            l.glyphs.push(LayoutGlyph { c: chars[ca], id: Some(infos[k].glyph_id as u16), x: x + p.x_offset as f32 * f, dy: p.y_offset as f32 * f, face: face.clone() });
-            x += round_advance(p.x_advance as f32 * f);
+            let id = infos[k].glyph_id as u16;
+            l.glyphs.push(LayoutGlyph { id, x: x + p.x_offset as f32 * f, dy: p.y_offset as f32 * f, face: face.clone() });
+            // advances changed by shaping (e.g. for marks) are not hinted
+            let is_changed = face.design_advance(id) != Some(p.x_advance as f32);
+            x += if is_changed { (p.x_advance as f32 * f).round() } else { size.advance(face, id) };
         }
         // like Java, the first char of a cluster (e.g. ligature) has the whole width
         for i in ca..cb {
@@ -462,6 +499,16 @@ impl TextAntialiasing {
     /// Whether this uses the subpixels of LCD screens.
     pub fn is_lcd(self) -> bool {
         !matches!(self, TextAntialiasing::Off | TextAntialiasing::On)
+    }
+
+    fn mode(self) -> TextMode {
+        use TextAntialiasing::*;
+        match self {
+            Off => TextMode::Mono,
+            On => TextMode::Gray,
+            LcdHrgb | LcdHbgr => TextMode::Lcd { vertical: false },
+            LcdVrgb | LcdVbgr => TextMode::Lcd { vertical: true },
+        }
     }
 
     /// Parses a value of the Java system property `awt.useSystemAAFontSettings`.
@@ -569,8 +616,8 @@ struct Glyph {
     data: Vec<[u8; 3]>,
 }
 
-/// face, char or glyph index, size, LCD mode
-type GlyphKey = (usize, Result<char, u16>, u32, TextAntialiasing);
+/// face, glyph index, size, antialiasing
+type GlyphKey = (usize, u16, u32, TextAntialiasing);
 
 thread_local! {
     static GLYPH_CACHE: RefCell<HashMap<GlyphKey, Rc<Glyph>>> = RefCell::new(HashMap::new());
@@ -579,9 +626,8 @@ thread_local! {
 /// FIR filter that reduces color fringes (same as default filter of FreeType).
 const LCD_FILTER: [u32; 5] = [0x08, 0x4d, 0x56, 0x4d, 0x08];
 
-fn rasterize(face: &FaceRef, c: Result<char, u16>, px: f32, aa: TextAntialiasing) -> Rc<Glyph> {
-    let aa = if aa.is_lcd() { aa } else { TextAntialiasing::On };
-    let key = (Arc::as_ptr(face) as usize, c, (px * 64.0).round() as u32, aa);
+fn rasterize(face: &FaceRef, id: u16, px: f32, aa: TextAntialiasing) -> Rc<Glyph> {
+    let key = (face.key(), id, (px * 64.0).round() as u32, aa);
     GLYPH_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         if let Some(g) = cache.get(&key) {
@@ -590,49 +636,37 @@ fn rasterize(face: &FaceRef, c: Result<char, u16>, px: f32, aa: TextAntialiasing
         if cache.len() > 8192 {
             cache.clear();
         }
-        let raster = |px: f32| match c {
-            Ok(c) => face.rasterize(c, px),
-            Err(id) => face.shaped_glyphs().rasterize_indexed(id, px),
-        };
-        let g = Rc::new(if aa.is_lcd() {
-            lcd_glyph(raster(px * 3.0), aa)
-        } else {
-            let (m, bitmap) = raster(px);
-            let (width, height) = (m.width as i32, m.height as i32);
-            Glyph { left: m.xmin, top: -(m.ymin + height), width, height, data: bitmap.into_iter().map(|b| [b; 3]).collect() }
-        });
+        let c = face.rasterize(id, px, aa.mode());
+        let g = Rc::new(if aa.is_lcd() { lcd_glyph(c, aa) } else { Glyph { left: c.left, top: c.top, width: c.width, height: c.height, data: c.data.into_iter().map(|b| [b; 3]).collect() } });
         cache.insert(key, g.clone());
         g
     })
 }
 
-/// Computes the coverage of subpixels from a bitmap that is three times as large.
-fn lcd_glyph((m, bitmap): (fontdue::Metrics, Vec<u8>), aa: TextAntialiasing) -> Glyph {
+/// Computes the coverage of subpixels from a bitmap that is three times as large in the direction of the subpixels.
+fn lcd_glyph(c: Coverage, aa: TextAntialiasing) -> Glyph {
     use TextAntialiasing::*;
-    let (w, h) = (m.width as i32, m.height as i32);
+    let (w, h) = (c.width, c.height);
     if w == 0 || h == 0 {
         return Glyph { left: 0, top: 0, width: 0, height: 0, data: Vec::new() };
     }
-    let (x0, y0) = (m.xmin, -(m.ymin + h));
+    let (x0, y0) = (c.left, c.top);
     let vertical = matches!(aa, LcdVrgb | LcdVbgr);
     // the filter needs two more subpixels at both sides
-    let (px, py) = if vertical { (0, 2) } else { (2, 0) };
-    let (left, top) = ((x0 - px).div_euclid(3), (y0 - py).div_euclid(3));
-    let (right, bottom) = ((x0 + w + px + 2).div_euclid(3), (y0 + h + py + 2).div_euclid(3));
+    let subpixels = |start: i32, size: i32| ((start - 2).div_euclid(3), (start + size + 4).div_euclid(3));
+    let (left, right) = if vertical { (x0, x0 + w) } else { subpixels(x0, w) };
+    let (top, bottom) = if vertical { subpixels(y0, h) } else { (y0, y0 + h) };
     let at = |x: i32, y: i32| {
         let (x, y) = (x - x0, y - y0);
-        if x < 0 || y < 0 || x >= w || y >= h { 0 } else { bitmap[(y * w + x) as usize] as u32 }
+        if x < 0 || y < 0 || x >= w || y >= h { 0 } else { c.data[(y * w + x) as usize] as u32 }
     };
     let mut data = Vec::with_capacity(((right - left) * (bottom - top)) as usize);
     for y in top..bottom {
         for x in left..right {
             let mut rgb: [u8; 3] = std::array::from_fn(|i| {
                 let i = i as i32;
-                let sum: u32 = LCD_FILTER.iter().zip(-2..).map(|(f, d)| {
-                    let line: u32 = (0..3).map(|j| if vertical { at(x * 3 + j, y * 3 + i + d) } else { at(x * 3 + i + d, y * 3 + j) }).sum();
-                    f * line
-                }).sum();
-                ((sum + 384) / 768).min(255) as u8
+                let sum: u32 = LCD_FILTER.iter().zip(-2..).map(|(f, d)| f * if vertical { at(x, y * 3 + i + d) } else { at(x * 3 + i + d, y) }).sum();
+                (sum / 256).min(255) as u8
             });
             if matches!(aa, LcdHbgr | LcdVbgr) {
                 rgb.reverse();
@@ -656,10 +690,10 @@ pub fn text_outline(font: &Font, s: &str, x: f32, y: f32) -> Path2D {
     }
     impl Builder {
         fn map(&self, x: f32, y: f32) -> (f32, f32) {
-            (self.x + x - y * self.slant, self.y + y)
+            (self.x + x + y * self.slant, self.y - y)
         }
     }
-    impl ttf_parser::OutlineBuilder for Builder {
+    impl skrifa::outline::OutlinePen for Builder {
         fn move_to(&mut self, x: f32, y: f32) {
             let (x, y) = self.map(x, y);
             self.path.move_to(x, y);
@@ -684,11 +718,9 @@ pub fn text_outline(font: &Font, s: &str, x: f32, y: f32) -> Path2D {
     let px = font.size2d();
     let slant = if synthetic & Font::ITALIC != 0 { SLANT } else { 0.0 };
     let mut b = Builder { path: Path2D::new(), x, y, slant };
-    for g in &layout(face.as_ref(), s, px, None).glyphs {
-        if let Some(f) = &g.face {
-            (b.x, b.y) = (x + g.x, y - g.dy);
-            f.outline(g.id.map_or(Ok(g.c), Err), px, &mut b);
-        }
+    for g in &layout(face.as_ref(), s, TextSize { px, scale: 1.0, synthetic_bold: synthetic & Font::BOLD != 0, mode: TextMode::Gray }, None).glyphs {
+        (b.x, b.y) = (x + g.x, y - g.dy);
+        g.face.outline(g.id, px, &mut b);
     }
     b.path
 }
@@ -714,8 +746,7 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let det = r00 * r11 - r01 * r10;
     let (i00, i01, i10, i11) = (r11 / det, -r01 / det, -r10 / det, r00 / det);
     let embolden = if synthetic & Font::BOLD != 0 { ((dev_px / 24.0).round() as i32).max(1) } else { 0 };
-    // like Java, round glyph advances to device pixels
-    let l = layout(face.as_ref(), s, dev_px, rtl);
+    let l = layout(face.as_ref(), s, TextSize { px: user_px, scale, synthetic_bold: synthetic & Font::BOLD != 0, mode: hints.antialiasing.mode() }, rtl);
     let pw = pixmap.width() as i32;
     let ph = pixmap.height() as i32;
     let clip = clip.unwrap_or(super::DeviceRect { x1: 0, y1: 0, x2: pw, y2: ph });
@@ -727,11 +758,7 @@ pub(crate) fn draw_string(pixmap: &mut Pixmap, font: &Font, s: &str, x: f32, y: 
     let mask_data = mask.map(|m| (m.data(), m.width() as i32));
     let pixels = pixmap.pixels_mut();
     for g in &l.glyphs {
-        let Some(f) = &g.face else { continue };
-        if g.id.is_none() && (g.c.is_whitespace() || g.c.is_control()) {
-            continue;
-        }
-        let m = rasterize(f, g.id.map_or(Ok(g.c), Err), dev_px, aa);
+        let m = rasterize(&g.face, g.id, dev_px, aa);
         if m.width == 0 || m.height == 0 {
             continue;
         }

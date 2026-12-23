@@ -730,7 +730,7 @@ impl<'a> Graphics2D<'a> {
 
     /// Returns font metrics for a font.
     pub fn font_metrics(&self, font: &Font) -> FontMetrics {
-        FontMetrics::with_scale(font, self.scale_factor().max(0.01))
+        FontMetrics::with_antialiasing(font, self.scale_factor().max(0.01), self.text_hints().antialiasing)
     }
 
     /// Returns font metrics of the current font.
@@ -767,7 +767,7 @@ impl<'a> Graphics2D<'a> {
     /// Draws text with a rotated transform: the text is rendered horizontally and then rotated.
     fn draw_rotated_string(&mut self, font: &Font, s: &str, x: f32, y: f32, color: Color, rtl: Option<bool>) {
         let sf = self.scale_factor().max(0.01);
-        let fm = FontMetrics::with_scale(font, sf);
+        let fm = FontMetrics::with_antialiasing(font, sf, self.text_hints().antialiasing);
         let pad = 2;
         let (w, h) = (fm.string_width(s) + 2 * pad, fm.height() + 2 * pad);
         let (pw, ph) = ((w as f32 * sf).ceil() as u32, (h as f32 * sf).ceil() as u32);

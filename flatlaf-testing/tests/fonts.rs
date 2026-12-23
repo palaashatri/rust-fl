@@ -46,7 +46,7 @@ fn bundled_fonts() {
         assert!(fonts::family_exists(f), "{f}");
         let single = f.ends_with("Light") || f.ends_with("SemiBold") || f.ends_with("Medium");
         for style in [Font::PLAIN, Font::ITALIC, Font::BOLD, Font::BOLD | Font::ITALIC] {
-            let name = fonts::face(f, style).unwrap().name().unwrap_or("").to_string();
+            let name = fonts::face(f, style).unwrap().name().unwrap_or_default();
             if !single || style & Font::BOLD == 0 {
                 assert!(!seen.contains(&name), "{f} {style}: {name}");
                 seen.push(name);

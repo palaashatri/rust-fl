@@ -115,7 +115,8 @@ Behaves differently:
 - `flatlaf-testing` compares the computed UI defaults of all core themes (as on Windows, Linux and macOS)
   and of all IntelliJ themes with dumps that were created by the Java version.
 - Components were compared with images that were rendered by the Java version.
-  Small differences of text widths (1 to 2 pixels) remain.
+  Text widths are the same as in Java, except for a few characters (e.g. "ŉ" in the system font of macOS).
+  Antialiased glyphs of fonts with special hinting for grayscale (e.g. Liberation Sans) look slightly different.
 - The windows were used mostly on Linux with X11. The Windows version was tried with Wine.
   On Linux, Windows and macOS, CI runs the unit tests and a smoke test (`flatlaf-winit/examples/smoke.rs`)
   that opens windows, dialogs and popups and searches for them in screenshots.
