@@ -245,7 +245,8 @@ fn outlines() {
     let is_red = |x: i32, y: i32| image.pixel(x as u32, y as u32) == Some(red);
     let at = |offset| flatlaf::swing::text::model_to_view(c, offset);
     let (start, end, line) = (at(0), at(4), at(9));
-    let y = start.y + start.height / 2;
+    // above the letters, because text is painted over the outline
+    let y = start.y + 1;
     assert!(is_red(start.x, y) && (is_red(end.x - 1, y) || is_red(end.x, y)) && is_red((start.x + end.x) / 2, start.y));
     assert!(is_red(line.x, y) && !is_red(line.x - 3, y));
     c.set_text_outlines("a", Vec::new());
