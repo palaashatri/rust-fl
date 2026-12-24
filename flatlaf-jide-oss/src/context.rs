@@ -104,6 +104,7 @@ impl TypeKey {
             TypeKey::of::<u8>(),
             TypeKey::of::<usize>(),
             TypeKey::of::<isize>(),
+            TypeKey::of::<bigdecimal::BigDecimal>(),
         ]
         .contains(&self)
     }

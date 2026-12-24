@@ -5,6 +5,7 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
+use bigdecimal::BigDecimal;
 use flatlaf::swing::renderer::value_text;
 use flatlaf::util::number_format::value_to_f64;
 use flatlaf::Value;
@@ -174,6 +175,11 @@ pub fn register_defaults(r: &Registry<Comparator>) {
     r.register(TypeKey::of::<bool>(), boolean_comparator(), "");
     r.register(TypeKey::of::<AnyNumber>(), number_comparator(false), "");
     r.register(TypeKey::of::<AnyNumber>(), number_comparator(true), ABSOLUTE_VALUE);
+    r.register(TypeKey::of::<BigDecimal>(), object_comparator::<BigDecimal>(), "");
+    r.register(TypeKey::of::<BigDecimal>(), Rc::new(|a, b| {
+        let abs = |v: &Value| v.as_object::<BigDecimal>().map(BigDecimal::abs);
+        abs(a).cmp(&abs(b))
+    }), ABSOLUTE_VALUE);
     for k in [TypeKey::of::<chrono::NaiveDateTime>(), TypeKey::of::<chrono::NaiveDate>(), TypeKey::of::<flatlaf::swing::spinner::DateTime>()] {
         r.register(k, date_comparator(), "");
     }

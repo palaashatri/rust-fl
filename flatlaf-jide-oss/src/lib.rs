@@ -22,6 +22,7 @@ mod decorations;
 pub mod dialog;
 mod folder_chooser;
 pub mod converter;
+pub mod decimal;
 pub mod grouper;
 pub mod hints;
 pub mod icons;

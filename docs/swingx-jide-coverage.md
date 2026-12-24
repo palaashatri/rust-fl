@@ -28,10 +28,14 @@ and those that do not exist, with the reason. The section "Methods" tells which 
 | `Mnemonicable` | `Component::set_mnemonic` |
 | `SwingXUtilities` | functions for component trees in `flatlaf` (`set_left_to_right_tree`, `update_component_tree_ui`) and `flatlaf_jide_oss::ui_utils` |
 | `action.ActionFactory`, `ToggleActionPropertyChangeListener` | `action::Action` with `set_state_action`, `Action::bind` |
+| `auth.JAASLoginService`, `JDBCLoginService` | `LoginService::new` with a function that checks user name and password with PAM, a database etc. |
 | `auth.LoginAdapter` | `LoginService::add_listener` |
 | `autocomplete.AutoCompleteDecorator`, `AutoComplete`, `AutoCompleteDocument`, `AutoCompleteStyledDocument`, `DelegatingDocumentEvent`, `TextComponentAdaptor`, `AutoCompleteComboBoxEditor` | `autocomplete::{decorate_text, decorate_list, decorate_combo_box}` |
 | `auth.UserPermissions` | functions in `auth::user_permissions` |
 | `autocomplete.ComboBoxCellEditor` | `flatlaf::swing::table::DefaultCellEditor` with a decorated combo box |
+| `beans.AbstractBean`, `event.EventListenerMap`, `TreeExpansionBroadcaster` | `Component::add_property_listener` and the listeners of the components, which are closures |
+| `event.WeakEventListenerList` | `utilities::WeakListeners` |
+| `graphics.FilterComposite` | `blend::draw_filtered` |
 | `calendar.AbstractDateSelectionModel`, `event.DateSelectionListener` | `DateSelectionModel` |
 | `combobox.ListModelComboBoxWrapper` | `combobox::combo_box` |
 | `decorator.AbstractHighlighter`, `FontHighlighter`, `IconHighlighter`, `ResetDTCRColorHighlighter` | functions of `highlighter::Highlighter` (`font`, `icon`); renderers are always reset |
@@ -63,10 +67,9 @@ Not ported:
 | Java | Reason |
 |---|---|
 | `JXApplet`, `util.JVM` | applets and Java versions |
-| `auth.JAASLoginService`, `JDBCLoginService` | authentication services of Java; `LoginService::new` accepts any function that checks user name and password |
 | `autocomplete.workarounds.MacOSXPopupLocationFix` | workaround for a bug of Swing |
-| `beans.AbstractBean`, `AbstractSerializableBean`, `event.EventListenerMap`, `WeakEventListenerList`, `TreeExpansionBroadcaster`, `util.Contract`, all `BeanInfo` classes | infrastructure for Java beans, listeners and assertions |
-| `graphics.FilterComposite`, `Graphics2DFacade` | composites and graphics contexts of Java 2D; use `image_filters` and `blend` |
+| `beans.AbstractSerializableBean`, `util.Contract`, all `BeanInfo` classes | serialization, design tools and assertions of Java; the compiler checks for missing values |
+| `graphics.Graphics2DFacade` | base class for graphics contexts that forward to another one; `Graphics2D` is a struct |
 | `search.NativeSearchFieldSupport` | search fields painted by Aqua |
 
 ## JIDE Common Layer
@@ -77,7 +80,7 @@ Not ported:
 | `comparator.ComparableComparator`, `FastComparableComparator` | `comparator::compare_default` |
 | `comparator.PrioritizedObjectComparator` | `comparator::prioritized_comparator` |
 | `converter.AbstractContext`, `ConverterContextSupport` | `Context` |
-| `converter.ByteConverter`, `CurrencyConverter`, `FloatConverter`, `LongConverter`, `NaturalNumberConverter`, `NumberFormatConverter`, `ShortConverter`, `BigDecimalConverter` | `converter::NumberConverter` with a `NumberKind` or a format; numbers are `f64` instead of `BigDecimal` |
+| `converter.ByteConverter`, `CurrencyConverter`, `FloatConverter`, `LongConverter`, `NaturalNumberConverter`, `NumberFormatConverter`, `ShortConverter` | `converter::NumberConverter` with a `NumberKind` or a format |
 | `converter.CalendarConverter`, `YearNameConverter` | `converter::DateConverter`, context `YEAR_NAME` |
 | `converter.DimensionConverter`, `InsetsConverter`, `PointConverter`, `RectangleConverter` | `converter::GeometryConverter` |
 | `dialog.AbstractPage`, `MultiplePageDialogPane` | `DialogPage`, `MultiplePageDialog` |
@@ -87,12 +90,20 @@ Not ported:
 | `icons.CheckBoxIcon`, `MenuCheckIcon`, `swing.TristateCheckBoxIcon` | icons of the FlatLaf check boxes |
 | `icons.ColorFilter`, `TintFilter`, `IconsFactory` | `icons::{brighter_image, darker_image, tinted_image, gray_image, filtered_icon, overlay_icons, component_image, …}` |
 | `popup.JidePopupFactory`, `swing.PopupWindow`, `HeavyweightWrapper` | `JidePopup`; `flatlaf-winit` decides whether popups are native windows |
-| `range.AbstractNumericRange`, `AbstractRange`, `BigDecimalRange`, `Positionable` | `NumericRange`, trait `Range`, `Category` |
+| `range.BigDecimalRange`, `converter.BigDecimalConverter`, `utils.BigDecimalMathUtils` | `decimal::{DecimalRange, DecimalConverter}` and functions in `decimal` |
+| `range.AbstractNumericRange`, `AbstractRange`, `Positionable` | `NumericRange`, trait `Range`, `Category` |
 | `swing.Alignable`, `AlignmentSupport` | `set_orientation` of buttons and labels |
 | `swing.AnimatorListener` | `Animator::add_listener` |
 | `swing.CheckBoxListCellRenderer`, `CheckBoxListModel`, `CheckBoxListSelectionModel`, `CheckBoxTreeSelectionModel` | functions of `CheckBoxList` and `CheckBoxTree` |
 | `swing.ClickThroughStyledLabel` | `support::click_through_label` |
 | `swing.ComboBoxSearchable`, `ListSearchable`, `TextComponentSearchable`, `SearchableProvider`, `WholeWordsSupport`, `event.SearchableListener` | `install_searchable`, `SearchOptions` |
+| `swing.ContentContainer`, `TransparentComponentWrapper` | `Component::panel` |
+| `swing.DelegateAction` | `support::delegate_key` |
+| `swing.DelegateMouseInputListener`, `DelegateMouseListener`, `DelegateMouseMotionListener`, `MouseInputListeners` | `flatlaf::ui::add_event_handler`, which accepts several handlers |
+| `swing.JCellRendererPane` | `flatlaf::swing::renderer::paint_renderer` |
+| `swing.LegacyCheckBoxTree`, `LegacyCheckBoxTreeCellRenderer`, `LegacyCheckBoxTreeSelectionModel`, `LegacyTristateCheckBox` | `CheckBoxTree`, `TristateCheckBox`, which replaced them also in Java |
+| `swing.NullButton`, `NullCheckBox`, `NullJideButton`, `NullLabel`, `NullPanel`, `NullRadioButton`, `NullTristateCheckBox` | `support::inherit_style` |
+| `swing.WeakPropertyChangeListener` | `flatlaf_swingx::utilities::WeakListeners`, or a closure with a `Weak` reference |
 | `swing.DefaultSplitButtonModel`, `SplitButtonModel`, `TristateButtonModel`, `ComponentStateSupport` | state functions of `JideSplitButton` and `TristateCheckBox` |
 | `swing.IContour` | `Contour` |
 | `swing.JToolTipFactory` | `styled_tool_tip` |
@@ -107,6 +118,7 @@ Not ported:
 | `swing.TabEditingListener`, `TabEditingValidator` | `JideTabbedPane::add_tab_editing_listener`, `set_tab_title_validator`, `set_tab_editing_start_validator` |
 | `swing.VisibilityFocusTraversalPolicy` | `Component::set_focus_traversal_excluded`; hidden components are never focused |
 | `utils.AbstractWildcardSupport`, `DefaultWildcardSupport` | `utils::WildcardSupport` |
+| `utils.Base64` | `utils::{base64_encode, base64_encode_gzip, base64_decode}`; no Java objects |
 | `utils.BasicTransferable` | `flatlaf::swing::dnd` |
 | `utils.SwingWorker`, `AccumulativeRunnable` | `std::thread` and `flatlaf_winit::ui_thread()` |
 | `utils.SystemInfo` | `flatlaf::util::system_info` |
@@ -119,14 +131,11 @@ Not ported:
 | Java | Reason |
 |---|---|
 | `icons.JideIconsFactory`, `NetworkIconSet`, `swing.SearchableBarIconsFactory` | names of the image files of JIDE |
-| `swing.ContentContainer`, `TopLevelMenuContainer`, `DraggableHandle` | only have a meaning for the commercial JIDE products |
-| `swing.DelegateAction`, `DelegateMouseInputListener`, `DelegateMouseListener`, `DelegateMouseMotionListener`, `MouseInputListeners`, `WeakPropertyChangeListener` | wrappers for Java listeners; `ui::add_event_handler` accepts several handlers |
+| `swing.TopLevelMenuContainer`, `DraggableHandle` | interfaces without methods that mark components of the commercial JIDE products |
 | `swing.GradientCache`, `GradientCacheEntry`, `GradientInfo`, `SoftHashMap`, `SwingLazyValue` | caches that are not needed |
-| `swing.JCellRendererPane`, `NullButton`, `NullCheckBox`, `NullJideButton`, `NullLabel`, `NullPanel`, `NullRadioButton`, `NullTristateCheckBox`, `TransparentComponentWrapper` | components without own colors and fonts for renderers |
-| `swing.LegacyCheckBoxTree`, `LegacyCheckBoxTreeCellRenderer`, `LegacyCheckBoxTreeSelectionModel`, `LegacyTristateCheckBox` | old versions of `CheckBoxTree` and `TristateCheckBox` |
 | `utils.ActionSupportForJDK5`, `ReflectionUtils`, `SecurityUtils`, `SwingPropertyChangeSupport`, `TypeUtils`, `jdk.JdkSpecificClass` | for differences between Java versions, reflection and classes of numbers |
 | `utils.ThreadCheckingRepaintManager` | the compiler checks that components are used in one thread |
-| `utils.Base64`, `LoggerUtils`, `converter.XmlUtils`, `utils.BigDecimalMathUtils` | there are crates for this; `utils` has the same statistics for `f64` |
+| `utils.LoggerUtils`, `converter.XmlUtils` | for the logging and the reflection of Java |
 | `utils.FontFilesResource`, `PersistenceUtilsCallback`, `ProductNames`, `ResourceProvider`, `grouper.GroupResources`, `converter.Resource` | resources and names of JIDE products |
 
 ## Methods

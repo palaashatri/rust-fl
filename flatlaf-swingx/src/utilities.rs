@@ -156,3 +156,30 @@ pub fn tree_nodes(m: &dyn TreeModel, from: Option<NodeId>, order: TreeOrder) -> 
     }
     l
 }
+
+/// Listeners that are removed when nothing else refers to them (`WeakEventListenerList`).
+pub struct WeakListeners<T: ?Sized>(std::cell::RefCell<Vec<std::rc::Weak<T>>>);
+
+impl<T: ?Sized> Default for WeakListeners<T> {
+    fn default() -> Self {
+        WeakListeners(Default::default())
+    }
+}
+impl<T: ?Sized> WeakListeners<T> {
+    pub fn add(&self, listener: &std::rc::Rc<T>) {
+        self.0.borrow_mut().push(std::rc::Rc::downgrade(listener));
+    }
+    /// Removes a listener. If it was added several times, then it is removed once.
+    pub fn remove(&self, listener: &std::rc::Rc<T>) {
+        let weak = std::rc::Rc::downgrade(listener);
+        let mut l = self.0.borrow_mut();
+        if let Some(i) = l.iter().rposition(|x| x.ptr_eq(&weak)) {
+            l.remove(i);
+        }
+    }
+    /// The listeners that still exist, in the order in which they were added.
+    pub fn listeners(&self) -> Vec<std::rc::Rc<T>> {
+        self.0.borrow_mut().retain(|l| l.strong_count() > 0);
+        self.0.borrow().iter().filter_map(|l| l.upgrade()).collect()
+    }
+}

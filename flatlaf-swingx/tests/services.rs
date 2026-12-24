@@ -303,3 +303,41 @@ fn user_permissions() {
     login("p");
     assert_eq!(*changes.borrow(), ["a,b", ""]);
 }
+
+#[test]
+fn weak_listeners() {
+    let l = utilities::WeakListeners::<dyn Fn() -> i32>::default();
+    let (a, b): (Rc<dyn Fn() -> i32>, Rc<dyn Fn() -> i32>) = (Rc::new(|| 1), Rc::new(|| 2));
+    l.add(&a);
+    l.add(&b);
+    l.add(&a);
+    let values = || l.listeners().iter().map(|f| f()).collect::<Vec<_>>();
+    assert_eq!(values(), [1, 2, 1]);
+    l.remove(&a);
+    assert_eq!(values(), [1, 2]);
+    drop(a);
+    assert_eq!(values(), [2]);
+}
+
+/// The expected pixels are those of `FilterComposite` in Java; semitransparent colors may differ by rounding.
+#[test]
+fn filtered_images() {
+    use flatlaf::graphics::Image;
+    use flatlaf_swingx::{blend, image_filters::ColorTintFilter};
+    let image = blend::solid_image(4, 1, flatlaf::Color::rgba(0, 200, 0, 128)).unwrap();
+    let filter = ColorTintFilter { color: flatlaf::Color::rgb(255, 0, 0), mix: 0.5 };
+    for (alpha, expected) in [(1.0, [0xff204060u32, 0xff204060, 0xff874218, 0xff874218, 0x807f6300, 0x807f6300]), (0.5, [0xff204060, 0xff204060, 0xff8b3124, 0xff8b3124, 0x407f6300, 0x407f6300])] {
+        let out = Image::paint(6, 1, |g| {
+            g.set_color(flatlaf::Color::rgb(0x20, 0x40, 0x60));
+            g.fill_rect(0, 0, 4, 1);
+            blend::draw_filtered(g, &image, 2, 0, alpha, &filter);
+            // outside
+            blend::draw_filtered(g, &image, 6, 0, alpha, &filter);
+            blend::draw_filtered(g, &image, 0, -1, alpha, &filter);
+        })
+        .unwrap();
+        for (a, e) in out.to_argb().iter().zip(expected) {
+            assert!(a.to_be_bytes().iter().zip(e.to_be_bytes()).all(|(a, e)| a.abs_diff(e) <= 2), "{a:x} {e:x}");
+        }
+    }
+}

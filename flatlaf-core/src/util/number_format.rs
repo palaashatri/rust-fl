@@ -100,8 +100,19 @@ impl NumberFormat {
         if v.is_infinite() {
             return out + "\u{221e}" + &self.suffix;
         }
-        let digits = round(v.abs(), v < 0.0, self.max_fraction_digits, self.rounding);
-        let (integer, fraction) = digits.split_once('.').unwrap_or((&digits, ""));
+        self.push_digits(out, &round(v.abs(), v < 0.0, self.max_fraction_digits, self.rounding))
+    }
+    /// Formats a decimal number of any length that is given as text, e.g. `-12.5`.
+    /// It is not multiplied with [`NumberFormat::multiplier`].
+    pub fn format_digits(&self, v: &str) -> String {
+        let (sign, v) = v.strip_prefix('-').map_or(("", v), |v| ("-", v));
+        let v = if v.contains('.') { v.into() } else { format!("{v}.") };
+        let exact = format!("{v:0<width$}", width = v.find('.').unwrap_or(0) + 1 + self.max_fraction_digits);
+        let digits = round_digits(&exact, !sign.is_empty(), self.max_fraction_digits, self.rounding);
+        self.push_digits(format!("{sign}{}", self.prefix), &digits)
+    }
+    fn push_digits(&self, mut out: String, digits: &str) -> String {
+        let (integer, fraction) = digits.split_once('.').unwrap_or((digits, ""));
         let mut integer = if integer == "0" { "" } else { integer };
         integer = &integer[integer.len().saturating_sub(self.max_integer_digits)..];
         let mut fraction = String::from(fraction);
@@ -144,14 +155,18 @@ fn round(v: f64, negative: bool, digits: usize, mode: RoundingMode) -> String {
     if mode == RoundingMode::HalfEven {
         return format!("{v:.digits$}");
     }
-    let exact = format!("{v:.1074}");
-    let cut = exact.len() - 1074 + digits;
+    round_digits(&format!("{v:.1074}"), negative, digits, mode)
+}
+/// Rounds a positive number that has at least the given number of fraction digits.
+fn round_digits(exact: &str, negative: bool, digits: usize, mode: RoundingMode) -> String {
+    let cut = exact.find('.').unwrap_or(0) + 1 + digits;
     let rest = &exact.as_bytes()[cut..];
     let half = rest.first().map_or(std::cmp::Ordering::Less, |c| c.cmp(&b'5').then(if rest[1..].iter().any(|c| *c != b'0') { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Equal }));
     let some = rest.iter().any(|c| *c != b'0');
     let up = match mode {
         RoundingMode::Up => some,
-        RoundingMode::Down | RoundingMode::HalfEven => false,
+        RoundingMode::Down => false,
+        RoundingMode::HalfEven => half.is_gt() || half.is_eq() && exact[..cut].trim_end_matches('.').ends_with(['1', '3', '5', '7', '9']),
         RoundingMode::Ceiling => some && !negative,
         RoundingMode::Floor => some && negative,
         RoundingMode::HalfUp => half.is_ge(),

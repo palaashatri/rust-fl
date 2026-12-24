@@ -384,3 +384,89 @@ fn priorities() {
     assert_eq!(c(&v(0), &Value::Null), Ordering::Equal);
     assert_eq!(flatlaf_jide_oss::utils::Insets2D::from(flatlaf::Insets::new(1, 2, 3, 4)), flatlaf_jide_oss::utils::Insets2D::new(1., 2., 3., 4.));
 }
+
+/// The expected values were printed by the Java library.
+#[test]
+fn decimals() {
+    use flatlaf_jide_oss::converter;
+    use flatlaf_jide_oss::decimal::{self, decimal_value, BigDecimal, DecimalRange};
+    use flatlaf_jide_oss::range::Range;
+    let d = |s: &str| s.parse::<BigDecimal>().unwrap();
+    let list = |s: &str| s.split(' ').map(d).collect::<Vec<_>>();
+    let digits = std::num::NonZeroU64::new(7).unwrap();
+    let big = "0.1 0.2 0.3 12345678901234567890.123";
+    for (v, sum, mean, variance, sample) in [
+        ("1.10", "1.10", "1.10", "0", "0"),
+        ("1.1 2.25 -3", "0.35", "0.1166667", "5.077222", "7.615833"),
+        ("1 2 4", "7", "2.333333", "1.555556", "2.333333"),
+        (big, "12345678901234567890.723", "3.086420E+18", "2.857796E+37", "3.810395E+37"),
+    ] {
+        let v = list(v);
+        assert_eq!(decimal::sum(&v), d(sum));
+        assert_eq!(decimal::mean(&v, digits), Some(d(mean)));
+        assert_eq!(decimal::variance(&v, false, digits), Some(d(variance)));
+        assert_eq!(decimal::variance(&v, true, digits), Some(d(sample)));
+    }
+    assert_eq!(decimal::sum(&[]), d("0"));
+    assert!(decimal::mean(&[], digits).is_none() && decimal::range(&[]).is_none() && decimal::standard_deviation(&[], true, digits).is_none());
+    assert_eq!(decimal::standard_deviation(&list("1 2 4"), false, digits), Some(d("1.247219")));
+    assert_eq!(decimal::standard_deviation(&list("1 2 4"), true, digits), Some(d("1.527525")));
+    assert_eq!(decimal::sqrt(&d("0.0001"), digits), Some(d("0.01")));
+    assert_eq!(decimal::sqrt(&d("-1"), digits), None);
+    assert_eq!(decimal::range(&list(big)), Some(DecimalRange::new(d("12345678901234567890.123"), d("0.1"))));
+
+    let r = DecimalRange::new(d("4"), d("1.5"));
+    assert_eq!((r.to_string(), r.size()), ("1.5 - 4".into(), 2.5));
+    assert!(r.contains(&d("4")) && !r.contains(&d("4.01")));
+    assert_eq!(r.stretch(&d("2")).to_string(), "0.25 - 5.25");
+    assert_eq!(r.stretch_both(&d("0.1"), &d("0.2")), DecimalRange::new(d("2.625"), d("3")));
+    assert_eq!(r.intermediate(&DecimalRange::new(d("3"), d("10")), &d("0.5")), DecimalRange::new(d("2.25"), d("7")));
+    let mut m = r.clone();
+    m.adjust(None, Some(d("3")));
+    assert_eq!(m, DecimalRange::new(d("0.5"), d("3")));
+    assert_eq!(m.union(&r), DecimalRange::new(d("0.5"), d("4")));
+
+    for (v, text) in [
+        ("1234567.891", "1,234,567.89"),
+        ("0.12345678901234567890", "0.12"),
+        ("1E+3", "1,000.00"),
+        ("-5", "-5.00"),
+        ("0", "0.00"),
+        ("12345678901234567890.5", "12,345,678,901,234,567,890.50"),
+        ("0.125", "0.12"),
+        ("0.135", "0.14"),
+        ("99.995", "100.00"),
+    ] {
+        assert_eq!(converter::to_string(&decimal_value(d(v))), text);
+    }
+    let key = TypeKey::of::<BigDecimal>();
+    let parse = |s: &str| converter::from_string(s, key).as_object::<BigDecimal>().cloned();
+    for (text, v) in [("1,234.50", "1234.5"), ("12abc", "12"), ("1E3", "1000"), ("1.5E-2", "0.015"), ("1E", "1"), ("-5", "-5"), (".5", "0.5"), ("0.12345678901234567890", "0.1234567890123456789")] {
+        assert_eq!(parse(text), Some(d(v)), "{text}");
+    }
+    assert!(["", "abc", "  7 ", ".", ",", "é1", "--5"].iter().all(|s| parse(s).is_none()));
+
+    let (a, b) = (decimal_value(d("12345678901234567890.1")), decimal_value(d("12345678901234567890.2")));
+    assert_eq!(compare(&a, &b), Ordering::Less);
+    assert_eq!(compare_in(&decimal_value(d("-3")), &decimal_value(d("2")), &ctx(ABSOLUTE_VALUE)), Ordering::Greater);
+}
+
+/// The expected values were printed by the Java library.
+#[test]
+fn base64() {
+    use flatlaf_jide_oss::utils::{base64_decode, base64_encode, base64_encode_gzip};
+    let b: Vec<u8> = (0..70u32).map(|i| (i * 7) as u8).collect();
+    let line = "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGI";
+    for (n, s) in [(0, ""), (1, "AA=="), (2, "AAc="), (3, "AAcO"), (57, line)] {
+        assert_eq!(base64_encode(&b[..n], true), s);
+    }
+    assert_eq!(base64_encode(&b, true), format!("{line}\nj5adpKuyucDHztXc4w=="));
+    assert_eq!(base64_encode(&b, false).len(), 96);
+    assert_eq!(base64_decode(&base64_encode(&b, true)), Some(b));
+    for (s, v) in [("AAcO", &[0u8, 7, 14][..]), (" A A\ncO\n", &[0, 7, 14]), ("AAc", &[]), ("AA==", &[0]), ("AAc=", &[0, 7]), ("AAcOBw==AAcO", &[0, 7, 14, 7]), ("", &[])] {
+        assert_eq!(base64_decode(s).as_deref(), Some(v), "{s}");
+    }
+    assert_eq!(base64_decode("A*cO"), None);
+    assert_eq!(base64_decode("H4sIAAAAAAAA/8tIzcnJV8hAkACAiPnlEQAAAA==").unwrap(), b"hello hello hello");
+    assert_eq!(base64_decode(&base64_encode_gzip(b"text", true).unwrap()).unwrap(), b"text");
+}
