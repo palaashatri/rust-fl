@@ -444,7 +444,12 @@ fn templates() {
     trigger(c);
     assert_eq!(state(&a), "  for (int [i] = 0; i < array.length; i++) {\n    \n  }");
     assert_eq!(c.all_text_highlights().iter().filter(|h| !h.3).map(|h| (h.0, h.1)).collect::<Vec<_>>(), [(18, 19), (36, 37)]);
+    let old = parameter_colors();
+    let copy = Color::rgb(1, 2, 3);
+    set_parameter_colors(ParameterColors { copy, ..old });
     typed(c, "idx");
+    assert!(c.all_text_highlights().iter().all(|h| h.3 || h.2 == copy));
+    set_parameter_colors(old);
     assert_eq!(state(&a), "  for (int idx| = 0; idx < array.length; idx++) {\n    \n  }");
     press(c, "BACK_SPACE");
     press(c, "BACK_SPACE");

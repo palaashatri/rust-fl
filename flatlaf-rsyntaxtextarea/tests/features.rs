@@ -9,6 +9,7 @@ use flatlaf::swing::window;
 use flatlaf::ui::event::{Event, KeyEvent, KeyEventKind, MouseButton, MouseEvent, MouseEventKind};
 use flatlaf::ui::{dispatch_event, timer};
 use flatlaf::{Color, Component, Font, Point};
+use flatlaf_rsyntaxtextarea::actions;
 use flatlaf_rsyntaxtextarea::macros::{self, Macro};
 use flatlaf_rsyntaxtextarea::parser::{Level, Parser, ParserNotice, TaskTagParser};
 use flatlaf_rsyntaxtextarea::templates::{self, CodeTemplate, StaticCodeTemplate};
@@ -266,4 +267,21 @@ fn tips_and_error_strip() {
     assert_eq!(area.parser_notices().len(), 3);
     timer::run_due(std::time::Instant::now());
     window::close(w);
+}
+
+#[test]
+fn popup_menu_icons() {
+    FlatLightLaf::setup();
+    let a = java_area("text");
+    let icons = |a: &RSyntaxTextArea| a.create_popup_menu().children().iter().filter_map(|i| i.icon().map(|_| i.text())).collect::<Vec<_>>();
+    assert!(icons(&a).is_empty());
+    let names: Rc<RefCell<Vec<String>>> = Rc::default();
+    let n = names.clone();
+    actions::set_action_icons(Some(Rc::new(move |name| {
+        n.borrow_mut().push(name.into());
+        (name == "cut").then(|| flatlaf::icons::boolean_renderer_icon(true))
+    })));
+    assert_eq!(icons(&a), ["Cut"]);
+    assert_eq!(*names.borrow(), ["undo", "redo", "cut", "copy", "paste", "delete", "selectall"]);
+    actions::set_action_icons(None);
 }

@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use flatlaf::icons::Icon;
 use flatlaf::laf::input_maps::KeyStroke;
 use flatlaf::laf::provide_error_feedback;
 use flatlaf::swing::{clipboard, scroll, text};
@@ -213,6 +214,16 @@ const EDITING: &[&str] = &[
 
 /// An own action. Gets the text area and the command, e.g. the char that was typed.
 pub type Action = Rc<dyn Fn(&RSyntaxTextArea, &str)>;
+pub type ActionIcons = Rc<dyn Fn(&str) -> Option<Rc<dyn Icon>>>;
+thread_local! {
+    static ICONS: RefCell<Option<ActionIcons>> = const { RefCell::new(None) };
+}
+/// Sets icons for the default popup menu (`IconGroup`). The function gets one of the names
+/// `undo`, `redo`, `cut`, `copy`, `paste`, `delete` and `selectall`. By default, there are no icons.
+pub fn set_action_icons(icons: Option<ActionIcons>) {
+    ICONS.set(icons);
+}
+
 /// Creates the popup menu before it is shown.
 pub type PopupMenuFactory = Rc<dyn Fn(&RSyntaxTextArea) -> Option<Component>>;
 
@@ -340,6 +351,8 @@ impl RSyntaxTextArea {
         let item = |action: &'static str, key: &str, enabled: bool| {
             let item = self.popup_menu_item(action, key);
             item.set_enabled(enabled);
+            let icons = ICONS.with_borrow(|i| i.clone());
+            item.set_icon(icons.and_then(|f| f(&key.trim_start_matches("Cant").to_lowercase())));
             popup.add(item);
         };
         item(UNDO, if self.can_undo() { "Undo" } else { "CantUndo" }, editable && self.can_undo());

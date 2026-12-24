@@ -31,6 +31,7 @@ mod provider;
 mod renderer;
 
 pub use completion::{Completion, CompletionKind, InsertionInfo, Parameter, TemplatePiece};
+pub use parameters::{parameter_colors, set_parameter_colors, ParameterColors};
 pub use provider::{tool_tip_supplier, CompletionProvider, DefaultCompletionProvider, LanguageAwareCompletionProvider, ParameterChoicesProvider, ParameterSyntax};
 pub use renderer::{completion, value, CompletionCellRenderer};
 

@@ -26,9 +26,33 @@ use crate::RSyntaxTextArea;
 
 const FIELDS: &str = "autocomplete.parameters";
 const COPIES: &str = "autocomplete.copies";
-const FIELD_COLOR: Color = Color::rgb(128, 128, 128);
-const END_COLOR: Color = Color::rgb(0, 0xb4, 0);
-const COPY_COLOR: Color = Color::rgb(0xb4, 0xd7, 0xff);
+
+/// Colors for the parts of inserted code (`AutoCompletionStyleContext`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ParameterColors {
+    /// Border around parameters.
+    pub outline: Color,
+    /// Background of copies of parameters.
+    pub copy: Color,
+    /// Border of the location where the caret is placed at the end, or of the last parameter if there is no such location.
+    pub end: Color,
+}
+impl Default for ParameterColors {
+    fn default() -> ParameterColors {
+        ParameterColors { outline: Color::rgb(128, 128, 128), copy: Color::rgb(0xb4, 0xd7, 0xff), end: Color::rgb(0, 0xb4, 0) }
+    }
+}
+thread_local! {
+    static COLORS: Cell<Option<ParameterColors>> = const { Cell::new(None) };
+}
+/// Colors that are used for all text components.
+pub fn parameter_colors() -> ParameterColors {
+    COLORS.get().unwrap_or_default()
+}
+/// Sets the colors that are used for all text components. The default colors are made for light themes.
+pub fn set_parameter_colors(colors: ParameterColors) {
+    COLORS.set(Some(colors));
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FieldKind {
@@ -160,10 +184,11 @@ impl ParameterContext {
     fn paint_fields(&self) {
         let fields = self.fields.borrow();
         let last = fields.iter().rposition(|f| f.kind == FieldKind::End).or(fields.iter().rposition(|f| matches!(f.kind, FieldKind::Param(_))));
+        let colors = parameter_colors();
         let is_copy = |f: &Field| matches!(f.kind, FieldKind::Copy(_));
-        let outlines = fields.iter().enumerate().filter(|(_, f)| !is_copy(f)).map(|(i, f)| (f.range.start, f.range.end, if Some(i) == last { END_COLOR } else { FIELD_COLOR }));
+        let outlines = fields.iter().enumerate().filter(|(_, f)| !is_copy(f)).map(|(i, f)| (f.range.start, f.range.end, if Some(i) == last { colors.end } else { colors.outline }));
         self.component.set_text_outlines(FIELDS, outlines.collect());
-        self.component.set_text_highlights(COPIES, fields.iter().filter(|f| is_copy(f)).map(|f| (f.range.start, f.range.end, COPY_COLOR)).collect());
+        self.component.set_text_highlights(COPIES, fields.iter().filter(|f| is_copy(f)).map(|f| (f.range.start, f.range.end, colors.copy)).collect());
     }
     pub fn deactivate(&self) {
         if !self.active.replace(false) {
