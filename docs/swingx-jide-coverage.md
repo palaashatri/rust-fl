@@ -30,6 +30,7 @@ and those that do not exist, with the reason. The section "Methods" tells which 
 | `action.ActionFactory`, `ToggleActionPropertyChangeListener` | `action::Action` with `set_state_action`, `Action::bind` |
 | `auth.LoginAdapter` | `LoginService::add_listener` |
 | `autocomplete.AutoCompleteDecorator`, `AutoComplete`, `AutoCompleteDocument`, `AutoCompleteStyledDocument`, `DelegatingDocumentEvent`, `TextComponentAdaptor`, `AutoCompleteComboBoxEditor` | `autocomplete::{decorate_text, decorate_list, decorate_combo_box}` |
+| `auth.UserPermissions` | functions in `auth::user_permissions` |
 | `autocomplete.ComboBoxCellEditor` | `flatlaf::swing::table::DefaultCellEditor` with a decorated combo box |
 | `calendar.AbstractDateSelectionModel`, `event.DateSelectionListener` | `DateSelectionModel` |
 | `combobox.ListModelComboBoxWrapper` | `combobox::combo_box` |
@@ -62,7 +63,7 @@ Not ported:
 | Java | Reason |
 |---|---|
 | `JXApplet`, `util.JVM` | applets and Java versions |
-| `auth.JAASLoginService`, `JDBCLoginService`, `UserPermissions` | authentication services of Java; `LoginService::new` accepts any function that checks user name and password |
+| `auth.JAASLoginService`, `JDBCLoginService` | authentication services of Java; `LoginService::new` accepts any function that checks user name and password |
 | `autocomplete.workarounds.MacOSXPopupLocationFix` | workaround for a bug of Swing |
 | `beans.AbstractBean`, `AbstractSerializableBean`, `event.EventListenerMap`, `WeakEventListenerList`, `TreeExpansionBroadcaster`, `util.Contract`, all `BeanInfo` classes | infrastructure for Java beans, listeners and assertions |
 | `graphics.FilterComposite`, `Graphics2DFacade` | composites and graphics contexts of Java 2D; use `image_filters` and `blend` |
@@ -74,6 +75,7 @@ Not ported:
 |---|---|
 | `comparator.BooleanComparator`, `CalendarComparator`, `DateComparator`, `NumberComparator` | functions in `comparator` |
 | `comparator.ComparableComparator`, `FastComparableComparator` | `comparator::compare_default` |
+| `comparator.PrioritizedObjectComparator` | `comparator::prioritized_comparator` |
 | `converter.AbstractContext`, `ConverterContextSupport` | `Context` |
 | `converter.ByteConverter`, `CurrencyConverter`, `FloatConverter`, `LongConverter`, `NaturalNumberConverter`, `NumberFormatConverter`, `ShortConverter`, `BigDecimalConverter` | `converter::NumberConverter` with a `NumberKind` or a format; numbers are `f64` instead of `BigDecimal` |
 | `converter.CalendarConverter`, `YearNameConverter` | `converter::DateConverter`, context `YEAR_NAME` |
@@ -106,6 +108,8 @@ Not ported:
 | `swing.VisibilityFocusTraversalPolicy` | `Component::set_focus_traversal_excluded`; hidden components are never focused |
 | `utils.AbstractWildcardSupport`, `DefaultWildcardSupport` | `utils::WildcardSupport` |
 | `utils.BasicTransferable` | `flatlaf::swing::dnd` |
+| `utils.SwingWorker`, `AccumulativeRunnable` | `std::thread` and `flatlaf_winit::ui_thread()` |
+| `utils.SystemInfo` | `flatlaf::util::system_info` |
 | `utils.BooleanUtils`, `ColorUtils`, `DateUtils`, `HtmlUtils`, `MathUtils`, `StringUtils` | functions in `utils`; minimum and maximum are functions of iterators |
 | `utils.JideFocusTracker` | `flatlaf::ui::focus::add_focus_listener`, `flatlaf_swingx::utilities::CompoundFocusListener` |
 | `validation.RowValidationObject`, `RowValidationResult` | `validation::{ValidationObject, ValidationResult}` |
@@ -114,15 +118,15 @@ Not ported:
 
 | Java | Reason |
 |---|---|
-| `awt.geom.Insets2D` | not used by anything else in the library |
 | `icons.JideIconsFactory`, `NetworkIconSet`, `swing.SearchableBarIconsFactory` | names of the image files of JIDE |
-| `swing.ContentContainer`, `TopLevelMenuContainer`, `DraggableHandle`, `Prioritized`, `comparator.PrioritizedObjectComparator` | only have a meaning for the commercial JIDE products, or are replaced by the order of a `Vec` |
+| `swing.ContentContainer`, `TopLevelMenuContainer`, `DraggableHandle` | only have a meaning for the commercial JIDE products |
 | `swing.DelegateAction`, `DelegateMouseInputListener`, `DelegateMouseListener`, `DelegateMouseMotionListener`, `MouseInputListeners`, `WeakPropertyChangeListener` | wrappers for Java listeners; `ui::add_event_handler` accepts several handlers |
 | `swing.GradientCache`, `GradientCacheEntry`, `GradientInfo`, `SoftHashMap`, `SwingLazyValue` | caches that are not needed |
 | `swing.JCellRendererPane`, `NullButton`, `NullCheckBox`, `NullJideButton`, `NullLabel`, `NullPanel`, `NullRadioButton`, `NullTristateCheckBox`, `TransparentComponentWrapper` | components without own colors and fonts for renderers |
 | `swing.LegacyCheckBoxTree`, `LegacyCheckBoxTreeCellRenderer`, `LegacyCheckBoxTreeSelectionModel`, `LegacyTristateCheckBox` | old versions of `CheckBoxTree` and `TristateCheckBox` |
-| `utils.AccumulativeRunnable`, `ActionSupportForJDK5`, `ReflectionUtils`, `SecurityUtils`, `SwingPropertyChangeSupport`, `SwingWorker`, `SystemInfo`, `ThreadCheckingRepaintManager`, `TypeUtils`, `jdk.JdkSpecificClass` | for differences between Java versions |
-| `utils.Base64`, `LoggerUtils`, `converter.XmlUtils`, `utils.BigDecimalMathUtils` | there are crates for this |
+| `utils.ActionSupportForJDK5`, `ReflectionUtils`, `SecurityUtils`, `SwingPropertyChangeSupport`, `TypeUtils`, `jdk.JdkSpecificClass` | for differences between Java versions, reflection and classes of numbers |
+| `utils.ThreadCheckingRepaintManager` | the compiler checks that components are used in one thread |
+| `utils.Base64`, `LoggerUtils`, `converter.XmlUtils`, `utils.BigDecimalMathUtils` | there are crates for this; `utils` has the same statistics for `f64` |
 | `utils.FontFilesResource`, `PersistenceUtilsCallback`, `ProductNames`, `ResourceProvider`, `grouper.GroupResources`, `converter.Resource` | resources and names of JIDE products |
 
 ## Methods
@@ -137,6 +141,6 @@ Methods often have another name, or are replaced by closures, public fields or f
 
 ## Known differences
 
-- `RSyntaxTextArea`, which the FlatLaf theme editor uses, is a separate library and not part of FlatLaf, SwingX or JIDE. Only what the theme editor uses is ported.
+- `RSyntaxTextArea` is not part of these libraries. It is ported in the crate `flatlaf-rsyntaxtextarea`.
 - Bugs of the Java libraries were not reproduced, e.g. `MultiplePageDialog` keeps a page open if it must not be closed.
 - `FolderChooser`, `SidePane`, `Contour` and `JideOptionPane` have an own design, because FlatLaf has no delegates for them.

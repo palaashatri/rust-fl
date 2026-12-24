@@ -62,7 +62,7 @@ pub const COUNT: usize = 39;
 
 /// Whether tokens of a type are comments.
 pub fn is_comment(t: TokenType) -> bool {
-    (COMMENT_EOL..=COMMENT_MARKUP).contains(&t)
+    (COMMENT_EOL..=COMMENT_MARKUP).contains(&t) || t == MARKUP_COMMENT
 }
 pub fn is_comment_or_whitespace(t: TokenType) -> bool {
     is_comment(t) || t == WHITESPACE
@@ -101,4 +101,9 @@ impl Token {
 pub struct LineTokens {
     pub tokens: Vec<Token>,
     pub end_type: TokenType,
+}
+
+/// Token type for a name like `RESERVED_WORD`.
+pub fn type_by_name(name: &str) -> Option<TokenType> {
+    NAMES.iter().position(|n| *n == name).map(|i| i as TokenType)
 }

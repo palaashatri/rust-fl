@@ -279,3 +279,27 @@ fn small_helpers() {
     p.add(q);
     assert_eq!(utilities::all_components(p), [q, l]);
 }
+
+#[test]
+fn user_permissions() {
+    use flatlaf_swingx::auth::user_permissions as p;
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let c = changes.clone();
+    let id = p::add_listener(move |r| c.borrow_mut().push(r.join(",")));
+    assert!(p::roles().is_empty() && !p::is_user_in_role("a") && p::is_user_in_all_roles(&[]));
+    let s = LoginService::new(|c| Ok(c.password == "p"));
+    s.set_synchronous(true);
+    s.set_user_roles(vec!["a".into(), "b".into()]);
+    let login = |password: &str| s.start_authentication(Credentials { user_name: "u".into(), password: password.into(), server: None });
+    login("wrong");
+    assert!(p::roles().is_empty());
+    login("p");
+    login("p");
+    assert!(p::is_user_in_role("a") && !p::is_user_in_role("A"));
+    assert!(p::is_user_in_any_role(&["x", "a"]) && !p::is_user_in_any_role(&[]));
+    assert!(p::is_user_in_all_roles(&["a", "b"]) && !p::is_user_in_all_roles(&["a", "c"]));
+    p::set_roles(Vec::new());
+    p::remove_listener(id);
+    login("p");
+    assert_eq!(*changes.borrow(), ["a,b", ""]);
+}

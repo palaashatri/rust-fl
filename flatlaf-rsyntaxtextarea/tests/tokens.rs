@@ -3,7 +3,7 @@
 //! `tests/tokens/<language>.txt` contains the lines, `.exp` the tokens as printed by a Java program. The state is reset every ten lines.
 //! `TOKENS_DIR` selects another directory.
 
-use flatlaf_rsyntaxtextarea::token_maker::{syntax_styles, TokenMaker};
+use flatlaf_rsyntaxtextarea::token_maker::{syntax_styles, token_maker};
 
 #[test]
 fn same_tokens_as_java() {
@@ -13,7 +13,7 @@ fn same_tokens_as_java() {
         let name = style.strip_prefix("text/").unwrap();
         let text = std::fs::read_to_string(format!("{dir}/{name}.txt")).unwrap();
         let expected = std::fs::read_to_string(format!("{dir}/{name}.exp")).unwrap();
-        let maker = TokenMaker::new(style);
+        let maker = token_maker(style);
         assert_eq!(maker.style(), style);
         let mut state = 0;
         let (mut wrong, mut first) = (0, String::new());

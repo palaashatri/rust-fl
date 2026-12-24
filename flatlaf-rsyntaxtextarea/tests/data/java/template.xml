@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<java version="21.0.13.1" class="java.beans.XMLDecoder">
+ <object class="org.fife.ui.rsyntaxtextarea.templates.StaticCodeTemplate">
+  <void property="ID">
+   <string>for</string>
+  </void>
+  <void property="afterCaretText">
+   <string>; i++) {
+	
+}&lt;&amp;&quot;&apos;</string>
+  </void>
+  <void property="beforeCaretText">
+   <string>for (int i = 0; i &lt; </string>
+  </void>
+ </object>
+</java>

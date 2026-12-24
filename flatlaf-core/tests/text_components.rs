@@ -4,6 +4,7 @@ mod common;
 
 use common::rgb;
 use flatlaf::defaults::ui_manager;
+use flatlaf::graphics::Image;
 use flatlaf::laf::client_properties::STYLE;
 use flatlaf::ui::{Component, Kind};
 use flatlaf::Value;
@@ -142,4 +143,112 @@ fn input_methods() {
     c.set_editable(false);
     set_composed_text(c, "x", None);
     assert_eq!(c.text(), "newer");
+}
+
+/// Fonts, hidden lines and caret filter of a line styler.
+#[test]
+fn line_styler() {
+    use flatlaf::swing::text::{model_to_view, view_to_model, LineStyler, StyledRun};
+    use flatlaf::Font;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    #[derive(Default)]
+    struct Styler {
+        version: Cell<u64>,
+        hidden: Cell<Option<usize>>,
+        font: RefCell<Option<Font>>,
+    }
+    impl LineStyler for Styler {
+        fn version(&self) -> u64 {
+            self.version.get()
+        }
+        fn line_metrics(&self) -> (i32, i32) {
+            (25, 18)
+        }
+        fn tab_width(&self) -> f32 {
+            40.0
+        }
+        fn is_line_hidden(&self, line: usize) -> bool {
+            self.hidden.get() == Some(line)
+        }
+        fn runs(&self, _: usize, text: &[char]) -> Rc<[StyledRun]> {
+            // the first two chars of each line are bigger
+            let font = self.font.borrow().clone().unwrap();
+            let n = text.len().min(2);
+            let run = |len, font| StyledRun { len, font, style: None };
+            [run(n, font.derive_size(font.size2d() * 2.0)), run(text.len() - n, font)].into()
+        }
+        fn filter_dot(&self, dot: usize, _: usize) -> Option<usize> {
+            (dot != 5).then_some(if dot == 6 { 7 } else { dot })
+        }
+    }
+
+    let _lock = common::setup(false);
+    let c = Component::text_area("mmmm\n\tab\nxyz", 5, 20);
+    c.set_border(None);
+    c.set_prop("margin", flatlaf::Insets::default());
+    let styler = Rc::new(Styler::default());
+    *styler.font.borrow_mut() = Some(c.font_or_default());
+    c.set_line_styler(Some(styler.clone()));
+    c.set_size(400, 200);
+    c.validate();
+    let at = |o| {
+        let r = model_to_view(c, o);
+        (r.x, r.y, r.height)
+    };
+
+    // metrics and widths
+    let (x0, y0, h) = at(0);
+    assert_eq!(h, 25);
+    assert_eq!((at(5).1, at(9).1), (y0 + 25, y0 + 50));
+    let (big, small) = (at(1).0 - x0, at(3).0 - at(2).0);
+    assert!((big - small * 2).abs() <= 2, "{big} {small}");
+    assert_eq!(at(6).0, x0 + 40, "tab stop");
+    assert_eq!(view_to_model(c, x0 + 41, y0 + 30), 6);
+
+    // hidden line
+    styler.hidden.set(Some(1));
+    styler.version.set(1);
+    assert_eq!(at(9).1, y0 + 25);
+    assert_eq!(view_to_model(c, x0, y0 + 30), 9);
+    styler.hidden.set(None);
+    styler.version.set(2);
+    assert_eq!(at(9).1, y0 + 50);
+
+    // the caret is moved or stays
+    c.set_caret_position(1);
+    c.set_caret_position(5);
+    assert_eq!(c.caret_position(), 1);
+    c.set_caret_position(6);
+    assert_eq!(c.caret_position(), 7);
+
+    // changed text
+    c.select(0, 0);
+    c.replace_selection("n\n");
+    assert_eq!(at(11).1, y0 + 75);
+    c.set_line_styler(None);
+    assert_ne!(at(0).2, 25);
+}
+
+/// Borders around parts of the text, and lines for empty parts.
+#[test]
+fn outlines() {
+    let _lock = common::setup(false);
+    let c = Component::text_area("some text", 2, 20);
+    let red = rgb(0xff0000);
+    c.set_text_outlines("a", vec![(0, 4, red), (9, 9, red)]);
+    c.set_text_highlights("b", vec![(5, 7, rgb(0x00ff00))]);
+    assert_eq!(c.all_text_highlights(), [(0, 4, red, true), (9, 9, red, true), (5, 7, rgb(0x00ff00), false)]);
+    c.set_size(200, 50);
+    let image = Image::paint(200, 50, |g| c.paint(g)).unwrap();
+    let is_red = |x: i32, y: i32| image.pixel(x as u32, y as u32) == Some(red);
+    let at = |offset| flatlaf::swing::text::model_to_view(c, offset);
+    let (start, end, line) = (at(0), at(4), at(9));
+    // above the letters, because text is painted over the outline
+    let y = start.y + 1;
+    assert!(is_red(start.x, y) && (is_red(end.x - 1, y) || is_red(end.x, y)) && is_red((start.x + end.x) / 2, start.y));
+    assert!(is_red(line.x, y) && !is_red(line.x - 3, y));
+    c.set_text_outlines("a", Vec::new());
+    assert_eq!(c.all_text_highlights().len(), 1);
 }

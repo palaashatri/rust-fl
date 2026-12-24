@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE api SYSTEM "CompletionXml.dtd">
+<api language="Test">
+  <environment terminal="" paramStartChar="(" paramSeparator=", " paramEndChar=")"/>
+  <keywords>
+    <keyword name="printf" type="function" returnType="int" definedIn="stdio.h">
+      <params>
+        <param type="const char *" name="format"><desc>The &lt;b&gt;format&lt;/b&gt;.</desc></param>
+        <param name="..." endParam="true"/>
+      </params>
+      <desc><![CDATA[Prints <a href="fprintf">text</a>.]]></desc>
+      <returnValDesc>The number of chars.</returnValDesc>
+    </keyword>
+    <keyword name="abs" type="function" returnType="int" definedIn="stdlib.h">
+      <params><param type="int"/></params>
+    </keyword>
+    <keyword name="abs" type="function" returnType="double">
+      <params><param type="double" name="d"/></params>
+      <desc>Other type.</desc>
+    </keyword>
+    <keyword name="abort" type="function" definedIn="stdlib.h"/>
+    <keyword name="ABDAY_1" type="constant" returnType="int" definedIn="langinfo.h"><desc>A day.</desc></keyword>
+    <keyword name="stdin" type="constant" returnType="FILE *"/>
+    <keyword name="img" type="tag" definedIn="HTML 4">
+      <params><param name="src"><desc>Address.</desc></param><param name="alt"/></params>
+      <desc>An image.</desc>
+    </keyword>
+    <keyword name="br" type="tag"/>
+    <keyword name="if" type="other"><desc>A keyword.</desc></keyword>
+    <keyword name="_Bool" type="other"/>
+  </keywords>
+</api>

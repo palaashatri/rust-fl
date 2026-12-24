@@ -85,6 +85,7 @@ assert!(!theme.is_dark());
 | `flatlaf-fonts-*` | `flatlaf-fonts` | Inter, JetBrains Mono, Roboto and Roboto Mono |
 | `flatlaf-swingx` | `flatlaf-swingx` | SwingX components, e.g. date picker, month view, table, tree table, tree, list, search, task pane, status bar, tip of the day, gradient chooser, login pane, editor pane; painters, highlighters, renderers, layouts |
 | `flatlaf-jide-oss` | `flatlaf-jide-oss` | JIDE Common Layer components, e.g. tabbed pane, split pane, split button, popup, styled label, range slider, check box tree and list, searchable, hints, folder chooser, dialogs, scroll pane; converters, comparators, ranges, groupers, validation |
+| `flatlaf-rsyntaxtextarea` | [RSyntaxTextArea](https://github.com/bobbylight/RSyntaxTextArea), [AutoComplete](https://github.com/bobbylight/AutoComplete) | text area with syntax highlighting, code folding, search, macros and completions for many languages (BSD license) |
 | `flatlaf-demo` | `flatlaf-demo` | demo application |
 | `flatlaf-theme-editor` | `flatlaf-theme-editor` | editor for theme properties files with completion and preview |
 | `flatlaf-testing` | `flatlaf-testing` | tests, test windows and tools that dump UI defaults and generate files |
@@ -104,7 +105,7 @@ Behaves differently:
   multi-column sorting.
 - The SwingX and JIDE components are written from scratch. [docs/swingx-jide-coverage.md](docs/swingx-jide-coverage.md) lists
   what replaces the classes of these libraries that have another name in Rust, what does not exist, and why.
-- The text area of the theme editor is written from scratch. It covers what the theme editor uses, not all of `RSyntaxTextArea`.
+- The theme editor has its own small text area. `flatlaf-rsyntaxtextarea` is the port of the complete library `RSyntaxTextArea`.
 - If no native file dialog is available, the system file chooser shows the file chooser of FlatLaf.
 - On Windows 10, the border of windows is painted by Windows, including the line at the top that FlatLaf paints itself in Java.
 - On macOS, the name in the menu bar is the name of the application bundle or of the executable.

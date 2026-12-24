@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE RSyntaxTheme SYSTEM "theme.dtd">
+<RSyntaxTheme version="1.0">
+    <baseFont size="13"/>
+    <background color="ffffff"/>
+    <caret color="000000"/>
+    <selection bg="526da5" fg="ffffff" roundedEdges="false" useFG="true"/>
+    <currentLineHighlight color="ffffd7" fade="false"/>
+    <tabLine color="808080"/>
+    <marginLine fg="b0b4b9"/>
+    <markAllHighlight color="ccccff"/>
+    <markOccurrencesHighlight border="false" color="ccccff"/>
+    <matchedBracket animate="false" bg="99ccff" fg="99ccff" highlightBoth="true"/>
+    <hyperlinks fg="0000ff"/>
+    <secondaryLanguages>
+        <language bg="fff0cc" index="1"/>
+        <language bg="dafeda" index="2"/>
+        <language bg="ffe0f0" index="3"/>
+    </secondaryLanguages>
+    <gutterBackground color="ffffff"/>
+    <gutterBorder color="dddddd"/>
+    <lineNumbers fg="787878" fontFamily="Monospaced" fontSize="13"/>
+    <foldIndicator armedFg="585858" fg="808080" iconArmedBg="ffffff" iconBg="ffffff"/>
+    <iconRowHeader activeLineRange="3399ff" inheritsGutterBG="false"/>
+    <tokenStyles>
+        <style fg="000000" token="NULL"/>
+        <style fg="808080" italic="true" token="COMMENT_EOL"/>
+        <style fg="808080" italic="true" token="COMMENT_MULTILINE"/>
+        <style fg="808080" italic="true" token="COMMENT_DOCUMENTATION"/>
+        <style bold="true" fg="808080" italic="true" token="COMMENT_KEYWORD" underline="true"/>
+        <style bg="e2ffe2" fg="808080" italic="true" token="COMMENT_MARKUP"/>
+        <style bold="true" fg="000080" token="RESERVED_WORD"/>
+        <style bold="true" fg="000080" token="RESERVED_WORD_2"/>
+        <style fg="000000" token="FUNCTION"/>
+        <style bold="true" fg="000080" token="LITERAL_BOOLEAN"/>
+        <style fg="0000ff" token="LITERAL_NUMBER_DECIMAL_INT"/>
+        <style fg="0000ff" token="LITERAL_NUMBER_FLOAT"/>
+        <style fg="0000ff" token="LITERAL_NUMBER_HEXADECIMAL"/>
+        <style bold="true" fg="008000" token="LITERAL_STRING_DOUBLE_QUOTE"/>
+        <style bold="true" fg="008000" token="LITERAL_CHAR"/>
+        <style bold="true" fg="008000" token="LITERAL_BACKQUOTE"/>
+        <style bold="true" fg="000080" token="DATA_TYPE"/>
+        <style bold="true" fg="810ca8" token="VARIABLE"/>
+        <style fg="008040" token="REGEX"/>
+        <style fg="808000" token="ANNOTATION"/>
+        <style fg="000000" token="IDENTIFIER"/>
+        <style fg="000000" token="WHITESPACE"/>
+        <style fg="000000" token="SEPARATOR"/>
+        <style fg="000000" token="OPERATOR"/>
+        <style fg="808080" token="PREPROCESSOR"/>
+        <style bold="true" fg="000000" token="MARKUP_TAG_DELIMITER"/>
+        <style bold="true" fg="000080" token="MARKUP_TAG_NAME"/>
+        <style bold="true" fg="0000ff" token="MARKUP_TAG_ATTRIBUTE"/>
+        <style bold="true" fg="008000" token="MARKUP_TAG_ATTRIBUTE_VALUE"/>
+        <style fg="808080" italic="true" token="MARKUP_COMMENT"/>
+        <style fg="808080" token="MARKUP_DTD"/>
+        <style fg="808080" token="MARKUP_PROCESSING_INSTRUCTION"/>
+        <style fg="008080" token="MARKUP_CDATA_DELIMITER"/>
+        <style fg="cc6600" token="MARKUP_CDATA"/>
+        <style fg="008000" token="MARKUP_ENTITY_REFERENCE"/>
+        <style fg="ff0000" token="ERROR_IDENTIFIER"/>
+        <style fg="ff0000" token="ERROR_NUMBER_FORMAT"/>
+        <style fg="ff0000" token="ERROR_STRING_DOUBLE"/>
+        <style fg="ff0000" token="ERROR_CHAR"/>
+    </tokenStyles>
+</RSyntaxTheme>

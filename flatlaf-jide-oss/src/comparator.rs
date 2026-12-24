@@ -129,6 +129,16 @@ pub fn compare_files(a: &std::path::Path, b: &std::path::Path, case_sensitive: b
 pub fn object_comparator<T: Ord + 'static>() -> Comparator {
     Rc::new(|a, b| a.as_object::<T>().cmp(&b.as_object::<T>()))
 }
+/// An object with a priority. Objects without a priority are treated as if they had priority 0.
+pub trait Prioritized {
+    fn priority(&self) -> i32;
+}
+/// Compares objects of one type by priority, low values first (`PrioritizedObjectComparator`).
+/// Other values have priority 0.
+pub fn prioritized_comparator<T: Prioritized + 'static>() -> Comparator {
+    let priority = |v: &Value| v.as_object::<T>().map_or(0, |o| o.priority());
+    Rc::new(move |a, b| priority(a).cmp(&priority(b)))
+}
 /// Compares numbers, dates and booleans by value and everything else by text (`DefaultComparator`).
 pub fn compare_default(a: &Value, b: &Value) -> Ordering {
     if let (Some(a), Some(b)) = (value_to_f64(a), value_to_f64(b)) {

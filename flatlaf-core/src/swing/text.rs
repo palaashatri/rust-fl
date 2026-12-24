@@ -2,6 +2,7 @@
 //! behavior of `BasicTextUI`, `DefaultCaret`, `FlatCaret` and `DefaultEditorKit`).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::clipboard;
@@ -90,6 +91,49 @@ pub enum FocusLostBehavior {
     Persist,
 }
 
+/// Part of a line with the same font, for [`LineStyler`].
+#[derive(Clone)]
+pub struct StyledRun {
+    /// number of chars
+    pub len: usize,
+    pub font: Font,
+    /// used if the text is painted by [`paint_text`]
+    pub style: Option<Rc<CharStyle>>,
+}
+
+/// Determines fonts and visibility of the lines of a text area, e.g. for syntax highlighting and code folding.
+/// The metrics are the same for all lines.
+pub trait LineStyler {
+    /// Must be changed if the text has to be laid out again although neither the text nor the font of the component was changed.
+    fn version(&self) -> u64;
+    /// Height and ascent of lines.
+    fn line_metrics(&self) -> (i32, i32);
+    /// Distance of tab stops.
+    fn tab_width(&self) -> f32;
+    /// Whether a line is not shown. The first line is always shown.
+    fn is_line_hidden(&self, _line: usize) -> bool {
+        false
+    }
+    /// Fonts of a line. The positions of its chars are not measured again as long as this returns the same `Rc`,
+    /// which must be a different one if the text of the line was changed.
+    fn runs(&self, line: usize, text: &[char]) -> Rc<[StyledRun]>;
+    /// Changes the location that the caret is moved to; `None` to not move it.
+    fn filter_dot(&self, dot: usize, _old: usize) -> Option<usize> {
+        Some(dot)
+    }
+}
+
+/// Char positions of the runs of a line.
+struct MeasuredLine {
+    /// keeps the address used as key
+    runs: Rc<[StyledRun]>,
+    positions: Vec<f32>,
+    rtl: Option<Bidi>,
+    ltr: bool,
+    tab_width: f32,
+    scale: f32,
+}
+
 /// Model of text components: document, caret and view state.
 pub struct TextState {
     doc: RefCell<Rc<Document>>,
@@ -98,13 +142,16 @@ pub struct TextState {
     mark: Cell<usize>,
     caret_visible: Cell<bool>,
     selection_visible: Cell<bool>,
-    highlights: RefCell<Vec<(String, Vec<(usize, usize, crate::Color)>)>>,
+    /// key, whether only the outline is painted, and ranges
+    highlights: RefCell<Vec<(String, bool, Vec<(usize, usize, crate::Color)>)>>,
     blink_on: Cell<bool>,
     blink_timer: Timer,
     magic_x: Cell<Option<i32>>,
     /// horizontal scroll offset of text fields
     scroll_x: Cell<i32>,
     layout: RefCell<Option<(LayoutKey, Rc<TextLayout>)>>,
+    styler: RefCell<Option<Rc<dyn LineStyler>>>,
+    measured: RefCell<HashMap<*const StyledRun, MeasuredLine>>,
     // FlatCaret
     was_focused: Cell<bool>,
     was_focus_temporary_lost: Cell<bool>,
@@ -139,6 +186,7 @@ struct Composed {
 #[derive(Clone, PartialEq)]
 struct LayoutKey {
     version: u64,
+    styler_version: u64,
     width: i32,
     font: Font,
     /// scale factor of the screen
@@ -172,7 +220,7 @@ pub struct Span {
 
 impl Span {
     /// Left and right x position of a part of the text, relative to row.
-    fn x_range(&self, start: usize, end: usize) -> (f32, f32) {
+    pub fn x_range(&self, start: usize, end: usize) -> (f32, f32) {
         let (a, b) = (self.positions[start - self.start], self.positions[end - self.start]);
         (a.min(b), a.max(b))
     }
@@ -180,6 +228,8 @@ impl Span {
 
 /// A visual row of text.
 pub struct Row {
+    /// index of the line (paragraph)
+    pub line: usize,
     pub start: usize,
     /// end offset without line break
     pub end: usize,
@@ -204,6 +254,30 @@ pub struct TextLayout {
 }
 
 impl Row {
+    /// Left and right side of a char.
+    pub fn char_range(&self, offset: usize) -> (f32, f32) {
+        let mut r = None;
+        self.for_each_range(offset, offset + 1, |x1, x2| r = r.or(Some((x1, x2))));
+        r.unwrap_or((self.x, self.x))
+    }
+    /// Invokes a function with the left and right side of each part of a range. There are several parts if the row contains right-to-left text.
+    pub fn for_each_range(&self, start: usize, end: usize, mut f: impl FnMut(f32, f32)) {
+        let mut last: Option<(f32, f32)> = None;
+        for sp in self.spans.iter().filter(|sp| sp.start < end && sp.end > start) {
+            let (x1, x2) = sp.x_range(start.max(sp.start), end.min(sp.end));
+            match &mut last {
+                Some(l) if (l.1 - self.x - x1).abs() < 0.01 => l.1 = self.x + x2,
+                _ => {
+                    if let Some((a, b)) = last.replace((self.x + x1, self.x + x2)) {
+                        f(a, b);
+                    }
+                }
+            }
+        }
+        if let Some((a, b)) = last {
+            f(a, b);
+        }
+    }
     /// x position of an offset
     pub fn x_of(&self, offset: usize) -> f32 {
         if let Some(rtl) = self.bidi {
@@ -352,6 +426,7 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
     let mut max_w = 0f32;
     doc.with_chars(|text| {
         let mut start = 0;
+        let mut line_index = 0;
         loop {
             let end = text[start..].iter().position(|c| *c == '\n').map(|p| p + start).unwrap_or(text.len());
             let line = &text[start..end];
@@ -376,6 +451,7 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                     spans = reorder_spans(spans, b, start, start + from..start + to);
                 }
                 rows.push(Row {
+                    line: line_index,
                     start: start + from,
                     end: start + to,
                     x: 0.0,
@@ -397,8 +473,105 @@ fn layout_text(c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                 break;
             }
             start = end + 1;
+            line_index += 1;
         }
     });
+    TextLayout { rows, width: max_w, height: y }
+}
+
+/// Lays out lines with fonts from a styler.
+fn layout_lines(styler: &dyn LineStyler, doc: &Document, key: &LayoutKey, measured: &RefCell<HashMap<*const StyledRun, MeasuredLine>>) -> TextLayout {
+    let (h, a) = styler.line_metrics();
+    let tab_width = styler.tab_width().max(1.0);
+    let wrap_width = if key.wrap == Wrap::None { f32::MAX } else { key.width as f32 };
+    let mut old = measured.take();
+    let mut new = HashMap::with_capacity(old.len());
+    let mut rows = Vec::new();
+    let mut y = 0;
+    let mut max_w = 0f32;
+    doc.with_chars(|text| {
+        let mut start = 0;
+        for (line, chars) in text.split(|c| *c == '\n').enumerate() {
+            let line_start = start;
+            start += chars.len() + 1;
+            if line > 0 && styler.is_line_hidden(line) {
+                continue;
+            }
+            let runs = styler.runs(line, chars);
+            let valid = |m: &MeasuredLine| m.positions.len() == chars.len() + 1 && m.ltr == key.ltr && m.tab_width == tab_width && m.scale == key.scale;
+            let m = old.remove(&runs.as_ptr()).filter(|m| !m.runs.is_empty() && valid(m)).unwrap_or_else(|| {
+                let mut positions = Vec::with_capacity(chars.len() + 1);
+                positions.push(0.0);
+                let mut from = 0;
+                for run in runs.iter() {
+                    let to = (from + run.len).min(chars.len());
+                    let x = positions.pop().unwrap();
+                    measure(&FontMetrics::new(&run.font), &chars[from..to], x, tab_width, &mut positions);
+                    from = to;
+                }
+                if from < chars.len() {
+                    let x = positions.pop().unwrap();
+                    measure(&FontMetrics::new(&key.font), &chars[from..], x, tab_width, &mut positions);
+                }
+                MeasuredLine { runs: runs.clone(), positions, rtl: Bidi::new(chars, Some(!key.ltr)), ltr: key.ltr, tab_width, scale: key.scale }
+            });
+            let pos = &m.positions;
+            let mut from = 0;
+            loop {
+                let to = if wrap_width == f32::MAX { chars.len() } else { break_position(chars, pos, from, wrap_width, key.wrap == Wrap::Word) };
+                let x0 = pos[from];
+                let width = pos[to] - x0;
+                max_w = max_w.max(width);
+                let mut spans = Vec::new();
+                let mut run_start = 0;
+                let rest = StyledRun { len: usize::MAX, font: key.font.clone(), style: None };
+                for run in m.runs.iter().chain([&rest]) {
+                    let (sa, sb) = (run_start.max(from), run_start.saturating_add(run.len).min(to));
+                    if sa < sb || (spans.is_empty() && run_start >= to) {
+                        let sb = sb.max(sa.min(to));
+                        let sa = sa.min(sb);
+                        spans.push(Span {
+                            start: line_start + sa,
+                            end: line_start + sb,
+                            positions: pos[sa..=sb].iter().map(|p| p - x0).collect(),
+                            font: run.font.clone(),
+                            style: run.style.clone(),
+                            rtl: false,
+                        });
+                    }
+                    run_start = run_start.saturating_add(run.len);
+                    if run_start >= to && !spans.is_empty() {
+                        break;
+                    }
+                }
+                if let Some(b) = &m.rtl {
+                    spans = reorder_spans(spans, b, line_start, line_start + from..line_start + to);
+                }
+                rows.push(Row {
+                    line,
+                    start: line_start + from,
+                    end: line_start + to,
+                    x: 0.0,
+                    y,
+                    width,
+                    height: h,
+                    ascent: a,
+                    spans,
+                    bidi: m.rtl.as_ref().map(|b| b.is_base_rtl()),
+                    last: to >= chars.len(),
+                });
+                y += h;
+                from = to;
+                if from >= chars.len() {
+                    break;
+                }
+            }
+            if !m.runs.is_empty() {
+                new.insert(m.runs.as_ptr(), m);
+            }
+        }
+    });
+    *measured.borrow_mut() = new;
     TextLayout { rows, width: max_w, height: y }
 }
 
@@ -428,6 +601,7 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
     let mut y = 0f32;
     let mut max_w = 0f32;
     let mut start = 0;
+    let mut line = 0;
     let base_fm = FontMetrics::new(&key.font);
     loop {
         let end = doc.line_at(start).1;
@@ -523,7 +697,7 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
                     }
                 };
             max_w = max_w.max(indent + w + ps.right_indent);
-            rows.push(Row { start: a, end: b, x, y: y as i32, width: w, height: asc + desc, ascent: asc, spans, bidi: bidi.as_ref().map(|b| b.is_base_rtl()), last: to >= chars.len() });
+            rows.push(Row { line, start: a, end: b, x, y: y as i32, width: w, height: asc + desc, ascent: asc, spans, bidi: bidi.as_ref().map(|b| b.is_base_rtl()), last: to >= chars.len() });
             y += (asc + desc) as f32;
             from = to;
             first = false;
@@ -536,6 +710,7 @@ fn layout_styled(_c: Component, doc: &Document, key: &LayoutKey) -> TextLayout {
             break;
         }
         start = end + 1;
+        line += 1;
     }
     TextLayout { rows, width: max_w, height: y.ceil() as i32 }
 }
@@ -667,6 +842,8 @@ impl TextState {
             magic_x: Cell::new(None),
             scroll_x: Cell::new(0),
             layout: RefCell::new(None),
+            styler: RefCell::new(None),
+            measured: RefCell::default(),
             was_focused: Cell::new(false),
             was_focus_temporary_lost: Cell::new(false),
             mouse_pressed: Cell::new(false),
@@ -782,8 +959,10 @@ pub fn text_layout(c: Component, width: i32) -> Rc<TextLayout> {
     let Some(s) = state(c) else { return Rc::new(TextLayout { rows: Vec::new(), width: 0.0, height: 0 }) };
     let doc = s.doc.borrow().clone();
     let wrap = wrap_mode(c);
+    let styler = s.styler.borrow().clone();
     let key = LayoutKey {
         version: doc.version(),
+        styler_version: styler.as_ref().map_or(0, |s| s.version()),
         width: if wrap == Wrap::None { 0 } else { width },
         font: c.font_or_default(),
         scale: crate::graphics::device_scale(),
@@ -797,7 +976,10 @@ pub fn text_layout(c: Component, width: i32) -> Rc<TextLayout> {
             return l.clone();
         }
     }
-    let l = Rc::new(layout_text(c, &doc, &key));
+    let l = Rc::new(match styler {
+        Some(st) if wrap != Wrap::Styled => layout_lines(&*st, &doc, &key, &s.measured),
+        _ => layout_text(c, &doc, &key),
+    });
     *s.layout.borrow_mut() = Some((key, l.clone()));
     l
 }
@@ -831,7 +1013,8 @@ pub fn view(c: Component) -> (Rc<TextLayout>, Point) {
     (l, Point::new(x, y))
 }
 
-fn row_index(l: &TextLayout, offset: usize) -> usize {
+/// Index of the row that contains an offset; for offsets in hidden lines, the row before them.
+pub fn row_index(l: &TextLayout, offset: usize) -> usize {
     let i = l.rows.partition_point(|r| r.start <= offset);
     i.saturating_sub(1)
 }
@@ -966,6 +1149,20 @@ fn html_preferred_size(c: Component, v: &HtmlView) -> Dimension {
 
 //---- painting ----
 
+/// Paints a border around a part of the text in a row, or a line if it is empty.
+pub fn paint_outline(g: &mut Graphics2D, r: &Row, o: Point, from: usize, to: usize, color: crate::Color) {
+    if from > r.end || to < r.start || from == r.end && from > r.start && !r.last && from != to {
+        return;
+    }
+    let (a, b) = (from.max(r.start), to.min(r.end));
+    g.set_color(color);
+    if a == b {
+        let x = o.x + r.x_of(a) as i32;
+        return g.fill_rect(x, o.y + r.y, 1, r.height);
+    }
+    r.for_each_range(a, b, |x1, x2| g.draw_rect(o.x + x1 as i32, o.y + r.y, x2 as i32 - x1 as i32 - 1, r.height - 1));
+}
+
 /// Paints selection, text and caret (`BasicTextUI.paintSafely()`).
 pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let Some(s) = state(c) else { return };
@@ -995,7 +1192,7 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let sel_bg = p.selection_color.color();
     let echo = if c.kind() == Kind::PasswordField { char::from_u32(p.echo_char.get() as u32).filter(|c| *c != '\0') } else { None };
     let doc = s.doc.borrow().clone();
-    let highlights: Vec<(usize, usize, crate::Color)> = s.highlights.borrow().iter().flat_map(|h| h.1.iter().copied()).collect();
+    let highlights = c.all_text_highlights();
 
     for r in &l.rows {
         let ry = o.y + r.y;
@@ -1015,7 +1212,11 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
             }
         }
         // highlights and selection
-        for (from, to, color) in highlights.iter().copied().chain(sel_bg.map(|c| (ss, se, c))) {
+        for (from, to, color, outline) in highlights.iter().copied().chain(sel_bg.map(|c| (ss, se, c, false))) {
+            if outline {
+                paint_outline(g, r, o, from, to, color);
+                continue;
+            }
             let (a, b) = (from.max(r.start), to.min(r.end));
             if from < to && a <= b && from <= r.end && to > r.start {
                 g.set_color(color);
@@ -1193,6 +1394,13 @@ fn paint_span(g: &mut Graphics2D, c: Component, doc: &Document, r: &Row, sp: &Sp
     }
 }
 
+/// Location to paint the caret at: the caret position, or the position where text would be dropped.
+/// Returns `None` if the caret is not visible or if it is currently in the hidden phase of blinking (except if `always` is set).
+pub fn painted_caret_offset(c: Component, always: bool) -> Option<usize> {
+    let s = state(c)?;
+    s.drop.get().or_else(|| (always || (s.caret_visible.get() && s.blink_on.get())).then(|| s.dot.get()))
+}
+
 /// Paints the caret (if it is visible).
 pub fn paint_text_caret(g: &mut Graphics2D, c: Component) {
     if let (Some(s), Some(p)) = (state(c), c.props::<TextProps>()) {
@@ -1267,8 +1475,14 @@ fn restart_blink(c: Component, s: &TextState) {
 /// Moves the caret; `extend` keeps the mark.
 pub fn move_caret(c: Component, dot: usize, extend: bool) {
     let Some(s) = state(c) else { return };
-    let dot = dot.min(s.doc.borrow().len());
+    let mut dot = dot.min(s.doc.borrow().len());
     let old = (s.dot.get(), s.mark.get());
+    if let Some(styler) = s.styler.borrow().clone().filter(|_| !extend) {
+        match styler.filter_dot(dot, old.0) {
+            Some(d) => dot = d,
+            None => return,
+        }
+    }
     s.dot.set(dot);
     if !extend {
         s.mark.set(dot);
@@ -1406,6 +1620,16 @@ impl Component {
         self.revalidate();
         self.repaint();
     }
+    /// Sets fonts and visibility of the lines of a text area.
+    pub fn set_line_styler(self, styler: Option<Rc<dyn LineStyler>>) {
+        if let Some(s) = state(self) {
+            *s.styler.borrow_mut() = styler;
+            *s.layout.borrow_mut() = None;
+            s.measured.take();
+            self.revalidate();
+            self.repaint();
+        }
+    }
     /// Text of a text component.
     pub(crate) fn document_text(self) -> Option<String> {
         self.document().map(|d| d.text())
@@ -1498,17 +1722,28 @@ impl Component {
     /// Sets the backgrounds of parts of the text (`Highlighter.addHighlight()`): start, end and color.
     /// Highlights with other keys are not changed. The locations do not follow changes of the text.
     pub fn set_text_highlights(self, key: &str, highlights: Vec<(usize, usize, crate::Color)>) {
+        self.put_text_highlights(key, false, highlights);
+    }
+    /// Same as [`Component::set_text_highlights`], but only paints borders around the parts. Empty parts are painted as lines.
+    pub fn set_text_outlines(self, key: &str, highlights: Vec<(usize, usize, crate::Color)>) {
+        self.put_text_highlights(key, true, highlights);
+    }
+    fn put_text_highlights(self, key: &str, outline: bool, highlights: Vec<(usize, usize, crate::Color)>) {
         if let Some(s) = state(self) {
             let mut h = s.highlights.borrow_mut();
             h.retain(|h| h.0 != key);
             if !highlights.is_empty() {
-                h.push((key.into(), highlights));
+                h.push((key.into(), outline, highlights));
             }
         }
         self.repaint();
     }
     pub fn text_highlights(self, key: &str) -> Vec<(usize, usize, crate::Color)> {
-        state(self).and_then(|s| s.highlights.borrow().iter().find(|h| h.0 == key).map(|h| h.1.clone())).unwrap_or_default()
+        state(self).and_then(|s| s.highlights.borrow().iter().find(|h| h.0 == key).map(|h| h.2.clone())).unwrap_or_default()
+    }
+    /// Start, end and color of the highlights with all keys, and whether only the outline is painted.
+    pub fn all_text_highlights(self) -> Vec<(usize, usize, crate::Color, bool)> {
+        state(self).map(|s| s.highlights.borrow().iter().flat_map(|h| h.2.iter().map(|r| (r.0, r.1, r.2, h.1))).collect()).unwrap_or_default()
     }
     /// Shows/hides the selection (`Caret.setSelectionVisible()`).
     pub fn set_selection_visible(self, v: bool) {
@@ -1665,6 +1900,13 @@ fn vertical_move(c: Component, s: &TextState, delta_y: Option<i32>, down: bool, 
     }
     move_caret(c, pos, extend);
     s.magic_x.set(Some(mx));
+}
+
+/// Moves the caret up or down, but keeps the horizontal location.
+pub fn move_caret_vertically(c: Component, delta_y: i32, extend: bool) {
+    if let Some(s) = state(c) {
+        vertical_move(c, &s, Some(delta_y.abs()), delta_y > 0, extend);
+    }
 }
 
 /// Performs an editor action (names as in `DefaultEditorKit`); returns `false` if unknown.

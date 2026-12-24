@@ -366,3 +366,21 @@ fn lists() {
     assert_eq!((s.insert("b"), s.insert("z")), (1, 3));
     assert_eq!((s.to_vec(), s.index_of(&"c"), s.index_of(&"x"), s.remove(0)), (vec!["a", "b", "c", "z"], Some(2), None, "a"));
 }
+
+#[test]
+fn priorities() {
+    struct P(i32);
+    impl Prioritized for P {
+        fn priority(&self) -> i32 {
+            self.0
+        }
+    }
+    let c = prioritized_comparator::<P>();
+    let v = |p: i32| Value::Object(Rc::new(P(p)));
+    let mut list = [v(10), Value::from("text"), v(-5), v(3), Value::Null];
+    list.sort_by(|a, b| c(a, b));
+    let names: Vec<_> = list.iter().map(|v| v.as_object::<P>().map_or(if v.is_null() { "null".into() } else { "text".into() }, |p| p.0.to_string())).collect();
+    assert_eq!(names, ["-5", "text", "null", "3", "10"]);
+    assert_eq!(c(&v(0), &Value::Null), Ordering::Equal);
+    assert_eq!(flatlaf_jide_oss::utils::Insets2D::from(flatlaf::Insets::new(1, 2, 3, 4)), flatlaf_jide_oss::utils::Insets2D::new(1., 2., 3., 4.));
+}

@@ -165,6 +165,9 @@ impl ClipboardProvider for Clipboard {
     fn set_text(&self, text: &str) {
         let _ = self.0.borrow_mut().set_text(text);
     }
+    fn set_styled_text(&self, text: &str, html: &str, _rtf: &str) {
+        let _ = self.0.borrow_mut().set_html(html, Some(text));
+    }
 }
 
 pub fn install() {
