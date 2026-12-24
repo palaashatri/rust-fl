@@ -8,10 +8,11 @@ use flatlaf::laf::themes::FlatLightLaf;
 use flatlaf::swing::window;
 use flatlaf::ui::event::{Event, KeyEvent, KeyEventKind, MouseButton, MouseEvent, MouseEventKind};
 use flatlaf::ui::{dispatch_event, timer};
-use flatlaf::{Color, Component, Point};
+use flatlaf::{Color, Component, Font, Point};
 use flatlaf_rsyntaxtextarea::macros::{self, Macro};
 use flatlaf_rsyntaxtextarea::parser::{Level, Parser, ParserNotice, TaskTagParser};
 use flatlaf_rsyntaxtextarea::templates::{self, CodeTemplate, StaticCodeTemplate};
+use flatlaf_rsyntaxtextarea::text_area::default_font;
 use flatlaf_rsyntaxtextarea::text_editor_pane::{self, LineSeparator, LocalFile};
 use flatlaf_rsyntaxtextarea::theme::THEMES;
 use flatlaf_rsyntaxtextarea::token_maker::{SYNTAX_STYLE_JAVA, SYNTAX_STYLE_NONE};
@@ -27,14 +28,24 @@ fn mouse(c: Component, kind: MouseEventKind, x: i32, y: i32) {
     let e = MouseEvent { kind, x, y, window_x: l.x + x, window_y: l.y + y, button: MouseButton::Left, modifiers: 0, click_count: 1, popup_trigger: false };
     dispatch_event(c, &Event::Mouse(e));
 }
+/// The default font in the size that it has on Linux, where the files were written.
+fn java_font() -> Font {
+    default_font().derive_size(13.0)
+}
+/// Replaces the default font of Linux in a file written by Java with that of this platform.
+fn with_default_font(java: &str, name: &str) -> String {
+    let font = default_font();
+    if font.family() == Font::MONOSPACED { java.into() } else { java.replace(name, font.family()) }
+}
 fn java_area(text: &str) -> RSyntaxTextArea {
     let area = RSyntaxTextArea::new("", 20, 60);
+    area.set_font(Some(java_font()));
     area.set_syntax_editing_style(SYNTAX_STYLE_JAVA);
     area.set_text(text);
     area
 }
 fn theme(name: &str) -> Theme {
-    Theme::from_xml(THEMES.iter().find(|t| t.0 == name).unwrap().1, None).unwrap()
+    Theme::from_xml(THEMES.iter().find(|t| t.0 == name).unwrap().1, Some(&java_font())).unwrap()
 }
 
 #[test]
@@ -59,7 +70,7 @@ fn saved_themes() {
             };
             s.lines().filter(|l| !l.contains("<?") && !l.contains("<!")).map(normalize).collect::<Vec<_>>()
         };
-        assert_eq!(lines(&xml), lines(java), "{name}");
+        assert_eq!(lines(&xml), lines(&with_default_font(java, Font::MONOSPACED)), "{name}");
         assert_eq!(Theme::from_xml(&xml, None).unwrap().to_xml(), xml);
     }
     assert!(Theme::from_xml("<foo/>", None).is_err());
@@ -75,8 +86,8 @@ fn copied_text() {
         let area = java_area(text);
         theme(name).apply(&area);
         let all = 0..area.doc().len();
-        assert_eq!(rtf::text_as_rtf(&area, all.clone()), java_rtf);
-        assert_eq!(html_util::text_as_html(&area, all), java_html);
+        assert_eq!(rtf::text_as_rtf(&area, all.clone()), with_default_font(java_rtf, "Courier"));
+        assert_eq!(html_util::text_as_html(&area, all), with_default_font(java_html, Font::MONOSPACED));
         assert_eq!(rtf::plain_text(java_rtf).unwrap(), text);
     }
     assert!(rtf::plain_text("foo").is_err());
