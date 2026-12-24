@@ -4,12 +4,44 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
+use flatlaf::laf::input_maps::KeyStroke;
 use flatlaf::swing::{list, table, tree};
 use flatlaf::ui::component::Kind;
 use flatlaf::ui::event::{Event, KeyEventKind, MouseEvent, MouseEventKind};
 use flatlaf::ui::timer::Timer;
 use flatlaf::ui::{add_event_handler, focus};
 use flatlaf::{Component, Point, Rectangle, Value};
+
+/// Lets a component use the font and the colors of its parent instead of those of the look and feel
+/// (`NullLabel`, `NullPanel`, `NullButton` etc.), e.g. for the parts of a renderer.
+/// Fonts and colors that the application sets are used.
+pub fn inherit_style(c: Component) {
+    fn clear(c: Component) {
+        if c.font_prop().ui_resource && c.is_font_set() {
+            c.set_font(None);
+        }
+        if c.foreground_prop().ui_resource && c.is_foreground_set() {
+            c.set_foreground(None);
+        }
+        if c.background_prop().ui_resource && c.is_background_set() {
+            c.set_background(None);
+        }
+    }
+    clear(c);
+    c.add_property_listener(Rc::new(|c, name, _, _| {
+        if matches!(name, "font" | "foreground" | "background" | "UI") {
+            clear(c);
+        }
+    }));
+}
+
+/// Invokes a function when a key is pressed, before the component gets the key (`DelegateAction.replaceAction()`).
+/// If the function returns `false`, then the component handles the key as usual. Returns `false` if the key is not valid.
+pub fn delegate_key(c: Component, key_stroke: &str, f: impl Fn(Component) -> bool + 'static) -> bool {
+    let Some(key) = KeyStroke::parse(key_stroke) else { return false };
+    add_event_handler(c, Rc::new(move |c, e| matches!(e, Event::Key(k) if k.kind == KeyEventKind::Pressed && key.matches(k)) && c.is_enabled() && f(c)));
+    true
+}
 
 /// Adds an event handler that can be removed. Handlers with the same key replace each other.
 fn install_handler(c: Component, key: &'static str, f: impl Fn(Component, &Event) + 'static) {

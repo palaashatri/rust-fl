@@ -589,6 +589,7 @@ pub fn register_defaults(r: &Registry<Rc<dyn ObjectConverter>>) {
     r.register(key::<i32>(), Rc::new(MonthNameConverter::default()), MONTH_NAME);
     r.register(key::<i32>(), Rc::new(QuarterNameConverter::default()), QUARTER_NAME);
     r.register(key::<bool>(), Rc::new(BooleanConverter::default()), "");
+    r.register(key::<crate::decimal::BigDecimal>(), Rc::new(crate::decimal::DecimalConverter::default()), "");
     r.register(key::<PathBuf>(), Rc::new(FileConverter), "");
     for (hex, alpha, context) in [(false, false, COLOR_RGB), (false, true, COLOR_RGBA), (true, false, COLOR_HEX), (true, true, COLOR_HEX_WITH_ALPHA)] {
         r.register(key::<Color>(), Rc::new(ColorConverter { hex, alpha }), context);

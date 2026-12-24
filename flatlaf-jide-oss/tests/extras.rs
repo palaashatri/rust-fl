@@ -644,3 +644,37 @@ fn component_utilities() {
     u.undo();
     assert_eq!(f.text(), "a");
 }
+
+#[test]
+fn inherited_styles_and_delegated_keys() {
+    use flatlaf::ui::{dispatch_event, event::{Event, KeyEvent, KeyEventKind}};
+    setup();
+    let parent = Component::panel(BorderLayout::new(0, 0));
+    let (font, red, green) = (Font::new("Dialog", 0, 33.0), Color::rgb(255, 0, 0), Color::rgb(0, 255, 0));
+    parent.set_font(Some(font.clone()));
+    parent.set_foreground(Some(red));
+    let c = Component::check_box("x");
+    parent.add(c);
+    assert_ne!(c.font(), Some(font.clone()));
+    support::inherit_style(c);
+    assert_eq!((c.font(), c.foreground()), (Some(font.clone()), Some(red)));
+    c.update_ui();
+    assert_eq!((c.font(), c.foreground(), c.is_background_set()), (Some(font), Some(red), false));
+    c.set_foreground(Some(green));
+    c.update_ui();
+    assert_eq!(c.foreground(), Some(green));
+
+    let result = Rc::new(Cell::new(true));
+    let r = result.clone();
+    assert!(support::delegate_key(c, "SPACE", move |_| r.get()) && !support::delegate_key(c, "no key", |_| true));
+    let press = || {
+        for kind in [KeyEventKind::Pressed, KeyEventKind::Released] {
+            dispatch_event(c, &Event::Key(KeyEvent { kind, key: "SPACE".into(), ch: None, modifiers: 0, consumed: false }));
+        }
+    };
+    press();
+    assert!(!c.is_selected());
+    result.set(false);
+    press();
+    assert!(c.is_selected());
+}

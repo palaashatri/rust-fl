@@ -2,6 +2,7 @@
 
 use flatlaf::graphics::{Graphics2D, Image};
 
+use crate::image_filters::ImageFilter;
 use crate::paint_utils::{hsl_to_rgb, rgb_to_hsl};
 
 /// How the color of an image is mixed with the color below it.
@@ -151,6 +152,38 @@ pub fn draw_blended(g: &mut Graphics2D, image: &Image, x: i32, y: i32, mode: Ble
             let [a, r, g, b] = mode.blend(*s, u32::from_be_bytes([c.alpha(), c.red(), c.green(), c.blue()]), alpha).to_be_bytes();
             *p = flatlaf::graphics::ColorU8::from_rgba(r, g, b, a).premultiply();
         }
+    }
+}
+
+/// Paints an image and applies a filter to the result in the bounds of the image (`FilterComposite`).
+/// `x` and `y` are in device pixels, and the clip is ignored.
+pub fn draw_filtered(g: &mut Graphics2D, image: &Image, x: i32, y: i32, alpha: f32, filter: &dyn ImageFilter) {
+    let (w, h) = (g.width() as i32, g.height() as i32);
+    let (x1, y1) = (x.max(0), y.max(0));
+    let (x2, y2) = ((x + image.width() as i32).min(w), (y + image.height() as i32).min(h));
+    if x1 >= x2 || y1 >= y2 {
+        return;
+    }
+    let src = image.to_argb();
+    let at = |px: i32, py: i32| (py * w + px) as usize;
+    let pixels = g.pixmap().pixels_mut();
+    let area = || (y1..y2).flat_map(|py| (x1..x2).map(move |px| (px, py)));
+    let over = |s: u32, d: u32| {
+        let ([sa, s @ ..], [da, d @ ..]) = (s.to_be_bytes(), d.to_be_bytes());
+        let (sa, da) = (sa as f32 / 255.0 * alpha.clamp(0.0, 1.0), da as f32 / 255.0);
+        let a = sa + da * (1.0 - sa);
+        let c = |i: usize| if a == 0.0 { 0 } else { ((s[i] as f32 * sa + d[i] as f32 * da * (1.0 - sa)) / a).round() as u8 };
+        u32::from_be_bytes([(a * 255.0).round() as u8, c(0), c(1), c(2)])
+    };
+    let composed: Vec<u32> = area()
+        .map(|(px, py)| {
+            let d = pixels[at(px, py)].demultiply();
+            over(src[((py - y) * image.width() as i32 + px - x) as usize], u32::from_be_bytes([d.alpha(), d.red(), d.green(), d.blue()]))
+        })
+        .collect();
+    for ((px, py), c) in area().zip(filter.filter_argb((x2 - x1) as usize, (y2 - y1) as usize, &composed)) {
+        let [a, r, g, b] = c.to_be_bytes();
+        pixels[at(px, py)] = flatlaf::graphics::ColorU8::from_rgba(r, g, b, a).premultiply();
     }
 }
 

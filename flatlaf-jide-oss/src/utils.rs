@@ -65,6 +65,55 @@ impl WildcardSupport {
     }
 }
 
+//---- Base64 ----
+
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// Encodes bytes as Base64 text (`Base64.encodeBytes()`), optionally with a line break after 76 chars.
+pub fn base64_encode(bytes: &[u8], break_lines: bool) -> String {
+    let mut out = String::with_capacity(bytes.len() * 4 / 3 + 4);
+    for (i, c) in bytes.chunks(3).enumerate() {
+        if break_lines && i > 0 && i % 19 == 0 {
+            out.push('\n');
+        }
+        let n = c.iter().fold(0, |n, b| n << 8 | u32::from(*b)) << (8 * (3 - c.len()));
+        out.extend((0..4).map(|i| if i > c.len() { '=' } else { BASE64[(n >> (18 - 6 * i)) as usize & 63] as char }));
+    }
+    out
+}
+/// Compresses bytes with gzip before encoding them. [`base64_decode`] also decompresses them.
+pub fn base64_encode_gzip(bytes: &[u8], break_lines: bool) -> std::io::Result<String> {
+    let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut e, bytes)?;
+    Ok(base64_encode(&e.finish()?, break_lines))
+}
+/// Decodes Base64 text up to the first `=`. White space is ignored, and so are chars at the end that are no
+/// complete group of four. If the bytes are compressed with gzip, then they are decompressed.
+/// Returns `None` if the text contains other chars.
+pub fn base64_decode(s: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let (mut n, mut count, mut padding) = (0u32, 0, 0);
+    for b in s.bytes().filter(|b| !b.is_ascii_whitespace()) {
+        let v = if b == b'=' { padding += 1; 0 } else { BASE64.iter().position(|c| *c == b)? as u32 };
+        n = n << 6 | v;
+        count += 1;
+        if count == 4 {
+            out.extend(&n.to_be_bytes()[1..4 - padding.min(2)]);
+            if padding > 0 {
+                break;
+            }
+            (n, count) = (0, 0);
+        }
+    }
+    if out.starts_with(&[0x1f, 0x8b]) {
+        let mut d = Vec::new();
+        if std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&out[..]), &mut d).is_ok() {
+            return Some(d);
+        }
+    }
+    Some(out)
+}
+
 //---- numbers ----
 
 /// Insets with fractions (`Insets2D`).

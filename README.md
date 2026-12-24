@@ -150,3 +150,4 @@ cargo run -p flatlaf-testing --bin flatlaf-tools -- --help
 
 FlatLaf is copyright by FormDev Software GmbH and licensed under the [Apache License 2.0](LICENSE), as is this port.
 The licenses of the bundled fonts and IntelliJ themes are in the folders of these crates.
+The crate `flatlaf-rsyntaxtextarea` is a port of libraries by Robert Futrell with a [BSD license](flatlaf-rsyntaxtextarea/LICENSE.md).
