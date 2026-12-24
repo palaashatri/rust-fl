@@ -111,6 +111,9 @@ impl LoginService {
         l.iter().for_each(|x| x.1(e));
     }
     fn finish(&self, r: Result<bool, String>) {
+        if r == Ok(true) {
+            user_permissions::set_roles(self.user_roles());
+        }
         self.fire(&match r {
             Ok(true) => LoginEvent::Succeeded,
             Ok(false) => LoginEvent::Failed(None),
@@ -153,6 +156,55 @@ impl LoginService {
             self.timer.stop();
             self.fire(&LoginEvent::Canceled);
         }
+    }
+}
+
+//---- permissions ----
+
+/// Roles of the user who logged in last in this application (`UserPermissions`).
+///
+/// A [`LoginService`] sets the roles after a successful login (see [`LoginService::set_user_roles`]).
+pub mod user_permissions {
+    use super::*;
+
+    type RolesListener = Rc<dyn Fn(&[String])>;
+    thread_local! {
+        static ROLES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        static LISTENERS: RefCell<(u64, Vec<(u64, RolesListener)>)> = const { RefCell::new((0, Vec::new())) };
+    }
+    pub fn roles() -> Vec<String> {
+        ROLES.with_borrow(|r| r.clone())
+    }
+    /// Sets the roles and informs the listeners. Use an empty list when the user logs out.
+    pub fn set_roles(roles: Vec<String>) {
+        if ROLES.with_borrow(|r| *r == roles) {
+            return;
+        }
+        ROLES.set(roles.clone());
+        let l = LISTENERS.with_borrow(|l| l.1.clone());
+        l.iter().for_each(|x| x.1(&roles));
+    }
+    pub fn is_user_in_role(role: &str) -> bool {
+        ROLES.with_borrow(|r| r.iter().any(|x| x == role))
+    }
+    /// Whether the user has at least one of the roles.
+    pub fn is_user_in_any_role(roles: &[&str]) -> bool {
+        roles.iter().any(|r| is_user_in_role(r))
+    }
+    /// Whether the user has all roles.
+    pub fn is_user_in_all_roles(roles: &[&str]) -> bool {
+        roles.iter().all(|r| is_user_in_role(r))
+    }
+    /// Adds a function that is invoked when the roles change, and returns its ID.
+    pub fn add_listener(f: impl Fn(&[String]) + 'static) -> u64 {
+        LISTENERS.with_borrow_mut(|l| {
+            l.0 += 1;
+            l.1.push((l.0, Rc::new(f)));
+            l.0
+        })
+    }
+    pub fn remove_listener(id: u64) {
+        LISTENERS.with_borrow_mut(|l| l.1.retain(|x| x.0 != id));
     }
 }
 

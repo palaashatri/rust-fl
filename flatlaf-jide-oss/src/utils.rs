@@ -7,7 +7,7 @@ use std::hash::Hash;
 
 use chrono::{Datelike, Duration, NaiveDateTime, Timelike, Weekday};
 use flatlaf::util::date_format::{add_months, parse_date_time, week_of_year};
-use flatlaf::Color;
+use flatlaf::{Color, Insets};
 
 use crate::range::{NumericRange, TimeRange};
 
@@ -66,6 +66,25 @@ impl WildcardSupport {
 }
 
 //---- numbers ----
+
+/// Insets with fractions (`Insets2D`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Insets2D {
+    pub top: f64,
+    pub left: f64,
+    pub bottom: f64,
+    pub right: f64,
+}
+impl Insets2D {
+    pub const fn new(top: f64, left: f64, bottom: f64, right: f64) -> Insets2D {
+        Insets2D { top, left, bottom, right }
+    }
+}
+impl From<Insets> for Insets2D {
+    fn from(i: Insets) -> Insets2D {
+        Insets2D::new(i.top.into(), i.left.into(), i.bottom.into(), i.right.into())
+    }
+}
 
 pub fn sum(v: &[f64]) -> f64 {
     v.iter().sum()
