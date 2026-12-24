@@ -72,6 +72,10 @@ impl HtmlPane {
     pub fn height_for_width(&self, width: i32) -> i32 {
         self.view().height_for_width((width - BORDER * 2).max(1)) + BORDER * 2
     }
+    /// Y location of an element with an `id` or `<a name="…">`.
+    pub fn anchor_y(&self, name: &str) -> Option<i32> {
+        self.view().anchor_y((self.component.width() - BORDER * 2).max(1), name).map(|y| y + BORDER)
+    }
     pub fn set_preferred_content_size(&self, size: Option<Dimension>) {
         self.data.size.set(size);
         self.component.revalidate();

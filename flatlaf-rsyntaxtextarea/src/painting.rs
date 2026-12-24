@@ -146,7 +146,7 @@ fn paint_text(g: &mut Graphics2D, a: &RSyntaxTextArea) {
     let first = l.rows.partition_point(|r| o.y + r.y + r.height < clip.y);
     let selection = a.selection_start()..a.selection_end();
     let caret_row = text::row_index(&l, a.caret_position());
-    let (occurrences, mark_all) = (a.marked_occurrences(), a.mark_all_highlight_ranges());
+    let (occurrences, mark_all, other) = (a.marked_occurrences(), a.mark_all_highlight_ranges(), a.all_text_highlights());
     let mut line: Option<TokenLine> = None;
     for (i, r) in l.rows.iter().enumerate().skip(first).take_while(|(_, r)| o.y + r.y < clip.y + clip.height) {
         if line.as_ref().is_none_or(|l| l.line != r.line) {
@@ -168,6 +168,14 @@ fn paint_text(g: &mut Graphics2D, a: &RSyntaxTextArea) {
         g.set_color(a.mark_all_highlight_color());
         for h in &mark_all {
             for_each_highlight(r, o, h, |r| g.fill_rect(r.x, r.y, r.width, r.height));
+        }
+        for &(start, end, color, outline) in &other {
+            if outline {
+                text::paint_outline(g, r, o, start, end, color);
+            } else {
+                g.set_color(color);
+                for_each_highlight(r, o, &(start..end), |r| g.fill_rect(r.x, r.y, r.width, r.height));
+            }
         }
         if let Some(color) = a.prop("selectionColor").as_color() {
             g.set_color(color);

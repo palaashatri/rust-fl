@@ -489,6 +489,8 @@ struct Style {
     list_style: ListStyle,
     /// address if the text belongs to a link
     link: Option<Rc<str>>,
+    /// anchors at the start of the text
+    anchors: Option<Rc<[String]>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -524,6 +526,8 @@ struct Context {
     /// font sizes for `<font size>` and keywords (index 3 is the normal size)
     sizes: [i32; 7],
     ltr: bool,
+    /// anchors before the next text
+    anchors: RefCell<Vec<String>>,
 }
 
 /// Lengths in Swing: `1px` is `1.3pt`, and points are pixels.
@@ -648,6 +652,7 @@ impl Context {
     fn compute(&self, path: &[&Element], e: &Element, parent: &Style) -> (Style, BoxStyle) {
         let mut s = parent.clone();
         let mut b = BoxStyle::default();
+        self.anchors.borrow_mut().extend(e.attr("id").into_iter().chain(e.attr("name").filter(|_| e.tag == "a")).map(Into::into));
         if is_block(&e.tag) {
             s.background = None;
         }
@@ -989,6 +994,12 @@ impl Builder<'_> {
         }
     }
 
+    /// The style with the anchors before the current text.
+    fn with_anchors(&self, style: &Style) -> Option<Rc<Style>> {
+        let anchors = self.ctx.anchors.take();
+        (!anchors.is_empty()).then(|| Rc::new(Style { anchors: Some(anchors.into()), ..style.clone() }))
+    }
+
     fn text(&self, t: &str, style: &Rc<Style>, inline: &mut Inline) {
         if style.preformatted {
             for (i, line) in t.replace('\r', "").split('\n').enumerate() {
@@ -996,7 +1007,7 @@ impl Builder<'_> {
                     inline.runs.push(Run::Break(style.clone()));
                 }
                 if !line.is_empty() {
-                    inline.runs.push(Run::Text(line.replace('\t', "        "), style.clone()));
+                    inline.runs.push(Run::Text(line.replace('\t', "        "), self.with_anchors(style).unwrap_or_else(|| style.clone())));
                 }
             }
             inline.align.get_or_insert(style.align);
@@ -1022,6 +1033,8 @@ impl Builder<'_> {
         if s.is_empty() {
             return;
         }
+        let anchored = self.with_anchors(style);
+        let style = anchored.as_ref().unwrap_or(style);
         inline.align.get_or_insert(style.align);
         inline.nowrap |= style.nowrap;
         match inline.runs.last_mut() {
@@ -1718,7 +1731,7 @@ impl HtmlView {
         // font sizes relative to component font (FlatHTML.updateRendererCSSFontBaseSize())
         let size = font.size();
         let sizes = if keywords { SIZES.map(|s| (size * s / SIZES[3]).max(4)) } else { SIZES };
-        let ctx = Context { rules, sizes, ltr };
+        let ctx = Context { rules, sizes, ltr, anchors: RefCell::default() };
         let style = Style {
             family: font.family().to_string(),
             size,
@@ -1734,6 +1747,7 @@ impl HtmlView {
             preformatted: false,
             list_style: ListStyle::Disc,
             link: None,
+            anchors: None,
         };
         let root = Builder { ctx: &ctx }.build(&doc, &mut Vec::new(), &style, BoxStyle::default());
         let width = root.preferred_width().ceil() as i32;
@@ -1832,6 +1846,14 @@ impl HtmlView {
     pub fn link_at(&self, width: i32, px: i32, py: i32) -> Option<String> {
         self.layout(width).items.iter().find_map(|i| match i {
             Item::Text { x, y, width, height, style, .. } if (*x..x + width).contains(&px) && (*y..y + height).contains(&py) => style.link.as_ref().map(|l| l.to_string()),
+            _ => None,
+        })
+    }
+
+    /// Y location of an element with an `id`, or of `<a name="…">`, if the text is laid out with the given width.
+    pub fn anchor_y(&self, width: i32, name: &str) -> Option<i32> {
+        self.layout(width).items.iter().find_map(|i| match i {
+            Item::Text { y, style, .. } => style.anchors.as_ref().filter(|a| a.iter().any(|a| a == name)).map(|_| *y),
             _ => None,
         })
     }

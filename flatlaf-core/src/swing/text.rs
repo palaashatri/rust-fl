@@ -142,7 +142,8 @@ pub struct TextState {
     mark: Cell<usize>,
     caret_visible: Cell<bool>,
     selection_visible: Cell<bool>,
-    highlights: RefCell<Vec<(String, Vec<(usize, usize, crate::Color)>)>>,
+    /// key, whether only the outline is painted, and ranges
+    highlights: RefCell<Vec<(String, bool, Vec<(usize, usize, crate::Color)>)>>,
     blink_on: Cell<bool>,
     blink_timer: Timer,
     magic_x: Cell<Option<i32>>,
@@ -1148,6 +1149,20 @@ fn html_preferred_size(c: Component, v: &HtmlView) -> Dimension {
 
 //---- painting ----
 
+/// Paints a border around a part of the text in a row, or a line if it is empty.
+pub fn paint_outline(g: &mut Graphics2D, r: &Row, o: Point, from: usize, to: usize, color: crate::Color) {
+    if from > r.end || to < r.start || from == r.end && from > r.start && !r.last && from != to {
+        return;
+    }
+    let (a, b) = (from.max(r.start), to.min(r.end));
+    g.set_color(color);
+    if a == b {
+        let x = o.x + r.x_of(a) as i32;
+        return g.fill_rect(x, o.y + r.y, 1, r.height);
+    }
+    r.for_each_range(a, b, |x1, x2| g.draw_rect(o.x + x1 as i32, o.y + r.y, x2 as i32 - x1 as i32 - 1, r.height - 1));
+}
+
 /// Paints selection, text and caret (`BasicTextUI.paintSafely()`).
 pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let Some(s) = state(c) else { return };
@@ -1177,7 +1192,7 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
     let sel_bg = p.selection_color.color();
     let echo = if c.kind() == Kind::PasswordField { char::from_u32(p.echo_char.get() as u32).filter(|c| *c != '\0') } else { None };
     let doc = s.doc.borrow().clone();
-    let highlights: Vec<(usize, usize, crate::Color)> = s.highlights.borrow().iter().flat_map(|h| h.1.iter().copied()).collect();
+    let highlights = c.all_text_highlights();
 
     for r in &l.rows {
         let ry = o.y + r.y;
@@ -1197,7 +1212,11 @@ pub fn paint_text(g: &mut Graphics2D, c: Component) {
             }
         }
         // highlights and selection
-        for (from, to, color) in highlights.iter().copied().chain(sel_bg.map(|c| (ss, se, c))) {
+        for (from, to, color, outline) in highlights.iter().copied().chain(sel_bg.map(|c| (ss, se, c, false))) {
+            if outline {
+                paint_outline(g, r, o, from, to, color);
+                continue;
+            }
             let (a, b) = (from.max(r.start), to.min(r.end));
             if from < to && a <= b && from <= r.end && to > r.start {
                 g.set_color(color);
@@ -1703,17 +1722,28 @@ impl Component {
     /// Sets the backgrounds of parts of the text (`Highlighter.addHighlight()`): start, end and color.
     /// Highlights with other keys are not changed. The locations do not follow changes of the text.
     pub fn set_text_highlights(self, key: &str, highlights: Vec<(usize, usize, crate::Color)>) {
+        self.put_text_highlights(key, false, highlights);
+    }
+    /// Same as [`Component::set_text_highlights`], but only paints borders around the parts. Empty parts are painted as lines.
+    pub fn set_text_outlines(self, key: &str, highlights: Vec<(usize, usize, crate::Color)>) {
+        self.put_text_highlights(key, true, highlights);
+    }
+    fn put_text_highlights(self, key: &str, outline: bool, highlights: Vec<(usize, usize, crate::Color)>) {
         if let Some(s) = state(self) {
             let mut h = s.highlights.borrow_mut();
             h.retain(|h| h.0 != key);
             if !highlights.is_empty() {
-                h.push((key.into(), highlights));
+                h.push((key.into(), outline, highlights));
             }
         }
         self.repaint();
     }
     pub fn text_highlights(self, key: &str) -> Vec<(usize, usize, crate::Color)> {
-        state(self).and_then(|s| s.highlights.borrow().iter().find(|h| h.0 == key).map(|h| h.1.clone())).unwrap_or_default()
+        state(self).and_then(|s| s.highlights.borrow().iter().find(|h| h.0 == key).map(|h| h.2.clone())).unwrap_or_default()
+    }
+    /// Start, end and color of the highlights with all keys, and whether only the outline is painted.
+    pub fn all_text_highlights(self) -> Vec<(usize, usize, crate::Color, bool)> {
+        state(self).map(|s| s.highlights.borrow().iter().flat_map(|h| h.2.iter().map(|r| (r.0, r.1, r.2, h.1))).collect()).unwrap_or_default()
     }
     /// Shows/hides the selection (`Caret.setSelectionVisible()`).
     pub fn set_selection_visible(self, v: bool) {

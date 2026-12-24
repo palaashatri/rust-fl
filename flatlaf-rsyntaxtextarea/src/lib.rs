@@ -1,6 +1,10 @@
-//! Text area with syntax highlighting: a port of [RSyntaxTextArea](https://github.com/bobbylight/RSyntaxTextArea) 3.4.0.
+//! Text area with syntax highlighting: a port of [RSyntaxTextArea](https://github.com/bobbylight/RSyntaxTextArea) 3.4.0
+//! and of [AutoComplete](https://github.com/bobbylight/AutoComplete) 3.3.1, see [`autocomplete`].
+//!
+//! Both libraries are written by Robert Futrell. Their license (BSD 3-clause) is in the file `LICENSE.md` of this crate.
 
 pub mod actions;
+pub mod autocomplete;
 pub mod clipboard_history;
 pub mod error_strip;
 pub mod file_type;

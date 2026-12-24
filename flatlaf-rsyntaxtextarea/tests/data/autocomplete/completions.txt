@@ -1,0 +1,112 @@
+_Bool
+  replacement _Bool
+  summary null
+  tip null
+ABDAY_1
+  replacement ABDAY_1
+  summary <html><b>int ABDAY_1</b><hr><br>A day.<br><br><br><hr>Defined in: <em>langinfo.h</em>
+  tip int ABDAY_1
+  definition int ABDAY_1
+abort
+  replacement abort
+  summary <html><b>abort()</b><br><br><br><hr>Defined in: <em>stdlib.h</em>
+  tip <html><b>abort()</b><br><br><br><hr>Defined in: <em>stdlib.h</em>
+  definition abort()
+abs
+  replacement abs
+  summary <html><b>double abs(double d)</b><hr><br>Other type.<br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>d</b>&nbsp;<br></td></tr></table></center><br><br>
+  tip <html><b>double abs(double d)</b><hr><br>Other type.<br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>d</b>&nbsp;<br></td></tr></table></center><br><br>
+  definition double abs(double d)
+abs
+  replacement abs
+  summary <html><b>int abs(int)</b><br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>int</b>&nbsp;<br></td></tr></table></center><br><br><hr>Defined in: <em>stdlib.h</em>
+  tip <html><b>int abs(int)</b><br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>int</b>&nbsp;<br></td></tr></table></center><br><br><hr>Defined in: <em>stdlib.h</em>
+  definition int abs(int)
+basic - short
+  replacement basic
+  summary <html>sum
+  tip null
+blk-def
+  replacement null
+  summary null
+  tip null
+  definition blk-def
+br
+  replacement br
+  summary <html><b>br</b>
+  tip null
+cost-def
+  replacement null
+  summary <b>s</b>
+  tip null
+  definition cost-def
+for-loop
+  replacement null
+  summary null
+  tip null
+  definition for-loop
+if
+  replacement if
+  summary A keyword.
+  tip null
+img
+  replacement img
+  summary <html><b>img</b><hr><br>An image.<br><br><br><b>Attributes:</b><br><center><table width='90%'><tr><td>&nbsp;&nbsp;&nbsp;<b>src</b>&nbsp;Address.<br>&nbsp;&nbsp;&nbsp;<b>alt</b>&nbsp;<br></td></tr></table></center><br><br><hr>Defined in: <em>HTML 4</em>
+  tip null
+printf
+  replacement printf
+  summary <html><b>int printf(const char * format, ...)</b><hr><br>Prints <a href="fprintf">text</a>.<br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>format</b>&nbsp;The <b>format</b>.<br><b>...</b>&nbsp;<br></td></tr></table></center><br><br><b>Returns:</b><br><center><table width='90%'><tr><td>The number of chars.</td></tr></table></center><br><br><hr>Defined in: <em>stdio.h</em>
+  tip <html><b>int printf(const char * format, ...)</b><hr><br>Prints <a href="fprintf">text</a>.<br><br><br><b>Parameters:</b><br><center><table width='90%'><tr><td><b>format</b>&nbsp;The <b>format</b>.<br><b>...</b>&nbsp;<br></td></tr></table></center><br><br><b>Returns:</b><br><center><table width='90%'><tr><td>The number of chars.</td></tr></table></center><br><br><hr>Defined in: <em>stdio.h</em>
+  definition int printf(const char * format, ...)
+stdin
+  replacement stdin
+  summary <html><b>FILE * stdin</b>
+  tip FILE * stdin
+  definition FILE * stdin
+syserr - err
+  replacement System.err.println(
+  summary <html><body><code>System.err.println(
+  tip null
+sysout
+  replacement System.out.println(
+  summary <html><body><code>System.out.println(
+  tip null
+== info
+abort
+  () | 1..3 sel 1..1 end 2 params 2..2 copies
+  () | 1..3 sel 1..1 end 2 params 2..2 copies
+abs
+  (d) | 1..4 sel 1..2 end 3 params 1..2 3..3 copies
+  (d) | 1..4 sel 1..2 end 3 params 1..2 3..3 copies
+abs
+  (int) | 1..6 sel 1..4 end 5 params 1..4 5..5 copies
+  (int) | 1..6 sel 1..4 end 5 params 1..4 5..5 copies
+blk-def
+  {\n\t  \t\n\t  } | 0..11 sel 0..0 end 11 params copies
+  {\n          \n      } | 0..20 sel 0..0 end 20 params copies
+cost-def
+  cost $n$ | 0..8 sel 6..7 end 8 params 6..7 copies
+  cost $n$ | 0..8 sel 6..7 end 8 params 6..7 copies
+for-loop
+  for (int i = 0; i < array.length; i++) {\n\t  \t\n\t  } | 0..50 sel 9..10 end 45 params 9..10 20..25 45..45 copies i 16..17 i 34..35
+  for (int i = 0; i < array.length; i++) {\n          \n      } | 0..59 sel 9..10 end 51 params 9..10 20..25 51..51 copies i 16..17 i 34..35
+printf
+  (format, ...) | 1..14 sel 1..7 end 13 params 1..7 9..12 13..13 copies
+  (format, ...) | 1..14 sel 1..7 end 13 params 1..7 9..12 13..13 copies
+== lists
+ [] [_Bool, ABDAY_1, abort, abs, abs, basic - short, blk-def, br, cost-def, for-loop, if, img, printf, stdin, syserr - err, sysout]
+a [a] [ABDAY_1, abort, abs, abs]
+AB [AB] [ABDAY_1, abort, abs, abs]
+x abs [abs] [abs, abs]
+s [s] [stdin, syserr - err, sysout]
+foo.pr [pr] [printf]
+1i [1i] []
+_ [_] [_Bool]
+== parameterized
+ null
+abs( [abs, abs]
+abs  ( [abs, abs]
+foo( null
+x.printf( [printf]
+stdin( null
+( null

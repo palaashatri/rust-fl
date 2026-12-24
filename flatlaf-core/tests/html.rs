@@ -81,3 +81,13 @@ fn disabled_html_tab() {
     tabs.set_tab_enabled_at(1, true);
     assert_eq!(enabled, paint());
 }
+
+#[test]
+fn anchors() {
+    let _lock = common::setup(false);
+    let font = Component::label("").font_or_default();
+    let v = flatlaf::swing::html::HtmlView::of("<html>first<br><a name='x'>second</a><p id=\"y\">third", &font);
+    let (x, y) = (v.anchor_y(200, "x").unwrap(), v.anchor_y(200, "y").unwrap());
+    assert!(0 < x && x < y && y < v.height, "{x} {y} {}", v.height);
+    assert_eq!(v.anchor_y(200, "z"), None);
+}

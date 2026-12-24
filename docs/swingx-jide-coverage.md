@@ -137,6 +137,6 @@ Methods often have another name, or are replaced by closures, public fields or f
 
 ## Known differences
 
-- `RSyntaxTextArea`, which the FlatLaf theme editor uses, is a separate library and not part of FlatLaf, SwingX or JIDE. Only what the theme editor uses is ported.
+- `RSyntaxTextArea` is not part of these libraries. It is ported in the crate `flatlaf-rsyntaxtextarea`.
 - Bugs of the Java libraries were not reproduced, e.g. `MultiplePageDialog` keeps a page open if it must not be closed.
 - `FolderChooser`, `SidePane`, `Contour` and `JideOptionPane` have an own design, because FlatLaf has no delegates for them.

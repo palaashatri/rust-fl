@@ -4,6 +4,7 @@ mod common;
 
 use common::rgb;
 use flatlaf::defaults::ui_manager;
+use flatlaf::graphics::Image;
 use flatlaf::laf::client_properties::STYLE;
 use flatlaf::ui::{Component, Kind};
 use flatlaf::Value;
@@ -228,4 +229,25 @@ fn line_styler() {
     assert_eq!(at(11).1, y0 + 75);
     c.set_line_styler(None);
     assert_ne!(at(0).2, 25);
+}
+
+/// Borders around parts of the text, and lines for empty parts.
+#[test]
+fn outlines() {
+    let _lock = common::setup(false);
+    let c = Component::text_area("some text", 2, 20);
+    let red = rgb(0xff0000);
+    c.set_text_outlines("a", vec![(0, 4, red), (9, 9, red)]);
+    c.set_text_highlights("b", vec![(5, 7, rgb(0x00ff00))]);
+    assert_eq!(c.all_text_highlights(), [(0, 4, red, true), (9, 9, red, true), (5, 7, rgb(0x00ff00), false)]);
+    c.set_size(200, 50);
+    let image = Image::paint(200, 50, |g| c.paint(g)).unwrap();
+    let is_red = |x: i32, y: i32| image.pixel(x as u32, y as u32) == Some(red);
+    let at = |offset| flatlaf::swing::text::model_to_view(c, offset);
+    let (start, end, line) = (at(0), at(4), at(9));
+    let y = start.y + start.height / 2;
+    assert!(is_red(start.x, y) && (is_red(end.x - 1, y) || is_red(end.x, y)) && is_red((start.x + end.x) / 2, start.y));
+    assert!(is_red(line.x, y) && !is_red(line.x - 3, y));
+    c.set_text_outlines("a", Vec::new());
+    assert_eq!(c.all_text_highlights().len(), 1);
 }
